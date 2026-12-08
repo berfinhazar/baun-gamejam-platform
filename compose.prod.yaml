@@ -1,0 +1,42 @@
+name: gamejam-prod
+
+services:
+  migrate:
+    build:
+      context: .
+      target: migration
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?required}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      WEB_HOST: ${WEB_HOST:?required}
+      GAMES_HOST: ${GAMES_HOST:?required}
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - game_assets:/srv/games:ro
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+  game_assets:
