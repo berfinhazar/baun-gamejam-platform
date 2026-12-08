@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -91,4 +91,13 @@ export const studentEmailDomains = pgTable("student_email_domains", {
 }, (table) => [
   unique("student_email_domains_domain_uq").on(table.domain),
   check("student_email_domains_1_ck", sql`${table.domain} = lower(trim(${table.domain}))`),
+]);
+
+export const signInLimits = pgTable("sign_in_limits", {
+  key: text("key").primaryKey(),
+  hits: integer("hits").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  index("sign_in_limits_expires_at_idx").on(table.expiresAt),
+  check("sign_in_limits_hits_ck", sql`${table.hits} > 0`),
 ]);

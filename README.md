@@ -1,6 +1,6 @@
 # BAÜN Oyun Geliştirme Kampı ve Game Jam
 
-Faz 1A, Next.js App Router iskeletini, PostgreSQL veri modelini ve geliştirme/test/dağıtım yapılandırmasını içerir. PDF 21, 25 ve 27 için veri modeli, migrasyon, seed, test ve dağıtım temeli sağlar. 01–20'nin veri modeli bu aşamadadır. Kimlik doğrulama, erişim politikaları, tema bileşenleri ve iş akışları sonraki fazlarda çalışır hale gelecektir.
+Faz 1, Next.js App Router iskeletini, PostgreSQL şemasını, geliştirme/test/dağıtım yapılandırmasını ve kimlik altyapısını içerir. PDF 01, 21–23 ve 25 için giriş, oturum yönetimi, hesap ayarları, yönetici kontrolleri, sunucu yetkileri ve tema bileşenleri uygulandı. Etkinlik yönetimi, başvuru ve e-posta teslimi Faz 2'de başlar.
 
 - [Faz 0 kararları](FAZ-0.md)
 - [Tüm uygulama tablolarının ER diyagramı](docs/ER.md)
@@ -14,6 +14,8 @@ Node.js 22.12+ ve Docker Compose v2 kullanın. Geliştirme veritabanı yalnızca
 
 ```sh
 cp .env.example .env
+# .env dosyasındaki BETTER_AUTH_SECRET için rastgele bir değer üretin.
+openssl rand -hex 32
 npm ci
 docker compose -f compose.yaml -f compose.dev.yaml up -d --wait
 npm run db:migrate
@@ -21,7 +23,7 @@ npm run db:seed
 npm run dev
 ```
 
-Uygulama yerelde http://localhost:3000 adresinde açılır. Seed sentetik rol profilleri, üç örnek etkinliğin tarih ve tema kayıtlarını, form ve takım kurallarını oluşturur. Tarihler ilk çalıştırma anına göre belirlenir. Tekrarlanan seed mevcut kayıtları korur. Demo profillerinin giriş bilgileri Faz 1B kapsamındadır. Seed çalıştırıcısı yalnızca `APP_ENV=development` veya `APP_ENV=test` kabul eder. Demo seed için ayrı geliştirme ya da test veritabanı kullanın.
+Uygulama yerelde http://localhost:3000 adresinde açılır. Seed sentetik rol profilleri, üç örnek etkinliğin tarih ve tema kayıtlarını, form ve takım kurallarını oluşturur. Tarihler ilk çalıştırma anına göre belirlenir. Tekrarlanan seed mevcut kayıtları korur. İsteğe bağlı `DEMO_PASSWORD` değerini 12–128 karakter olarak tanımlayıp seed komutunu çalıştırırsanız yedi sentetik profil giriş yapabilir. Örnek kullanıcı `organizer@gamejam.example.test` ve parola sizin belirlediğiniz değerdir. Seed mevcut giriş parolalarını değiştirmez. Seed çalıştırıcısı yalnızca `APP_ENV=development` veya `APP_ENV=test` kabul eder. Demo seed için ayrı geliştirme ya da test veritabanı kullanın.
 
 ## Şema değişiklikleri ve test
 
@@ -33,7 +35,7 @@ npm test
 npm run build
 ```
 
-Migrasyon PostgreSQL üzerinde uygulanır. Vitest, her çalıştırmada ayrı bir PGlite PostgreSQL örneği açar ve aynı migrasyonu uygular. Şema, ER, seed idempotency, kota sınırı, etkinlik kapsamı, takım ön izlemesi ve başvuru benzersizliği bu aşamada kontrol edilir. Eş zamanlı kabul, tarih kontrollü teslim ve kotalı işlemler kendi servis fazlarında gerçek PostgreSQL bağlantılarıyla test edilir. DB zamanlarının UTC saklanması, dinamik değerlerin sürümlü konfigürasyonda tutulması ve dışa aktarılan rapor verilerinin erişim kapsamı servis tasarımında korunacaktır.
+Migrasyon PostgreSQL üzerinde uygulanır. Vitest, her çalıştırmada ayrı bir PGlite PostgreSQL örneği açar ve aynı migrasyonu uygular. Şema, ER, seed idempotency, kota sınırı, etkinlik kapsamı, takım ön izlemesi ve başvuru benzersizliği bu aşamada kontrol edilir. Kimlik testleri oturum çerezi, iptal, parola tokenının eşzamanlı tüketimi, giriş hız sınırı, etkinlik kapsamı ve tema kontrastını da doğrular. Eş zamanlı kabul, tarih kontrollü teslim ve kotalı işlemler kendi servis fazlarında gerçek PostgreSQL bağlantılarıyla test edilir. DB zamanlarının UTC saklanması, dinamik değerlerin sürümlü konfigürasyonda tutulması ve dışa aktarılan rapor verilerinin erişim kapsamı servis tasarımında korunacaktır.
 
 ## VPS kurulumu
 
@@ -47,10 +49,25 @@ docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml u
 docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml ps
 ```
 
-`DATABASE_URL` ana makine olarak `db` kullanır. URL'de özel karakter içeren parola yüzde kodlamasıyla yazılır. Compose, web sürecinden önce tek seferlik migrasyon servisini çalıştırır. Caddy DNS kayıtları kullanılabilir olduğunda TLS sertifikalarını alır. Oyun alt alan adı yalnızca salt okunur oyun varlığı birimine erişir ve web API'sine proxy uygulamaz. Oyun yükleme/yayın hattı ve sandbox iframe Faz 4'tedir. Faz 1B oturum çerezleri web hostuna özel olarak ayarlanacaktır. Üretim yedekleme ve geri yükleme denemesi Faz 7 kapsamında belgelenir.
+`DATABASE_URL` ana makine olarak `db` kullanır. URL'de özel karakter içeren parola yüzde kodlamasıyla yazılır. Compose, web sürecinden önce tek seferlik migrasyon servisini çalıştırır. Caddy DNS kayıtları kullanılabilir olduğunda TLS sertifikalarını alır. Oyun alt alan adı yalnızca salt okunur oyun varlığı birimine erişir ve web API'sine proxy uygulamaz. Oyun yükleme/yayın hattı ve sandbox iframe Faz 4'tedir. Better Auth oturum çerezleri web hostuna özeldir. Üretim Compose, `BETTER_AUTH_URL` değerini `WEB_HOST` üzerinden HTTPS olarak ayarlar. `BETTER_AUTH_SECRET` ayrı bir üretim sırrı olmalıdır. Üretim yedekleme ve geri yükleme denemesi Faz 7 kapsamında belgelenir.
+
+## İlk yönetici ve oturum
+
+İlk yönetici normal kayıt formu üzerinden oluşturulmaz. Ortamda `ADMIN_EMAIL`, `ADMIN_NAME` ve `ADMIN_PASSWORD` değişkenlerini doldurup yerelde `node --import tsx scripts/bootstrap-admin.ts` çalıştırın. VPS üzerinde aynı değerleri mevcut kabuk ortamından aktarın.
+
+```sh
+docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml run --rm \
+  -e ADMIN_EMAIL -e ADMIN_NAME -e ADMIN_PASSWORD migrate node --import tsx scripts/bootstrap-admin.ts
+```
+
+Giriş ekranı `/giris`, panel `/panel` ve hesap ayarları `/hesap` adresindedir. Yönetici `/panel/hesaplar` üzerinden hesap durumunu yönetir. Pasifleştirme DB oturumlarını siler ve denetim kaydı oluşturur. Better Auth oturumları sekiz saat geçerlidir. Üretimde `Secure`, `HttpOnly`, `SameSite=Lax` ve hosta özel çerez kullanılır. İstek origin'i sunucuda doğrulanır. Giriş denemeleri IP ve hesap bazında atomik PostgreSQL sayaçlarıyla sınırlandırılır. `TRUST_CADDY_PROXY` yalnızca web portunun kapalı olduğu ve Caddy'nin `X-Real-IP` başlığını değiştirdiği üretim yapılandırmasında kullanılır.
+
+Parola belirleme sayfası `/baglanti`, aktivasyon ve sıfırlama tokenlarını tüketir. Token üretme servisi mevcut. Bağlantı talebi ve e-posta teslimi Faz 2 ile bağlanacaktır. Kaynak yetkisi, rol ve etkinliğe ek olarak başvuru sahibi, takımın aktif üyesi, hakediş sahibi veya jüri ataması gibi DB kayıtlarından hesaplanır. Sonraki mutasyon servisleri bu kontrolleri yazma işleminin içinde tekrar uygulamalıdır.
 
 ## Teknik seçimler
 
-Drizzle SQL migrasyonlarının ve PostgreSQL kısıtlarının incelenebilmesini sağlar. Uygulama tabloları alanlara ayrılmıştır. Etkinlikle ilişkili anahtarlar kapsamı DB seviyesinde korur. İstek bağlamına, saate ve satır gruplarına bağlı kurallar servislerde uygulanacaktır. Next.js standalone çıktısı VPS üzerinde küçük bir web imajı sağlar. Caddy web ve oyun için ayrı TLS origin'leri ve ayrı HTTP politikaları uygular.
+Drizzle SQL migrasyonlarının ve PostgreSQL kısıtlarının incelenebilmesini sağlar. Uygulama tabloları alanlara ayrılmıştır. Etkinlikle ilişkili anahtarlar kapsamı DB seviyesinde korur. İstek bağlamına, saate ve satır gruplarına bağlı kurallar servislerde uygulanacaktır. Next.js standalone çıktısı VPS üzerinde küçük bir web imajı sağlar. Geliştirme ve derleme komutları Webpack kullanır. Turbopack CSS işleyicisinin bu ortamda geçici port açması engellendi. Caddy web ve oyun için ayrı TLS origin'leri ve ayrı HTTP politikaları uygular.
 
 [Drizzle migrasyon üretimi](https://orm.drizzle.team/docs/drizzle-kit-generate) · [Next.js standalone çıktısı](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
+
+Better Auth, Drizzle adaptörü ve Argon2id ile mevcut kimlik tablolarına bağlanır. Tema paleti yalnız izinli hex renkleri ve WCAG AA metin kontrastını kabul eder. Açık ve koyu mod işletim sistemi tercihini izler. Geçersiz veya eksik temada temel palet kullanılır.

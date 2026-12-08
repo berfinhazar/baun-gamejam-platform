@@ -7,24 +7,29 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "node --import tsx scripts/generate-migration.ts",
     "db:migrate": "node --import tsx scripts/migrate.ts",
     "db:seed": "node --import tsx scripts/seed.ts",
     "db:diagram": "node --import tsx scripts/diagram.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "better-auth": "1.7.30",
     "dotenv": "17.4.2",
     "drizzle-orm": "0.45.4",
     "next": "16.5.1",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tsx": "4.23.15"
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",
@@ -34,7 +39,12 @@
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
     "typescript": "5.9.3",
-    "vite": "6.4.6",
-    "vitest": "3.2.6"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }

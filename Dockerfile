@@ -10,7 +10,8 @@ RUN npm run build
 
 FROM dependencies AS migration
 COPY --chown=node:node drizzle ./drizzle
-COPY --chown=node:node scripts/migrate.ts ./scripts/migrate.ts
+COPY --chown=node:node scripts ./scripts
+COPY --chown=node:node src ./src
 USER node
 CMD ["npm", "run", "db:migrate"]
 

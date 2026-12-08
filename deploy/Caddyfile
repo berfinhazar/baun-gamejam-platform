@@ -7,7 +7,14 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	}
-	reverse_proxy web:3000
+	header /baglanti Referrer-Policy no-referrer
+	header /baglanti Cache-Control no-store
+	request_body /api/auth/* {
+		max_size 16KB
+	}
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {remote_host}
+	}
 }
 
 {$GAMES_HOST} {

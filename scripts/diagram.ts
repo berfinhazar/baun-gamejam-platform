@@ -6,7 +6,7 @@ const tables = Object.values(schema)
   .map(getTableConfig)
   .sort((left, right) => left.name.localeCompare(right.name));
 
-const lines = ["# Faz 1A · Veritabanı ER diyagramı", "", `${tables.length} uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.`, "", "```mermaid", "erDiagram"];
+const lines = ["# Faz 1 · Veritabanı ER diyagramı", "", `${tables.length} uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.`, "", "```mermaid", "erDiagram"];
 
 for (const table of tables) {
   lines.push(`    ${table.name} {`);

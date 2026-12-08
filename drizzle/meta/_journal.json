@@ -15,6 +15,13 @@
       "when": 1796717416965,
       "tag": "0001_team_preview_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796717875569,
+      "tag": "0002_identity_rate_limits",
+      "breakpoints": true
     }
   ]
 }
