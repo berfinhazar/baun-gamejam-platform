@@ -12,6 +12,7 @@ export function Shell({ children, style, signedIn = false }: {
       <header className="site-header">
         <Link href="/" className="brand"><span aria-hidden="true" className="brand-icon">↗</span> BAÜN Game Jam</Link>
         <nav aria-label="Ana gezinme">
+          <Link className="mr-4" href="/arsiv">Arşiv</Link>
           {signedIn ? <Link href="/panel">Panel</Link> : <Link href="/giris">Giriş yap</Link>}
         </nav>
       </header>

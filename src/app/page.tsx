@@ -15,7 +15,7 @@ export default async function HomePage() {
           {event && <p className="event-meta">{event.year} · {event.location}</p>}
           <h1 id="etkinlik">{event?.title ?? "Oyun Geliştirme Kampı ve Game Jam"}</h1>
           <p>{event?.description ?? "Balıkesir Üniversitesi oyun geliştirme kampı ve yarışma platformu."}</p>
-          <Link className="button" href="/giris">Hesabına giriş yap ↗</Link>
+          <Link className="button" href={event ? `/etkinlik/${event.slug}` : "/giris"}>{event ? "Etkinliği aç" : "Hesabına giriş yap"} ↗</Link>
         </div>
         <div className="hero-art" aria-hidden="true"><span /></div>
       </section>

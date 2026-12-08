@@ -1,0 +1,23 @@
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "../../../../db/client";
+import { applications, files } from "../../../../db/schema";
+import { privateDownload } from "../../../../modules/delivery/storage";
+import { getActor } from "../../../../modules/identity/access";
+import { canAccess } from "../../../../modules/identity/policy";
+
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const actor = await getActor(request.headers);
+  if (!actor) return new Response(null, { status: 401 });
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) return new Response(null, { status: 404 });
+  const [record] = await getDb().select({ eventId: applications.eventId, key: files.storageKey }).from(applications)
+    .innerJoin(files, eq(files.id, applications.transcriptId))
+    .where(and(eq(applications.id, id.data), eq(files.scanState, "clean"), eq(files.access, "private")));
+  if (!record || !canAccess(actor, { kind: "event", eventId: record.eventId })) return new Response(null, { status: 404 });
+  try {
+    return new Response(null, { status: 303, headers: { Location: await privateDownload(record.key), "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
+}

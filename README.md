@@ -71,3 +71,21 @@ Drizzle SQL migrasyonlarının ve PostgreSQL kısıtlarının incelenebilmesini 
 [Drizzle migrasyon üretimi](https://orm.drizzle.team/docs/drizzle-kit-generate) · [Next.js standalone çıktısı](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
 
 Better Auth, Drizzle adaptörü ve Argon2id ile mevcut kimlik tablolarına bağlanır. Tema paleti yalnız izinli hex renkleri ve WCAG AA metin kontrastını kabul eder. Açık ve koyu mod işletim sistemi tercihini izler. Geçersiz veya eksik temada temel palet kullanılır.
+
+## Etkinlik, başvuru ve organizasyon akışları
+
+Sistem yöneticisi panelden etkinlik oluşturur. Etkinlik organizatörü aşamaları, kategorileri, form alanlarını, temayı ve depolama kotasını kaydeder. Kamu sayfası `/etkinlik/<adres-kodu>` adresinde açılır. Başvuru, yalnız yapılandırmada izin verilen üniversite e-posta alanları ve açık başvuru dönemiyle çalışır. `student_email_domains` tablosuna kurumun teyit ettiği alan adını ekleyin. Seed yalnızca sentetik `students.gamejam.example.test` kaydını sağlar. Organizatör doğrulanan e-posta ile öğrencilik kanıtını ayrı değerlendirir. Belge yorumlama ve aday değerlendirme ölçütleri ayrıca tasarlanacaktır.
+
+Başvuru dosyaları için özel S3 bucket, erişim anahtarları ve ClamAV gerekir. SMTP ile teslim için `SMTP_URL` ve `SMTP_FROM` ayarlanır. `APP_DATA_KEY` ayrı ve kalıcı 32 baytlık anahtardır. Üretim ortamında aşağıdaki profil dosya tarama ve SMTP worker servislerini açar.
+
+```sh
+docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml --profile admissions up -d --build
+```
+
+Yerelde, erişilebilir S3 ve ClamAV servisleri ile SMTP ayarları yapıldıktan sonra `npm run worker:email` çalıştırılır. Üretimde ClamAV imzalarının inmesi tamamlanana kadar yüklemeler işleme alınmaz. SMTP işi PostgreSQL outbox üzerinden yeniden denenir. Sunucuya teslim sonucu belirsiz kalırsa SMTP tekrarında çift e-posta ihtimali vardır. Mac üzerinde sertifika PDF'leri için `CERTIFICATE_FONT_PATH` geçerli bir TrueType font yoluna ayarlanabilir. VPS imajı DejaVu ile gelir.
+
+Organizasyon araçları eğitim planı, QR/manuel yoklama, dengeli takım ön izlemesi ve yayını, yarışma teması ve süre uzatımı, duyuru, sponsor, bütçe, teslim, jüri ve sertifika ekranlarına bağlanır. HTML5 oynatıcı, ayrı oyun origin'ine güvenle yerleştirilmiş ve yayın kaydına bağlanmış giriş dosyalarını açar. Oyun paketi yükleme ve arşiv açma hattı henüz bağlı değildir.
+
+## Açık kapsam
+
+Ayrıntılı aday puanlama ve otomatik yedek daveti, e-posta sıfırlama isteği, eğitim materyalleri ve hakediş, yaratıcı girdiler, sosyal duvar ve moderasyon, tam raporlama, WebGL ve canlı VPS doğrulaması açık işlerdir. Belge yorumlama ve değerlendirme mantığı sonraki görüşmede netleştirilecek.

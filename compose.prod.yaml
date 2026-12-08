@@ -18,6 +18,38 @@ services:
       BETTER_AUTH_URL: https://${WEB_HOST:?required}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?required}
       TRUST_CADDY_PROXY: "true"
+      GAMES_ORIGIN: https://${GAMES_HOST:?required}
+      APP_DATA_KEY: ${APP_DATA_KEY:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      PRIVATE_BUCKET: ${PRIVATE_BUCKET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      CLAMD_HOST: ${CLAMD_HOST:-clamav}
+      CLAMD_PORT: ${CLAMD_PORT:-3310}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["admissions"]
+    volumes:
+      - clamav_signatures:/var/lib/clamav
+    restart: unless-stopped
+
+  email-worker:
+    profiles: ["admissions"]
+    build:
+      context: .
+      target: migration
+    command: ["npm", "run", "worker:email"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?required}
+      APP_DATA_KEY: ${APP_DATA_KEY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -45,3 +77,4 @@ volumes:
   caddy_data:
   caddy_config:
   game_assets:
+  clamav_signatures:

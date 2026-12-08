@@ -7,7 +7,7 @@ export async function getPublicEvent() {
 
   const now = new Date();
   const [event] = await getDb().select({
-    id: events.id, title: events.title, description: events.description, location: events.location,
+    id: events.id, slug: events.slug, title: events.title, description: events.description, location: events.location,
     year: events.year, palette: themeVersions.palette, font: themeVersions.fontKey,
   }).from(events)
     .leftJoin(eventThemePublications, and(eq(events.id, eventThemePublications.eventId), lte(eventThemePublications.publishedAt, now)))

@@ -8,3 +8,12 @@ coverage/
 ._*
 *.tsbuildinfo
 next-env.d.ts
+
+docs/BELGE-DEGERLENDIRME.md
+uploads/
+private/
+*.pem
+*.key
+*.p12
+*.pfx
+*.log

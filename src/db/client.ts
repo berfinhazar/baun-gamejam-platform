@@ -1,7 +1,7 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-let database: NodePgDatabase | undefined;
+let database: (NodePgDatabase & { $client: Pool }) | undefined;
 
 export function getDb() {
   if (!database) {

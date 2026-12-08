@@ -1,0 +1,91 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb } from "../../db/client";
+import { DomainError } from "../events/service";
+import { getActor } from "../identity/access";
+import { authSettings } from "../identity/auth";
+import { consumeSignInAttempt } from "../identity/rate-limit";
+import { fieldsInput } from "./form";
+import { decideApplication, recordEvidence, respondToInvitation } from "./review";
+import { queueStudentCode, submitApplication } from "./service";
+
+const address = z.string().trim().toLowerCase().email().max(254);
+
+async function limit(operation: string, email: string) {
+  const request = await headers();
+  const ip = process.env.TRUST_CADDY_PROXY === "true" ? request.get("x-real-ip") ?? "unknown" : "local";
+  const secret = authSettings().secret;
+  return await consumeSignInAttempt(getDb(), secret, operation, ip, 30)
+    && await consumeSignInAttempt(getDb(), secret, `${operation}.address`, email, 5);
+}
+
+export async function sendCode(_: string, form: FormData) {
+  const input = z.object({ eventId: z.uuid(), email: address }).safeParse(Object.fromEntries(form));
+  if (!input.success) return "Üniversite e-postasını kontrol et.";
+  try {
+    if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
+    await queueStudentCode(input.data.eventId, input.data.email);
+    return "Adres uygunsa doğrulama kodu e-posta kuyruğuna alındı.";
+  } catch {
+    return "Kod şu anda oluşturulamadı.";
+  }
+}
+
+export async function apply(_: string, form: FormData) {
+  const input = fieldsInput.safeParse(Object.fromEntries(form));
+  const file = form.get("transcript");
+  if (!input.success || !(file instanceof File)) return "Başvuru alanlarını ve PDF dosyanı kontrol et.";
+  try {
+    if (!await limit("application-submit", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
+    await submitApplication(input.data, file, form);
+    return "Başvuru kaydedildi. Sonuç e-posta ile bildirilecek.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";
+  }
+}
+
+const reviewInput = z.object({ eventId: z.uuid(), applicationId: z.uuid(), reason: z.string().trim().min(3).max(1500) });
+
+export async function reviewEvidence(_: string, form: FormData) {
+  const actor = await getActor(await headers());
+  const input = reviewInput.extend({ decision: z.enum(["verified", "additional_evidence"]) }).safeParse(Object.fromEntries(form));
+  if (!actor || !input.success) return "İşlem veya gerekçe geçersiz.";
+  try {
+    const { eventId, applicationId, reason, decision } = input.data;
+    await recordEvidence(actor.userId, eventId, applicationId, decision === "verified", reason);
+    revalidatePath(`/panel/etkinlikler/${eventId}/basvurular`);
+    return "Öğrencilik incelemesi kaydedildi.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "İnceleme kaydedilemedi.";
+  }
+}
+
+export async function decide(_: string, form: FormData) {
+  const actor = await getActor(await headers());
+  const input = reviewInput.extend({ decision: z.enum(["accepted", "rejected", "waitlisted"]) }).safeParse(Object.fromEntries(form));
+  if (!actor || !input.success) return "İşlem veya gerekçe geçersiz.";
+  try {
+    const { eventId, applicationId, reason, decision } = input.data;
+    await decideApplication(actor.userId, eventId, applicationId, decision, reason);
+    revalidatePath(`/panel/etkinlikler/${eventId}/basvurular`);
+    return "Karar kaydedildi.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "Karar kaydedilemedi.";
+  }
+}
+
+export async function respond(_: string, form: FormData) {
+  const actor = await getActor(await headers());
+  const input = z.object({ invitationId: z.uuid(), response: z.enum(["yes", "no"]) }).safeParse(Object.fromEntries(form));
+  if (!actor || !input.success) return "Davet geçersiz.";
+  try {
+    await respondToInvitation(actor.userId, input.data.invitationId, input.data.response === "yes");
+    revalidatePath("/panel/davetler");
+    return "Yanıt kaydedildi.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "Yanıt kaydedilemedi.";
+  }
+}
