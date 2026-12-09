@@ -83,6 +83,10 @@ export async function scoreApplicant(_: string, form: FormData) {
         target: [candidateReviews.applicationId, candidateReviews.ruleVersionId, candidateReviews.organizerId],
         set: { privateNote: note, completedAt },
       }).returning();
+      await tx.insert(auditEntries).values({
+        eventId, actorId: actor.userId, resourceType: "candidate_review", resourceId: review.id,
+        action: "selection.review.saved",
+      });
       await tx.delete(candidateScores).where(eq(candidateScores.reviewId, review.id));
       await tx.insert(candidateScores).values(values.map((value) => ({ ...value, reviewId: review.id })));
     });
