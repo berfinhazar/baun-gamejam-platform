@@ -1,17 +1,20 @@
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionForm } from "../../../../../components/action-form";
+import { SelectionRuleFields } from "../../../../../components/selection-rule-fields";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
 import { applications, eventCategories, events, invitations, outboxMessages } from "../../../../../db/schema";
+import { currentSelection, selectionScores, wasRejectedBefore } from "../../../../../modules/admissions/ranking";
+import { publishSelectionRules, scoreApplicant } from "../../../../../modules/admissions/selection";
 import { decide, reviewEvidence } from "../../../../../modules/admissions/actions";
 import { getActor } from "../../../../../modules/identity/access";
 import { canAccess } from "../../../../../modules/identity/policy";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ after?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ category?: string; page?: string }> };
 export default async function ApplicationsPage({ params, searchParams }: Props) {
   const actor = await getActor(await headers());
   if (!actor) redirect("/giris");
@@ -19,27 +22,82 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   if (!z.uuid().safeParse(id).success || !canAccess(actor, { kind: "event", eventId: id })) notFound();
 
   const db = getDb();
-  const cursor = z.uuid().safeParse((await searchParams).after);
-  const [[event], candidates, deliveries] = await Promise.all([
-    db.select({ title: events.title }).from(events).where(eq(events.id, id)),
+  const filters = await searchParams;
+  const category = z.uuid().safeParse(filters.category);
+  const parsedPage = z.coerce.number().int().min(1).max(500).safeParse(filters.page ?? "1");
+  const page = parsedPage.success ? parsedPage.data : 1;
+  const [[event], selection, categories] = await Promise.all([
+    db.select({ title: events.title, year: events.year }).from(events).where(eq(events.id, id)),
+    currentSelection(id),
+    db.select({ id: eventCategories.id, label: eventCategories.label, capacity: eventCategories.capacity })
+      .from(eventCategories).where(eq(eventCategories.eventId, id)).orderBy(eventCategories.label),
+  ]);
+  if (!event) notFound();
+  const [candidates, deliveries, scoring] = await Promise.all([
     db.select({
       id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
       category: eventCategories.label, gpa: applications.gpa, classYear: applications.classYear,
+      previousRejection: wasRejectedBefore(event.year), submittedAt: applications.submittedAt,
     }).from(applications).innerJoin(eventCategories, eq(eventCategories.id, applications.categoryId))
-      .where(and(eq(applications.eventId, id), cursor.success ? gt(applications.id, cursor.data) : undefined))
-      .orderBy(applications.id).limit(21),
+      .where(and(eq(applications.eventId, id), category.success ? eq(applications.categoryId, category.data) : undefined))
+      .orderBy(applications.submittedAt, applications.id).limit(1001),
     db.select({ applicationId: invitations.applicationId, status: outboxMessages.state })
       .from(outboxMessages).innerJoin(invitations, eq(invitations.id, outboxMessages.invitationId))
       .where(eq(outboxMessages.eventId, id)).orderBy(desc(outboxMessages.availableAt)).limit(100),
+    selection ? selectionScores(id, selection.rule.id, actor.userId) : { summary: [], own: [] },
   ]);
-  if (!event) notFound();
+  const scores = new Map(scoring.summary.map((row) => [row.applicationId, row]));
+  const classes = Array.isArray(selection?.rule.classPriorityYears) ? selection.rule.classPriorityYears : [];
+  const hasRejectionPriority = Boolean(selection?.rule.previousRejectionPriority);
+  const eligibility = (status: string) => ["submitted", "under_review", "waitlisted"].includes(status);
+  const displayCandidates = candidates.slice(0, 1000).sort((left, right) =>
+    Number(eligibility(right.status)) - Number(eligibility(left.status))
+    || Number(scores.has(right.id)) - Number(scores.has(left.id))
+    || Number(classes.includes(right.classYear)) - Number(classes.includes(left.classYear))
+    || Number(hasRejectionPriority && right.previousRejection) - Number(hasRejectionPriority && left.previousRejection)
+    || (scores.get(right.id)?.score ?? 0) - (scores.get(left.id)?.score ?? 0)
+    || left.submittedAt.getTime() - right.submittedAt.getTime() || left.id.localeCompare(right.id));
+  const pageUrl = (number: number) => `?${new URLSearchParams({ page: String(number), ...(category.success ? { category: category.data } : {}) })}`;
 
   return <Shell signedIn>
-    <h1 className="page-title">{event.title} · Başvurular</h1>
+    <div className="selection-mast">
+      <p>{event.title}</p><h1 className="page-title">Aday değerlendirme</h1>
+      <p>Öğrencilik durumunu incele, ölçütlere göre puanla ve gerekçeli karar ver.</p>
+    </div>
+    <div className="grid-cards selection-tools">
+      <section className="card"><h2>Seçim kuralları</h2>
+        {selection?.criteria.length ? <><p>Yayındaki sürüm · {selection.rule.version}</p>
+          <ul className="list">{selection.criteria.map((item) => <li key={item.id}>{item.label} · %{Number(item.weight)}
+            <small>{Number(item.minScore)}–{Number(item.maxScore)} puan</small></li>)}</ul></> : <p>Puanlamayı açmak için bir ölçüt seti yayınla.</p>}
+        <details><summary>Ölçütleri ve öncelikleri güncelle</summary>
+          <ActionForm action={publishSelectionRules} label="Yeni ölçüt sürümünü yayınla" confirm="Yeni sürüm ayrı değerlendirmelerle başlayacak. Yayınlansın mı?">
+            <input type="hidden" name="eventId" value={id} />
+            <label>Öncelikli sınıflar<input name="classes" defaultValue={classes.length ? classes.join(", ") : "2, 3"} /></label>
+            <label className="check"><input type="checkbox" name="previousRejection" defaultChecked={selection?.rule.previousRejectionPriority ?? true} /> Önceki yıllarda ret alanlara öncelik ver</label>
+            <SelectionRuleFields initial={selection?.criteria.map((item) => ({
+              label: item.label, weight: Number(item.weight), min: Number(item.minScore), max: Number(item.maxScore),
+            })) ?? []} />
+          </ActionForm>
+        </details>
+      </section>
+      <section className="card"><h2>Sıralama ve kontenjan</h2>
+        <p>Puanlanan adaylar arasında önce seçili sınıf ve geçmiş ret öncelikleri, ardından ortalama puan uygulanır. Son karar gerekçeli olarak kaydedilir.</p>
+        <form className="form"><label>Kategori<select name="category" defaultValue={category.success ? category.data : ""}>
+          <option value="">Tüm kategoriler</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.capacity} kişilik kontenjan</option>)}
+        </select></label><button className="button button-secondary">Filtrele</button></form>
+      </section>
+    </div>
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
-    <div className="stack">
-      {candidates.slice(0, 20).map((candidate) => <article className="card" key={candidate.id}>
-        <h2>{candidate.name}</h2>
+    {candidates.length > 1000 && <p>Sıralama ilk 1.000 kaydı kapsıyor. Daha dar bir kategori seç.</p>}
+    <div className="stack selection-candidates">
+      {displayCandidates.slice((page - 1) * 20, page * 20).map((candidate) => <article className="card" key={candidate.id}>
+        <div className="selection-candidate-head"><h2>{candidate.name}</h2>
+          {scores.has(candidate.id) && <strong>{scores.get(candidate.id)!.score.toFixed(1)} / 100 · {scores.get(candidate.id)!.reviews} değerlendirme</strong>}
+        </div>
+        {(classes.includes(candidate.classYear) || (hasRejectionPriority && candidate.previousRejection)) && <p className="selection-priority">
+          {classes.includes(candidate.classYear) && <span>Sınıf önceliği</span>}
+          {hasRejectionPriority && candidate.previousRejection && <span>Önceki yıl ret önceliği</span>}
+        </p>}
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
         <p>Durum · {candidate.status}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
@@ -50,6 +108,15 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
             <label>Belge kararı<select name="decision"><option value="verified">Öğrencilik doğrulandı</option><option value="additional_evidence">Ek belge gerekli</option></select></label>
             <label>Gerekçe<textarea name="reason" minLength={3} maxLength={1500} required /></label>
           </ActionForm>
+          {selection && selection.criteria.length > 0 && <ActionForm action={scoreApplicant} label="Puanımı kaydet">
+            <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
+            <input type="hidden" name="ruleId" value={selection.rule.id} />
+            {selection.criteria.map((item) => <label key={item.id}>{item.label} · %{Number(item.weight)}
+              <input type="number" step=".01" min={Number(item.minScore)} max={Number(item.maxScore)} name={`score.${item.id}`}
+                defaultValue={scoring.own.find((row) => row.applicationId === candidate.id && row.criterionId === item.id)?.score ?? undefined} required />
+            </label>)}
+            <label>Özel notun<textarea name="note" maxLength={2000} defaultValue={scoring.own.find((row) => row.applicationId === candidate.id)?.note ?? ""} /></label>
+          </ActionForm>}
           <ActionForm action={decide} label="Seçim kararını kaydet" confirm="Başvuru kararı kaydedilsin mi?">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
             <label>Seçim kararı<select name="decision"><option value="accepted">Asil</option><option value="waitlisted">Yedek</option><option value="rejected">Ret</option></select></label>
@@ -58,6 +125,9 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         </div>}
       </article>)}
     </div>
-    {candidates.length > 20 && <Link className="button" href={`?after=${candidates[19].id}`}>Sonraki sayfa</Link>}
+    <nav className="selection-pages" aria-label="Başvuru sayfaları">
+      {page > 1 && <Link className="button button-secondary" href={pageUrl(page - 1)}>Önceki sayfa</Link>}
+      {displayCandidates.length > page * 20 && <Link className="button button-secondary" href={pageUrl(page + 1)}>Sonraki sayfa</Link>}
+    </nav>
   </Shell>;
 }

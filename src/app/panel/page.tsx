@@ -38,6 +38,7 @@ export default async function PanelPage() {
             <Link className="button" href="/hesap">Hesap ayarları</Link>
             <Link className="button button-secondary" href="/panel/davetler">Katılım davetleri</Link>
             <Link className="button button-secondary" href="/panel/belgeler">Belgelerim</Link>
+            {actor.roles.some(({ role }) => role === "instructor" || role === "assistant") && <Link className="button button-secondary" href="/panel/hakedis">Eğitmen oturumlarım</Link>}
             {actor.roles.some(({ role }) => role === "participant") && <Link className="button button-secondary" href="/panel/egitimler">Eğitimlerim</Link>}
             {actor.roles.some(({ role }) => role === "juror") && <Link className="button button-secondary" href="/panel/juri">Jüri değerlendirmeleri</Link>}
             {actor.systemAdmin && <>
@@ -54,7 +55,7 @@ export default async function PanelPage() {
         <section className="card">
           <h2>Etkinlik rollerin</h2>
           {memberships.length ? <ul className="list">{memberships.map((entry) => (
-            <li key={entry.id}>{entry.title}<small>{roleNames[entry.role]}</small>{entry.role === "organizer" && <Link className="underline" href={`/panel/etkinlikler/${entry.eventId}`}>Etkinliği yönet</Link>}</li>
+            <li key={entry.id}>{entry.title}<small>{roleNames[entry.role]}</small>{entry.role === "organizer" && <Link className="underline" href={`/panel/etkinlikler/${entry.eventId}`}>Etkinliği yönet</Link>}{entry.role === "organizer" && <> · <Link className="underline" href={`/panel/etkinlikler/${entry.eventId}/basvurular`}>Aday değerlendirme</Link></>}</li>
           ))}</ul> : <p>Atanmış etkinlik rolün bulunmuyor.</p>}
         </section>
       </div>
