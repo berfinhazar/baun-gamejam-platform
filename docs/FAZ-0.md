@@ -52,7 +52,7 @@ Alan modüllerinde ihtiyaç duyulan `ui`, `service`, `repository`, `schema` ve `
 
 ## Veritabanı ER diyagramı
 
-[Tüm tablolar, sütunlar ve yabancı anahtar ilişkileri](docs/ER.md) Faz 1A Drizzle şemasından üretilir.
+[Tüm tablolar, sütunlar ve yabancı anahtar ilişkileri](ER.md) Faz 1A Drizzle şemasından üretilir.
 
 ## Yetki matrisi
 

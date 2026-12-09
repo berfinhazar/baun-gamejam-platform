@@ -2,7 +2,7 @@
 
 Faz 1, Next.js App Router iskeletini, PostgreSQL şemasını, geliştirme/test/dağıtım yapılandırmasını ve kimlik altyapısını içerir. PDF 01, 21–23 ve 25 için giriş, oturum yönetimi, hesap ayarları, yönetici kontrolleri, sunucu yetkileri ve tema bileşenleri uygulandı. Etkinlik yönetimi, başvuru ve e-posta teslimi Faz 2'de başlar.
 
-- [Faz 0 kararları](FAZ-0.md)
+- [Faz 0 kararları](docs/FAZ-0.md)
 - [Tüm uygulama tablolarının ER diyagramı](docs/ER.md)
 - [SQL migrasyonları](drizzle)
 - [Şema modülleri](src/db/schema)
@@ -36,6 +36,12 @@ npm run build
 ```
 
 Migrasyon PostgreSQL üzerinde uygulanır. Vitest, her çalıştırmada ayrı bir PGlite PostgreSQL örneği açar ve aynı migrasyonu uygular. Şema, ER, seed idempotency, kota sınırı, etkinlik kapsamı, takım ön izlemesi ve başvuru benzersizliği bu aşamada kontrol edilir. Kimlik testleri oturum çerezi, iptal, parola tokenının eşzamanlı tüketimi, giriş hız sınırı, etkinlik kapsamı ve tema kontrastını da doğrular. Eş zamanlı kabul, tarih kontrollü teslim ve kotalı işlemler kendi servis fazlarında gerçek PostgreSQL bağlantılarıyla test edilir. DB zamanlarının UTC saklanması, dinamik değerlerin sürümlü konfigürasyonda tutulması ve dışa aktarılan rapor verilerinin erişim kapsamı servis tasarımında korunacaktır.
+
+## Compose dosyaları
+
+- `compose.yaml` ortak PostgreSQL servisini, sağlık kontrolünü ve kalıcı veri birimini tanımlar.
+- `compose.dev.yaml` geliştirme veritabanını yalnızca yerel makinede erişilebilir kılar.
+- `compose.prod.yaml` VPS için web, migrasyon ve Caddy servislerini ekler. `admissions` profili e-posta worker'ı ve ClamAV'ı açar.
 
 ## VPS kurulumu
 
@@ -88,4 +94,22 @@ Organizasyon araçları eğitim planı, QR/manuel yoklama, dengeli takım ön iz
 
 ## Açık kapsam
 
-Ayrıntılı aday puanlama ve otomatik yedek daveti, e-posta sıfırlama isteği, eğitim materyalleri ve hakediş, yaratıcı girdiler, sosyal duvar ve moderasyon, tam raporlama, WebGL ve canlı VPS doğrulaması açık işlerdir. Belge yorumlama ve değerlendirme mantığı sonraki görüşmede netleştirilecek.
+GitHub API ile aday değerlendirme, otomatik yedek daveti, e-posta sıfırlama isteği, eğitim materyalleri ve hakediş, yaratıcı girdiler, sosyal duvar ve moderasyon, tam raporlama, WebGL ve canlı VPS doğrulaması açık işlerdir. Belge yorumlama ve değerlendirme mantığı sonraki görüşmede netleştirilecek.
+
+## Oynanabilir arayüz önizlemesi
+
+Ana sayfa yayımlanan etkinliği ve oyunları PostgreSQL'den getirir. Kaydırma ilerlemesi sahneyi hareket ettirir. Oyun kartları fareye tepki verir. Sentetik seed, arşive özgün **Kayıp Sinyal** oyununu ekler.
+
+Yerel oyunu site içinde açmak için web uygulamasını `127.0.0.1:3318` adresinde ve oyun sunucusunu farklı bir origin olan `localhost:3319` adresinde çalıştır. Örnek oyunun yerel sunucusu yalnızca kendi sabit oyun dosyasına hizmet eder.
+
+```sh
+node scripts/preview-games.mjs
+```
+
+Ayrı terminalde DB ve kimlik ortamı yüklüyken:
+
+```sh
+BETTER_AUTH_URL=http://127.0.0.1:3318 GAMES_ORIGIN=http://localhost:3319 npm run dev -- --hostname 127.0.0.1 --port 3318
+```
+
+Üretimde oyun origin'i HTTPS gerektirir. Yerel oyun sunucusu geliştirme önizlemesi içindir.
