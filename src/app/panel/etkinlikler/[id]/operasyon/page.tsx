@@ -45,7 +45,7 @@ export default async function OperationsPage({ params }: { params: Promise<{ id:
   const sessionSelect = <label>Eğitim<select name="sessionId" required>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select></label>;
   return <Shell signedIn>
     <h1 className="page-title">{event.title} · Organizasyon</h1>
-    <p className="form"><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/teslimler`}>Oyun teslimleri</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/belgeler`}>Sertifikalar</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/juri`}>Jüri ve sonuçlar</Link><a className="button button-secondary" href={`/api/rapor/${id}`}>CSV raporu indir</a></p>
+    <p className="form"><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/teslimler`}>Oyun teslimleri</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/egitim`}>Eğitmen ve hakediş</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/belgeler`}>Sertifikalar</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/juri`}>Jüri ve sonuçlar</Link><a className="button button-secondary" href={`/api/rapor/${id}`}>CSV raporu indir</a></p>
     <div className="grid-cards">
       <section className="card"><h2>Eğitim planla</h2>
         <ActionForm action={operate} label="Oturum ekle">{hidden("training")}

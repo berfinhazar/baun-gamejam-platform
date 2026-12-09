@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Shell } from "../../../components/shell";
@@ -31,7 +32,7 @@ export default async function MyTraining() {
       const ratio = completed.length ? Math.round(attended * 100 / completed.length) : null;
       return <section key={id} className="card"><h2>{sessions[0].event}</h2>
         {ratio !== null && <p>Devam oranı %{ratio}{thresholds.has(id) && ` · Etkinlik eşiği %${Number(thresholds.get(id))}`}</p>}
-        <ul className="list">{sessions.map((session) => <li key={session.id}>{session.title}<small>
+        <ul className="list">{sessions.map((session) => <li key={session.id}><Link className="underline" href={`/panel/egitimler/${session.id}`}>{session.title}</Link><small>
           {session.startsAt.toLocaleString("tr", { timeZone: session.timezone })} · {session.location} · {session.status ?? "Yoklama kaydı yok"}
         </small></li>)}</ul>
       </section>;
