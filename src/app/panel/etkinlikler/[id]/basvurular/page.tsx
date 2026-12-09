@@ -7,14 +7,14 @@ import { ActionForm } from "../../../../../components/action-form";
 import { SelectionRuleFields } from "../../../../../components/selection-rule-fields";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
-import { applications, eventCategories, events, invitations, outboxMessages } from "../../../../../db/schema";
+import { applications, departments, eventCategories, events, faculties, invitations, outboxMessages } from "../../../../../db/schema";
 import { currentSelection, selectionScores, wasRejectedBefore } from "../../../../../modules/admissions/ranking";
 import { publishSelectionRules, scoreApplicant } from "../../../../../modules/admissions/selection";
 import { decide, reviewEvidence } from "../../../../../modules/admissions/actions";
 import { getActor } from "../../../../../modules/identity/access";
 import { canAccess } from "../../../../../modules/identity/policy";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ category?: string; page?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ category?: string; faculty?: string; department?: string; page?: string }> };
 export default async function ApplicationsPage({ params, searchParams }: Props) {
   const actor = await getActor(await headers());
   if (!actor) redirect("/giris");
@@ -24,13 +24,17 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const db = getDb();
   const filters = await searchParams;
   const category = z.uuid().safeParse(filters.category);
+  const faculty = z.uuid().safeParse(filters.faculty);
+  const department = z.uuid().safeParse(filters.department);
   const parsedPage = z.coerce.number().int().min(1).max(500).safeParse(filters.page ?? "1");
   const page = parsedPage.success ? parsedPage.data : 1;
-  const [[event], selection, categories] = await Promise.all([
+  const [[event], selection, categories, facultyOptions, departmentOptions] = await Promise.all([
     db.select({ title: events.title, year: events.year }).from(events).where(eq(events.id, id)),
     currentSelection(id),
     db.select({ id: eventCategories.id, label: eventCategories.label, capacity: eventCategories.capacity })
       .from(eventCategories).where(eq(eventCategories.eventId, id)).orderBy(eventCategories.label),
+    db.select({ id: faculties.id, name: faculties.name }).from(faculties).orderBy(faculties.name),
+    db.select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
   ]);
   if (!event) notFound();
   const [candidates, deliveries, scoring] = await Promise.all([
@@ -39,7 +43,13 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
       category: eventCategories.label, gpa: applications.gpa, classYear: applications.classYear,
       previousRejection: wasRejectedBefore(event.year), submittedAt: applications.submittedAt,
     }).from(applications).innerJoin(eventCategories, eq(eventCategories.id, applications.categoryId))
-      .where(and(eq(applications.eventId, id), category.success ? eq(applications.categoryId, category.data) : undefined))
+      .innerJoin(departments, eq(departments.id, applications.departmentId))
+      .where(and(
+        eq(applications.eventId, id),
+        category.success ? eq(applications.categoryId, category.data) : undefined,
+        faculty.success ? eq(departments.facultyId, faculty.data) : undefined,
+        department.success ? eq(applications.departmentId, department.data) : undefined,
+      ))
       .orderBy(applications.submittedAt, applications.id).limit(1001),
     db.select({ applicationId: invitations.applicationId, status: outboxMessages.state })
       .from(outboxMessages).innerJoin(invitations, eq(invitations.id, outboxMessages.invitationId))
@@ -57,7 +67,13 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     || Number(hasRejectionPriority && right.previousRejection) - Number(hasRejectionPriority && left.previousRejection)
     || (scores.get(right.id)?.score ?? 0) - (scores.get(left.id)?.score ?? 0)
     || left.submittedAt.getTime() - right.submittedAt.getTime() || left.id.localeCompare(right.id));
-  const pageUrl = (number: number) => `?${new URLSearchParams({ page: String(number), ...(category.success ? { category: category.data } : {}) })}`;
+  const pageUrl = (number: number) => {
+    const query = new URLSearchParams({ page: String(number) });
+    if (category.success) query.set("category", category.data);
+    if (faculty.success) query.set("faculty", faculty.data);
+    if (department.success) query.set("department", department.data);
+    return `?${query}`;
+  };
 
   return <Shell signedIn>
     <div className="selection-mast">
@@ -84,7 +100,17 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         <p>Puanlanan adaylar arasında önce seçili sınıf ve geçmiş ret öncelikleri, ardından ortalama puan uygulanır. Son karar gerekçeli olarak kaydedilir.</p>
         <form className="form"><label>Kategori<select name="category" defaultValue={category.success ? category.data : ""}>
           <option value="">Tüm kategoriler</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.capacity} kişilik kontenjan</option>)}
-        </select></label><button className="button button-secondary">Filtrele</button></form>
+        </select></label>
+          <label>Fakülte<select name="faculty" defaultValue={faculty.success ? faculty.data : ""}>
+            <option value="">Tüm fakülteler</option>
+            {facultyOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+          <label>Bölüm<select name="department" defaultValue={department.success ? department.data : ""}>
+            <option value="">Tüm bölümler</option>
+            {departmentOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+          <button className="button button-secondary">Filtrele</button>
+        </form>
       </section>
     </div>
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
