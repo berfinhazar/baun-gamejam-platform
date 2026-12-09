@@ -146,3 +146,9 @@ body {
 .selection-criterion { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap: .65rem; padding: .75rem; border: 1px solid var(--line); }
 .selection-criterion label:first-child { grid-column: 1 / -1; }
 .selection-criterion button { grid-column: 1 / -1; }
+
+@media (max-width: 440px) {
+  .site-header { align-items: flex-start; flex-direction: column; justify-content: center; gap: .12rem; padding-block: .55rem; }
+  .site-header nav { display: flex; align-items: center; flex-wrap: wrap; column-gap: 1rem; }
+  .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; margin-inline: 0; white-space: nowrap; }
+}

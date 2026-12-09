@@ -17,7 +17,7 @@ export const fieldsInput = z.object({
 });
 
 export async function openForm<Result extends PgQueryResultHKT>(db: PgDatabase<Result>, eventId: string, now = new Date()) {
-  const [form] = await db.select({ id: formVersions.id }).from(formVersions)
+  const [form] = await db.select({ id: formVersions.id, closesAt: eventPhases.endsAt }).from(formVersions)
     .innerJoin(events, eq(events.id, formVersions.eventId))
     .innerJoin(eventPhases, and(eq(eventPhases.eventId, events.id), eq(eventPhases.kind, "application")))
     .where(and(eq(events.id, eventId), eq(events.status, "published"), eq(eventPhases.visible, true),
