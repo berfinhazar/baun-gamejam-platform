@@ -145,25 +145,55 @@
 .event-mast--archive { background-image: linear-gradient(90deg,#100c1beb,#100c1b64),url("/world/archive.webp"); }
 .world-nav a[aria-current="page"] { color: var(--world-hot); text-decoration: underline; text-underline-offset: .5em; }
 
-.application-mast { min-height: 19rem; }
-.application-mast .world-text-link { width: fit-content; color: #e5caff; }
-.application-grid { display: grid; grid-template-columns: minmax(0,.73fr) minmax(0,1.27fr); gap: 1.25rem; align-items: start; }
-.application-step { color: var(--accent); font: 700 .8rem/1.5 ui-monospace,monospace; letter-spacing: .12em; margin-bottom: .55rem; }
-.application-notice { padding: 1rem 1.2rem; border: 1px solid var(--line); background: var(--surface); margin-bottom: 1.25rem; }
-.application-loading { min-height: 100svh; display: grid; place-items: center; padding: 1.5rem; background: radial-gradient(ellipse at 50% 40%,#2a1843,#0b0912 70%); }
-.application-loading-panel { display: grid; justify-items: center; gap: .8rem; text-align: center; }
-.application-loading-panel h1 { font-size: clamp(1.7rem,6vw,3rem); font-weight: 850; }
-.application-loading-panel p { color: var(--world-muted); }
-.application-loading-mark { display: block; width: 2.4rem; height: 2.4rem; border: 2px solid #ffd191; transform: rotate(45deg); animation: application-signal 1.4s ease-in-out infinite alternate; }
-@keyframes application-signal { from { opacity: .55; transform: rotate(45deg) scale(.83); } to { opacity: 1; transform: rotate(135deg) scale(1.07); } }
-@media (max-width: 740px) { .application-grid { grid-template-columns: minmax(0,1fr); } }
-@media (prefers-reduced-motion: reduce) { .application-loading-mark { animation: none; } }
-
 .world-rail-controls { display: flex; justify-content: flex-end; gap: .6rem; margin-bottom: .75rem; }
 .world-rail-controls button { min-height: 44px; min-width: 48px; border: 1px solid var(--world-border); cursor: pointer; }
 .world-rail-controls button:hover { color: var(--world-hot); border-color: var(--world-hot); }
 .world-projects { grid-auto-columns: clamp(16rem, 54vw, 50rem); scroll-snap-type: none; }
 .world-projects li:nth-child(even) .world-project-art { background-image: linear-gradient(0deg,#0b0912 11%,transparent 78%),url("/world/archive.webp"); filter: none; }
-.application-review-guide { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-.application-review-guide summary { cursor: pointer; font-weight: 750; }
-.application-review-guide p { margin-top: .7rem; }
+/* The portal coordinates track the crop of the original 1640×923 image. */
+.world-portal {
+  --portal-x: 76%;
+  --portal-y: 44%;
+  --portal-approach: 0;
+  --portal-zoom: 0;
+  --portal-shadow: 0;
+  --portal-blackout: 0;
+  --portal-copy: 1;
+  height: 192svh;
+}
+.world-portal .world-art {
+  inset: 0;
+  background-image: url("/world/archive.webp");
+  background-position: var(--portal-image-x, right) center;
+  transform-origin: var(--portal-x) var(--portal-y);
+  transform: translate(
+    calc(var(--portal-shift-x, 0px) * var(--portal-approach)),
+    calc(var(--portal-shift-y, 0px) * var(--portal-approach))
+  ) scale(calc(1 + var(--portal-zoom) * 7));
+  filter: none;
+}
+.world-portal .world-art::after {
+  content: "";
+  position: absolute;
+  left: var(--portal-x);
+  top: var(--portal-y);
+  width: var(--portal-diameter, 20vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: var(--portal-shadow);
+  background: radial-gradient(circle, #0b0912 0 52%, #0b0912cc 62%, transparent 73%);
+}
+.world-portal .world-scene::before { opacity: calc(.45 + var(--portal-copy) * .55); }
+.world-portal .world-hero, .world-portal .world-hud { opacity: var(--portal-copy); }
+.world-portal .world-hero:focus-within, .world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
+.world-blackout { position: absolute; inset: 0; z-index: 2; background: var(--world-bg); opacity: var(--portal-blackout); pointer-events: none; }
+@media (max-width: 720px) {
+  .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-portal { height: auto; }
+  .world-portal .world-art { transform: none; }
+  .world-portal .world-art::after, .world-blackout { display: none; }
+  .world-portal .world-hero, .world-portal .world-hud { opacity: 1; transform: none; }
+}

@@ -24,10 +24,11 @@ export default async function HomePage() {
         <Link href="/giris" className="world-login">Giriş yap <span aria-hidden="true">↗</span></Link>
       </header>
       <main id="icerik" tabIndex={-1}>
-        <section className="world-scroll" data-scroll-scene aria-labelledby="world-title">
+        <section className="world-scroll world-portal" data-scroll-scene data-portal-scene aria-labelledby="world-title">
           <div className="world-scene">
             <div className="world-art" aria-hidden="true" />
             <div className="world-grid" aria-hidden="true" />
+            <div className="world-blackout" aria-hidden="true" />
             <div className="world-progress" aria-hidden="true" />
             <div className="world-hero world-width">
               <p className="world-kicker"><span /> BALIKESİR ÜNİVERSİTESİ{event ? ` / ${event.year}` : ""}</p>
