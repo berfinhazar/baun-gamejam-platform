@@ -5,11 +5,7 @@ import { applications, attendance, budgetCategories, budgetEntries, eventCategor
 import { getActor } from "../../../../modules/identity/access";
 import { canAccess } from "../../../../modules/identity/policy";
 
-function csv(value: string | number) {
-  const text = String(value);
-  const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
+import { csv } from "../../../../modules/admissions/csv";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await getActor(request.headers);
