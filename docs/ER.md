@@ -629,6 +629,9 @@ erDiagram
         uuid id PK
         uuid event_id FK
         integer version
+        integer class_bonus
+        integer rejection_bonus
+        text tie_break
         jsonb class_priority_years
         boolean previous_rejection_priority
         timestamp published_at

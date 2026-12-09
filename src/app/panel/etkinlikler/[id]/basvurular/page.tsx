@@ -59,13 +59,16 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const scores = new Map(scoring.summary.map((row) => [row.applicationId, row]));
   const classes = Array.isArray(selection?.rule.classPriorityYears) ? selection.rule.classPriorityYears : [];
   const hasRejectionPriority = Boolean(selection?.rule.previousRejectionPriority);
+  const totalScore = (candidate: (typeof candidates)[number]) =>
+    (scores.get(candidate.id)?.score ?? 0)
+    + (classes.includes(candidate.classYear) ? selection?.rule.classBonus ?? 0 : 0)
+    + (hasRejectionPriority && candidate.previousRejection ? selection?.rule.rejectionBonus ?? 0 : 0);
   const eligibility = (status: string) => ["submitted", "under_review", "waitlisted"].includes(status);
   const displayCandidates = candidates.slice(0, 1000).sort((left, right) =>
     Number(eligibility(right.status)) - Number(eligibility(left.status))
     || Number(scores.has(right.id)) - Number(scores.has(left.id))
-    || Number(classes.includes(right.classYear)) - Number(classes.includes(left.classYear))
-    || Number(hasRejectionPriority && right.previousRejection) - Number(hasRejectionPriority && left.previousRejection)
-    || (scores.get(right.id)?.score ?? 0) - (scores.get(left.id)?.score ?? 0)
+    || totalScore(right) - totalScore(left)
+    || (selection?.rule.tieBreak === "gpa" ? Number(right.gpa) - Number(left.gpa) : 0)
     || left.submittedAt.getTime() - right.submittedAt.getTime() || left.id.localeCompare(right.id));
   const pageUrl = (number: number) => {
     const query = new URLSearchParams({ page: String(number) });
@@ -90,6 +93,11 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
             <input type="hidden" name="eventId" value={id} />
             <label>Öncelikli sınıflar<input name="classes" defaultValue={classes.length ? classes.join(", ") : "2, 3"} /></label>
             <label className="check"><input type="checkbox" name="previousRejection" defaultChecked={selection?.rule.previousRejectionPriority ?? true} /> Önceki yıllarda ret alanlara öncelik ver</label>
+            <label>Sınıf bonusu<input type="number" name="classBonus" min="0" max="100" required defaultValue={selection?.rule.classBonus ?? 0} /></label>
+            <label>Geçmiş ret bonusu<input type="number" name="rejectionBonus" min="0" max="100" required defaultValue={selection?.rule.rejectionBonus ?? 0} /></label>
+            <label>Eşit puanda öncelik<select name="tieBreak" defaultValue={selection?.rule.tieBreak ?? "submitted"}>
+              <option value="submitted">Erken başvuru</option><option value="gpa">Yüksek GNO, ardından erken başvuru</option>
+            </select></label>
             <SelectionRuleFields initial={selection?.criteria.map((item) => ({
               label: item.label, weight: Number(item.weight), min: Number(item.minScore), max: Number(item.maxScore),
             })) ?? []} />
@@ -97,7 +105,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         </details>
       </section>
       <section className="card"><h2>Sıralama ve kontenjan</h2>
-        <p>Puanlanan adaylar arasında önce seçili sınıf ve geçmiş ret öncelikleri, ardından ortalama puan uygulanır. Son karar gerekçeli olarak kaydedilir.</p>
+        <p>Puanlanan adaylar arasında ortalama puana geçerli bonuslar eklenir. Eşit puanda {selection?.rule.tieBreak === "gpa" ? "yüksek GNO, ardından erken başvuru" : "erken başvuru"} önceliklidir. Son karar gerekçeli olarak kaydedilir.</p>
         <form className="form"><label>Kategori<select name="category" defaultValue={category.success ? category.data : ""}>
           <option value="">Tüm kategoriler</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.capacity} kişilik kontenjan</option>)}
         </select></label>
@@ -118,11 +126,11 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     <div className="stack selection-candidates">
       {displayCandidates.slice((page - 1) * 20, page * 20).map((candidate) => <article className="card" key={candidate.id}>
         <div className="selection-candidate-head"><h2>{candidate.name}</h2>
-          {scores.has(candidate.id) && <strong>{scores.get(candidate.id)!.score.toFixed(1)} / 100 · {scores.get(candidate.id)!.reviews} değerlendirme</strong>}
+          {scores.has(candidate.id) && <strong>Toplam {totalScore(candidate).toFixed(1)} · Ölçüt ortalaması {scores.get(candidate.id)!.score.toFixed(1)} / 100 · {scores.get(candidate.id)!.reviews} değerlendirme</strong>}
         </div>
         {(classes.includes(candidate.classYear) || (hasRejectionPriority && candidate.previousRejection)) && <p className="selection-priority">
-          {classes.includes(candidate.classYear) && <span>Sınıf önceliği</span>}
-          {hasRejectionPriority && candidate.previousRejection && <span>Önceki yıl ret önceliği</span>}
+          {classes.includes(candidate.classYear) && <span>Sınıf +{selection?.rule.classBonus}</span>}
+          {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
         <p>Durum · {candidate.status}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&

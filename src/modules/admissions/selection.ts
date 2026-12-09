@@ -16,6 +16,10 @@ export async function publishSelectionRules(_: string, form: FormData) {
   if (!actor || !eventId.success) return "Etkinlik veya oturum geçersiz.";
   try {
     const criteria = criteriaConfig.parse(JSON.parse(String(form.get("criteria"))));
+    const bonus = z.coerce.number().int().min(0).max(100);
+    const classBonus = bonus.parse(form.get("classBonus"));
+    const rejectionBonus = bonus.parse(form.get("rejectionBonus"));
+    const tieBreak = z.enum(["submitted", "gpa"]).parse(form.get("tieBreak") ?? "submitted");
     const classes = z.array(z.number().int().min(1).max(20)).max(20).parse(
       String(form.get("classes") || "").split(",").map((part) => part.trim()).filter(Boolean).map(Number),
     );
@@ -25,7 +29,7 @@ export async function publishSelectionRules(_: string, form: FormData) {
       const [last] = await tx.select({ version: selectionRuleVersions.version }).from(selectionRuleVersions)
         .where(eq(selectionRuleVersions.eventId, eventId.data)).orderBy(desc(selectionRuleVersions.version)).limit(1);
       const [rule] = await tx.insert(selectionRuleVersions).values({
-        eventId: eventId.data, version: (last?.version ?? 0) + 1, classPriorityYears: [...new Set(classes)],
+        eventId: eventId.data, version: (last?.version ?? 0) + 1, classPriorityYears: [...new Set(classes)], classBonus, rejectionBonus, tieBreak,
         previousRejectionPriority: form.get("previousRejection") === "on", publishedAt: new Date(),
       }).returning();
       await tx.insert(selectionCriteria).values(criteria.map((item) => ({

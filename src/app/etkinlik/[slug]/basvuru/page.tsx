@@ -54,8 +54,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 {!!selection?.criteria.length && <ul className="list">{selection.criteria.map((item) =>
                   <li key={item.id}>{item.label} <small>Ağırlık %{Number(item.weight)}</small></li>)}</ul>}
                 {Array.isArray(selection?.rule.classPriorityYears) && selection.rule.classPriorityYears.length > 0 &&
-                  <p>Öncelikli sınıflar · {selection.rule.classPriorityYears.join(", ")}</p>}
-                {selection?.rule.previousRejectionPriority && <p>Önceki yıllarda ret alan adaylar önceliğe sahiptir.</p>}
+                  <p>Sınıf bonusu · {selection.rule.classPriorityYears.join(", ")}. sınıflara +{selection.rule.classBonus} puan</p>}
+                {selection?.rule.previousRejectionPriority && <p>Önceki yıllarda ret alan adaylara +{selection.rule.rejectionBonus} puan eklenir.</p>}
               </details>
             </aside>
 
