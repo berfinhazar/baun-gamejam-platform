@@ -117,11 +117,55 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         revealAt: afterDays(phaseStart, 19), deadline: afterDays(phaseStart, 22),
       }).onConflictDoNothing();
       if (event.status === "archived") {
+        const generationId = demoId(1000);
+        const teamId = demoId(1001);
+        const gameId = demoId(1002);
+        const submissionId = demoId(1003);
+        const demoGame = { slug: "kayip-sinyal", title: "Kayıp Sinyal", genre: "Bulmaca" };
+        await tx.insert(schema.teamGenerations).values({
+          id: generationId, eventId, teamRuleId, actorId: demoId(2), state: "published", randomSeed: "demo-archive",
+        }).onConflictDoNothing();
+        await tx.insert(schema.teams).values({
+          id: teamId, eventId, generationId, slug: "demo-sinyal", name: "Demo Sinyal Ekibi",
+        }).onConflictDoNothing();
+        await tx.insert(schema.games).values({ id: gameId, eventId, teamId, slug: demoGame.slug, title: demoGame.title })
+          .onConflictDoNothing();
+        await tx.insert(schema.submissions).values({
+          id: submissionId, eventId, gameId, authorId: demoId(6), version: 1,
+          title: demoGame.title, genre: demoGame.genre, engine: "Canvas 2D",
+          description: "Sentetik Game Jam etkinliği için hazırlanmış oynanabilir bir demo. Mor engellerin arasından geç ve kayıp sinyalleri bul.",
+          instructions: "Başlat düğmesine bas. Ok tuşlarıyla veya ekran düğmeleriyle hareket et. Sekiz sinyali topla ve engellerden kaçın.",
+        }).onConflictDoNothing();
+        await tx.insert(schema.submissionMembers).values({
+          eventId, submissionId, userId: demoId(6), publicName: "Demo Sinyal Ekibi", contribution: "Oyun geliştirme",
+        }).onConflictDoNothing();
+        await tx.insert(schema.gamePublications).values({
+          gameId, submissionId, eventId, approvedBy: demoId(2), publishedAt: afterDays(phaseStart, 27),
+          gameEntryPath: "/kayip-sinyal/index.html",
+        }).onConflictDoNothing();
+        const memoryGame = { slug: "kristal-hafiza", title: "Kristal Hafıza", genre: "Hafıza" };
+        const memoryGameId = demoId(1004);
+        const memorySubmissionId = demoId(1005);
+        await tx.insert(schema.games).values({ id: memoryGameId, eventId, teamId, slug: memoryGame.slug, title: memoryGame.title })
+          .onConflictDoNothing();
+        await tx.insert(schema.submissions).values({
+          id: memorySubmissionId, eventId, gameId: memoryGameId, authorId: demoId(6), version: 1,
+          title: memoryGame.title, genre: memoryGame.genre, engine: "HTML5",
+          description: "Kapalı kristalleri aç ve aynı işareti taşıyan çiftleri bul.",
+          instructions: "Bir kristali seç, ardından aynı işareti taşıyan kristali bul. Sekiz çifti tamamla.",
+        }).onConflictDoNothing();
+        await tx.insert(schema.submissionMembers).values({
+          eventId, submissionId: memorySubmissionId, userId: demoId(6), publicName: "Demo Sinyal Ekibi", contribution: "Oyun geliştirme",
+        }).onConflictDoNothing();
+        await tx.insert(schema.gamePublications).values({
+          gameId: memoryGameId, submissionId: memorySubmissionId, eventId, approvedBy: demoId(2),
+          publishedAt: afterDays(phaseStart, 27), gameEntryPath: "/kristal-hafiza/index.html",
+        }).onConflictDoNothing();
         await tx.insert(schema.archivePublications).values({
           eventId, themeVersionId, publishedBy: demoId(2),
           snapshot: {
             title: event.title, year: phaseStart.getUTCFullYear(), jamTheme: "Kaybolan Sinyal",
-            games: [], awards: [],
+            games: [demoGame, memoryGame], awards: [],
           },
           publishedAt: afterDays(phaseStart, 27),
         }).onConflictDoNothing();

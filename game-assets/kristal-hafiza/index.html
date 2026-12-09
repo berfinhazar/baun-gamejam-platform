@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kristal Hafıza</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#110e1d;color:#fcf7ff;font:16px system-ui;min-height:100dvh;display:grid;place-items:center;padding:1rem}main{width:min(100%,34rem)}h1{margin:0}#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}button{min-height:52px;border:1px solid #8c70a2;background:#2a1e3d;color:#fff;font:750 1rem system-ui;cursor:pointer}button:focus-visible{outline:3px solid #ffd191;outline-offset:3px}button[data-state="open"]{background:#704ba2}button[data-state="matched"]{background:#254c3f}#restart{margin-top:1rem;background:#ffd191;color:#1b1425;padding:0 .8rem}
+</style>
+<main><h1>Kristal Hafıza</h1><p>Aynı işareti taşıyan iki kristali bul.</p><div id="tiles"></div>
+<button id="restart">Yeniden karıştır</button><p id="status" role="status">Eşleşme: 0 / 8</p></main>
+<script>
+const grid=document.querySelector("#tiles"),status=document.querySelector("#status"),restart=document.querySelector("#restart");
+let first,locked,count,timeout;
+function reset(){
+ clearTimeout(timeout);first=null;locked=false;count=0;status.textContent="Eşleşme: 0 / 8";
+ const deck=Array.from({length:16},(_,index)=>index%8+1);
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ grid.replaceChildren(...deck.map((value,index)=>{
+  const tile=document.createElement("button");tile.type="button";tile.textContent="?";tile.setAttribute("aria-label","Kapalı kristal "+(index+1));
+  tile.addEventListener("click",()=>{
+   if(locked||tile===first?.tile||tile.dataset.state==="matched")return;
+   tile.dataset.state="open";tile.textContent=value;tile.setAttribute("aria-label","Kristal "+value);
+   if(!first){first={tile,value,index};return;}
+   const last=first;first=null;
+   if(last.value===value){tile.dataset.state=last.tile.dataset.state="matched";count++;status.textContent=count===8?"Tüm kristaller eşleşti!":"Eşleşme: "+count+" / 8";return;}
+   locked=true;timeout=setTimeout(()=>{for(const [item,i] of [[last.tile,last.index],[tile,index]]){item.dataset.state="";item.textContent="?";item.setAttribute("aria-label","Kapalı kristal "+(i+1));}locked=false;},700);
+  });return tile;
+ }));
+}
+restart.addEventListener("click",reset);reset();
+</script>
+</html>

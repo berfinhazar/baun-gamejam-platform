@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Shell } from "../../../components/shell";
 import { loadEventPage } from "../../../modules/events/public";
 import { themeStyle } from "../../../theme/theme";
+import "../../world.css";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     if (!data.success) notFound();
     const item = data.data;
     return <Shell style={themeStyle(page.archived.palette, page.archived.fontKey)}>
-      <h1 className="page-title">{item.title}</h1><p>{item.year} · {item.location}</p><p>{item.description}</p>
+      <section className="event-mast event-mast--archive"><p className="event-mast-label">Etkinlik arşivi · {item.year}</p><h1>{item.title}</h1><p>{item.location}</p><p>{item.description}</p></section>
       {item.jamTheme && <section className="card"><h2>Yarışma teması</h2><p>{item.jamTheme}</p></section>}
       <div className="grid-cards">
         {!!item.games.length && <section className="card"><h2>Oyunlar</h2><ul className="list">{item.games.map((game) =>
@@ -43,10 +44,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   const time = new Intl.DateTimeFormat("tr-TR", { timeZone: event.timezone, dateStyle: "short", timeStyle: "short" });
   return <Shell style={themeStyle(page.theme?.palette, page.theme?.fontKey ?? "space-grotesk")}>
-    <h1 className="page-title">{event.title}</h1>
-    <p>{event.year} · {event.location}</p>
-    <p>{event.description}</p>
-    {page.applicationOpen && <p className="form"><Link className="button" href={`/etkinlik/${event.slug}/basvuru`}>Başvur</Link></p>}
+    <section className="event-mast">
+      <p className="event-mast-label">{event.year} · {event.location}</p>
+      <h1>{event.title}</h1>
+      <p>{event.description}</p>
+      {page.applicationOpen && <div className="form"><Link className="world-cta" href={`/etkinlik/${event.slug}/basvuru`}>Başvur ↗</Link></div>}
+    </section>
     <div className="grid-cards">
       {event.rules && <section className="card"><h2>Kurallar</h2><p className="whitespace-pre-wrap">{event.rules}</p></section>}
       {page.jam && <section className="card"><h2>Yarışma teması</h2><p>{page.jam.theme}</p><p>Teslim · {time.format(page.jam.deadline)}</p></section>}

@@ -1,24 +1,75 @@
 import Link from "next/link";
-import { Shell } from "../components/shell";
-import { getPublicEvent } from "../theme/public-event";
+import { ProjectRail } from "../components/project-rail";
+import { WorldMotion } from "../components/world-motion";
+import { getPublicEvent, getPublicShowcase } from "../theme/public-event";
 import { themeStyle } from "../theme/theme";
+import "./world.css";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const event = await getPublicEvent();
+  const { applicationOpen, projects } = await getPublicShowcase(event?.id);
+  const eventUrl = event ? `/etkinlik/${event.slug}` : undefined;
+  const actionUrl = applicationOpen ? `${eventUrl}/basvuru` : eventUrl ?? "#program";
 
   return (
-    <Shell style={themeStyle(event?.palette, event?.font ?? "space-grotesk")}>
-      <section className="hero" aria-labelledby="etkinlik">
-        <div>
-          {event && <p className="event-meta">{event.year} · {event.location}</p>}
-          <h1 id="etkinlik">{event?.title ?? "Oyun Geliştirme Kampı ve Game Jam"}</h1>
-          <p>{event?.description ?? "Balıkesir Üniversitesi oyun geliştirme kampı ve yarışma platformu."}</p>
-          <Link className="button" href={event ? `/etkinlik/${event.slug}` : "/giris"}>{event ? "Etkinliği aç" : "Hesabına giriş yap"} ↗</Link>
-        </div>
-        <div className="hero-art" aria-hidden="true"><span /></div>
-      </section>
-    </Shell>
+    <div className="game-world" style={themeStyle(event?.palette, event?.font ?? "space-grotesk")}>
+      <a className="skip-link" href="#icerik">İçeriğe geç</a>
+      <header className="world-nav">
+        <Link href="/" className="world-brand"><span className="world-mark" aria-hidden="true" /> BAÜN<span>GAME JAM</span></Link>
+        <nav aria-label="Ana gezinme">
+          <a href="#program">Program</a><a href="#oyunlar">Oyunlar</a><Link href="/arsiv">Arşiv</Link><Link href="/kayit">Başvuru</Link>
+        </nav>
+        <Link href="/giris" className="world-login">Giriş yap <span aria-hidden="true">↗</span></Link>
+      </header>
+      <main id="icerik" tabIndex={-1}>
+        <section className="world-scroll" data-scroll-scene aria-labelledby="world-title">
+          <div className="world-scene">
+            <div className="world-art" aria-hidden="true" />
+            <div className="world-grid" aria-hidden="true" />
+            <div className="world-progress" aria-hidden="true" />
+            <div className="world-hero world-width">
+              <p className="world-kicker"><span /> BALIKESİR ÜNİVERSİTESİ{event ? ` / ${event.year}` : ""}</p>
+              <h1 id="world-title">GAME<br /><em>JAM</em><span aria-hidden="true">.</span></h1>
+              <p className="world-lead">{event?.title ?? "Oyun Geliştirme Kampı ve Game Jam"}</p>
+              <p className="world-description">Oyun geliştirmeyi öğren, ekibini kur ve fikrini oynanabilir bir oyuna dönüştür.</p>
+              <Link href={actionUrl} className="world-cta">{applicationOpen ? "Başvur" : event ? "Etkinliği keşfet" : "Kampı keşfet"} <span aria-hidden="true">↗</span></Link>
+            </div>
+            <div className="world-hud world-width"><a href="#program"><span aria-hidden="true">↓</span> Keşfetmek için kaydır</a>
+              {event && <span>{event.location}</span>}
+            </div>
+          </div>
+        </section>
+        <section className="world-section world-width" id="program">
+          <div className="world-section-head"><div><p className="world-kicker"><span /> KAMP VE YARIŞMA</p><h2>Oyuna giden yol.</h2></div>
+            {eventUrl && <Link className="world-text-link" href={eventUrl}>Etkinlik programı ↗</Link>}
+          </div>
+          <div className="world-stages">
+            <article><span aria-hidden="true">01</span><h3>Öğren</h3><p>Eğitim oturumlarında oyun geliştirme pratiği kazan.</p></article>
+            <article><span aria-hidden="true">02</span><h3>Ekip kur</h3><p>Takımınla fikrini seç, prototipini geliştir.</p></article>
+            <article><span aria-hidden="true">03</span><h3>Oyunu yayınla</h3><p>Teslimini tamamla ve oyununu toplulukla paylaş.</p></article>
+          </div>
+        </section>
+        <section className="world-gallery" id="oyunlar">
+          <div className="world-width world-section">
+            <div className="world-section-head"><div><p className="world-kicker"><span /> PROJELER</p><h2>Oyun vitrini.</h2></div>
+              <Link href="/arsiv" className="world-text-link">Etkinlik arşivi ↗</Link>
+            </div>
+            {projects.length > 0 ? <ProjectRail>
+              {projects.map((game) => <li key={game.id}><Link data-project-card href={`/etkinlik/${game.eventSlug}/oyun/${game.slug}`} className="world-project">
+                <span className="world-project-art" aria-hidden="true" />
+                <div className="world-project-text"><small>{game.genre}</small><h3>{game.title}</h3><span aria-hidden="true">↗</span></div>
+              </Link></li>)}
+            </ProjectRail> : <Link data-project-card href="/arsiv" className="world-project world-project--archive">
+              <span className="world-project-art" aria-hidden="true" />
+              <div className="world-project-text"><small>Henüz yayımlanmış oyun yok</small><h3>Geçmiş etkinlikleri keşfet</h3><span aria-hidden="true">↗</span></div>
+            </Link>}
+          </div>
+        </section>
+      </main>
+      <footer className="world-footer world-width"><span>BAÜN GAME JAM</span><Link href="/giris">Hesabına giriş yap ↗</Link></footer>
+      <WorldMotion />
+    </div>
   );
 }

@@ -13,7 +13,7 @@ export function Shell({ children, style, signedIn = false }: {
         <Link href="/" className="brand"><span aria-hidden="true" className="brand-icon">↗</span> BAÜN Game Jam</Link>
         <nav aria-label="Ana gezinme">
           <Link className="mr-4" href="/arsiv">Arşiv</Link>
-          {signedIn ? <Link href="/panel">Panel</Link> : <Link href="/giris">Giriş yap</Link>}
+          {signedIn ? <Link href="/panel">Panel</Link> : <><Link className="mr-4" href="/kayit">Başvuru</Link><Link href="/giris">Giriş yap</Link></>}
         </nav>
       </header>
       <main className="shell" id="icerik" tabIndex={-1}>{children}</main>

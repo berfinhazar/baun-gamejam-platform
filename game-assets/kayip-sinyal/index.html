@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kayıp Sinyal</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;padding:12px;background:#100b1b;color:#faf4ff;font:16px system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(100%,540px)}h1{margin:0;font-size:1.2rem}p{margin:.4rem 0}canvas{width:100%;height:auto;display:block;background:#181027;border:1px solid #71538e}button{min-height:44px;padding:.55rem .9rem;background:#ffd191;color:#201229;font:700 1rem system-ui;border:0;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:3px solid #e9c6ff;outline-offset:3px}.controls{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:.6rem}.arrows{display:flex;gap:.35rem}.arrows button{min-width:44px;padding:.35rem}
+</style>
+<main>
+<h1>Kayıp Sinyal</h1>
+<p>Ok tuşlarını veya alttaki düğmeleri kullan. Sarı sinyalleri topla, mor bloklara dokunma.</p>
+<canvas id="board" width="540" height="300" tabindex="0" aria-label="Kayıp Sinyal oyun alanı"></canvas>
+<div class="controls"><button id="start">Başlat</button><div class="arrows" aria-label="Hareket">
+<button data-key="ArrowLeft" aria-label="Sol">←</button><button data-key="ArrowUp" aria-label="Yukarı">↑</button><button data-key="ArrowDown" aria-label="Aşağı">↓</button><button data-key="ArrowRight" aria-label="Sağ">→</button></div></div>
+<p id="status" role="status">Skor: 0</p>
+</main>
+<script>
+const canvas=document.querySelector("#board"),ctx=canvas.getContext("2d"),status=document.querySelector("#status"),start=document.querySelector("#start");
+const keys=new Set(),directions=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"];
+const hazards=[{x:140,y:60,w:150,h:18},{x:300,y:145,w:170,h:18},{x:90,y:233,w:140,h:18}];
+const targets=[[58,70],[475,236],[264,212],[408,67],[173,170],[488,58],[64,258],[335,244]];
+let x=38,y=150,score=0,playing=false,last=0,frame=0;
+function draw(){
+ ctx.clearRect(0,0,540,300);ctx.fillStyle="#2e1c46";
+ for(let i=0;i<540;i+=24)for(let j=0;j<300;j+=24)ctx.fillRect(i,j,1,1);
+ ctx.fillStyle="#a766fd";for(const h of hazards)ctx.fillRect(h.x,h.y,h.w,h.h);
+ const target=targets[score%targets.length];ctx.fillStyle="#ffd191";ctx.beginPath();ctx.arc(...target,8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f8efff";ctx.fillRect(x-7,y-7,14,14);
+}
+function stop(message){playing=false;keys.clear();status.textContent=message+" · Skor: "+score;start.textContent="Yeniden başlat";}
+function tick(now){
+ const delta=Math.min(30,now-last);last=now;
+ x=Math.max(8,Math.min(532,x+((keys.has("ArrowRight")?1:0)-(keys.has("ArrowLeft")?1:0))*delta*.19));
+ y=Math.max(8,Math.min(292,y+((keys.has("ArrowDown")?1:0)-(keys.has("ArrowUp")?1:0))*delta*.19));
+ if(hazards.some(h=>x+7>h.x&&x-7<h.x+h.w&&y+7>h.y&&y-7<h.y+h.h))stop("Sinyal kesildi");
+ else {const [a,b]=targets[score%targets.length];if(Math.hypot(a-x,b-y)<15){score++;status.textContent="Skor: "+score;if(score===targets.length)stop("Tüm sinyaller toplandı");}}
+ draw();if(playing)frame=requestAnimationFrame(tick);
+}
+start.addEventListener("click",()=>{cancelAnimationFrame(frame);x=38;y=150;score=0;playing=true;last=performance.now();status.textContent="Skor: 0";start.textContent="Yeniden başlat";canvas.focus();frame=requestAnimationFrame(tick)});
+canvas.addEventListener("keydown",e=>{if(directions.includes(e.key)){e.preventDefault();keys.add(e.key)}});
+addEventListener("keyup",e=>keys.delete(e.key));addEventListener("blur",()=>keys.clear());
+for(const button of document.querySelectorAll("[data-key]")){
+ button.addEventListener("pointerdown",e=>{button.setPointerCapture(e.pointerId);keys.add(button.dataset.key)});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,()=>keys.delete(button.dataset.key));
+}
+draw();
+</script>
+</html>
