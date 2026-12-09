@@ -8,11 +8,11 @@ test("Organizatör aday listesini birleşik filtrelerle daraltabilir", async ({ 
   await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   await expect(page).toHaveURL(/\/panel$/u, { timeout: 60_000 });
   await page.goto("/panel/etkinlikler/c0de0000-0000-4000-8000-000000000100/basvurular");
-  await page.getByLabel("Öğrencilik belgesi", { exact: true }).selectOption("pending");
+  await page.getByRole("combobox", { name: /Öğrencilik belgesi/ }).selectOption("pending");
   await page.getByLabel("Henüz puanlanmamış olanlar").check();
   await page.getByLabel("Sınıf", { exact: true }).fill("20");
   await page.getByRole("button", { name: "Filtrele" }).click();
   await expect(page).toHaveURL(/unscored=1/);
   await expect(page.getByText("Başvuru bulunamadı.")).toBeVisible();
-  await expect(page.getByLabel("Öğrencilik belgesi", { exact: true })).toHaveValue("pending");
+  await expect(page.getByRole("combobox", { name: /Öğrencilik belgesi/ })).toHaveValue("pending");
 });
