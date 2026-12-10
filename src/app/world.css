@@ -53,18 +53,8 @@
 .world-section-head { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem; margin-bottom: clamp(1.5rem, 4vw, 3rem); }
 .world-section h2 { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; font-weight: 880; margin-top: 1rem; }
 .world-text-link { color: var(--world-purple); text-decoration: underline; text-underline-offset: .35em; display: inline-flex; align-items: center; min-height: 44px; }
-.world-stages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid var(--world-border); background: var(--world-panel); }
-.world-stages article { padding: clamp(1.25rem, 3.5vw, 3rem); border-inline-end: 1px solid var(--world-border); }
-.world-stages article:last-child { border-inline-end: 0; }
-.world-stages article span { color: var(--world-hot); font: 700 1rem ui-monospace, monospace; }
-.world-stages h3, .world-project h3 { font-size: clamp(1.4rem, 3vw, 2.35rem); font-weight: 830; line-height: 1.1; margin-block: .75rem; overflow-wrap: anywhere; }
-.world-stages p { color: var(--world-muted); }
+.world-project h3 { font-size: clamp(1.4rem, 3vw, 2.35rem); font-weight: 830; line-height: 1.1; margin-block: .75rem; overflow-wrap: anywhere; }
 .world-gallery { border-block: 1px solid var(--world-border); background: radial-gradient(ellipse at 70% 0%,#241438,transparent 67%); }
-.world-projects { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(16rem, 44vw, 36rem); overflow-x: auto; scroll-snap-type: x proximity; gap: 1rem; padding: .4rem .4rem 1.25rem; }
-.world-projects li { scroll-snap-align: start; }
-.world-project { display: flex; flex-direction: column; justify-content: end; position: relative; min-height: clamp(17rem, 28vw, 26rem); border: 1px solid var(--world-border); isolation: isolate; overflow: hidden; background: var(--world-panel); }
-.world-project-art { position: absolute; z-index: -1; inset: -8%; background: linear-gradient(0deg,#0b0912 11%,transparent 78%), url("/world/game-jam.webp") 66% 50% / cover; transform: translate(calc(var(--x, 0) * -9%),calc(var(--y, 0) * -9%)) scale(1.07); transition: transform .25s ease-out; }
-.world-projects li:nth-child(even) .world-project-art { filter: hue-rotate(38deg); }
 .world-project-text { padding: 1.5rem; position: relative; }
 .world-project-text small { color: var(--world-purple); font: .82rem ui-monospace, monospace; }
 .world-project-text > span { position: absolute; right: 1.5rem; top: 1.5rem; color: var(--world-hot); }
@@ -79,16 +69,13 @@
   .world-art { background-position: 64% center; }
   .world-scene::before { background: linear-gradient(90deg,#0b0912e0,#0b09123d),linear-gradient(0deg,#0b0912 2%,transparent 46%); }
   .world-hero { padding-top: 8rem; }
-  .world-stages { grid-template-columns: 1fr; }
-  .world-stages article { border-inline-end: 0; border-bottom: 1px solid var(--world-border); }
-  .world-stages article:last-child { border-bottom: 0; }
-  .world-section-head { align-items: start; flex-direction: column; }
+     .world-section-head { align-items: start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   .world-scroll { height: auto; }
   .world-scene { position: relative; }
   .world-art, .world-hero, .world-project-art { transform: none; filter: none; transition: none; }
-  .world-projects { scroll-snap-type: none; }
+
   .world-progress { display: none; }
 }
 
@@ -145,32 +132,42 @@
 .event-mast--archive { background-image: linear-gradient(90deg,#100c1beb,#100c1b64),url("/world/archive.webp"); }
 .world-nav a[aria-current="page"] { color: var(--world-hot); text-decoration: underline; text-underline-offset: .5em; }
 
-.world-rail-controls { display: flex; justify-content: flex-end; gap: .6rem; margin-bottom: .75rem; }
-.world-rail-controls button { min-height: 44px; min-width: 48px; border: 1px solid var(--world-border); cursor: pointer; }
-.world-rail-controls button:hover { color: var(--world-hot); border-color: var(--world-hot); }
-.world-projects { grid-auto-columns: clamp(16rem, 54vw, 50rem); scroll-snap-type: none; }
-.world-projects li:nth-child(even) .world-project-art { background-image: linear-gradient(0deg,#0b0912 11%,transparent 78%),url("/world/archive.webp"); filter: none; }
-/* The portal coordinates track the crop of the original 1640×923 image. */
+/* ==========================================================================
+   Hero portal · WebGL sahnesi + CSS fallback
+   Portal koordinatları orijinal 1640×923 görselin kırpımını izler.
+   ========================================================================== */
 .world-portal {
   --portal-x: 76%;
   --portal-y: 44%;
-  --portal-approach: 0;
-  --portal-zoom: 0;
-  --portal-shadow: 0;
-  --portal-blackout: 0;
   --portal-copy: 1;
-  height: 192svh;
+  --portal-blackout: 0;
+  --travel: 0;
+  height: 220svh;
 }
+.world-portal .world-scene { position: sticky; top: 0; height: 100svh; }
+
+/* Canvas katmanı — WebGL modunda bitmap gizlenir, sahne ondan çizer */
+.world-portal-canvas-holder { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.world-portal-canvas-holder canvas,
+.world-portal-canvas { width: 100% !important; height: 100% !important; display: block; }
+/* WebGL etkinken altındaki CSS bitmap gizlenir; sahne ondan çizer.
+   Pin'i GSAP ScrollTrigger üstlenir, sticky çakışmasını kaldır. */
+/* WebGL etkinken CSS bitmap, tarama ızgarası ve karartma sönülür:
+   shader görüntüyü kendisi çizer, üst üste binince kenarlar bozuluyordu. */
+.world-portal:has([data-portal-mode="webgl"]) .world-art,
+.world-portal:has([data-portal-mode="webgl"]) .world-grid { opacity: 0; }
+.world-portal:has([data-portal-mode="webgl"]) .world-scene::before { opacity: 0; }
+.world-portal-mode { display: none; }
+
+/* Fallback: WebGL yok / reduced-motion / mobil → hafif CSS rotate+scale */
 .world-portal .world-art {
   inset: 0;
   background-image: url("/world/archive.webp");
   background-position: var(--portal-image-x, right) center;
   transform-origin: var(--portal-x) var(--portal-y);
-  transform: translate(
-    calc(var(--portal-shift-x, 0px) * var(--portal-approach)),
-    calc(var(--portal-shift-y, 0px) * var(--portal-approach))
-  ) scale(calc(1 + var(--portal-zoom) * 7));
-  filter: none;
+  transform: rotate(calc(var(--travel) * 7deg))
+    scale(calc(1 + var(--travel) * 1.1));
+  will-change: transform;
 }
 .world-portal .world-art::after {
   content: "";
@@ -181,19 +178,251 @@
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  opacity: var(--portal-shadow);
+  opacity: calc(var(--travel) * 0.9);
   background: radial-gradient(circle, #0b0912 0 52%, #0b0912cc 62%, transparent 73%);
 }
 .world-portal .world-scene::before { opacity: calc(.45 + var(--portal-copy) * .55); }
 .world-portal .world-hero, .world-portal .world-hud { opacity: var(--portal-copy); }
-.world-portal .world-hero:focus-within, .world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
-.world-blackout { position: absolute; inset: 0; z-index: 2; background: var(--world-bg); opacity: var(--portal-blackout); pointer-events: none; }
+.world-portal .world-hero:focus-within,
+.world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
+.world-blackout {
+  position: absolute; inset: 0; z-index: 2;
+  background: var(--world-bg); opacity: var(--portal-blackout);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   "Oyuna giden yol" · level haritası
+   ========================================================================== */
+.world-path-head {
+  display: flex; align-items: end; justify-content: space-between;
+  gap: 1.25rem; margin-bottom: clamp(1.6rem, 4vw, 3.2rem);
+}
+.world-path-head > a { flex: none; }
+
+.world-path-title {
+  font-size: clamp(2.4rem, 7.4vw, 7rem);
+  line-height: 0.96;
+  font-weight: 880;
+  letter-spacing: -0.028em;
+  word-spacing: 0.04em;
+  margin: 0;
+  display: flex; flex-wrap: wrap; gap: 0 0.34em;
+}
+.world-path-word { display: inline-block; overflow: hidden; padding-bottom: 0.06em; }
+.world-path-word > span { display: inline-block; }
+.world-path-word-glow {
+  background: linear-gradient(96deg, #ffd191 8%, #f0b0ff 52%, #c9aaff 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.world-levels {
+  position: relative;
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 0.94fr);
+  gap: clamp(1rem, 2.4vw, 2rem);
+  align-items: start;
+}
+.world-level:nth-child(2) { margin-top: clamp(1.6rem, 5vw, 5rem); }
+.world-level:nth-child(3) { margin-top: clamp(0.6rem, 2.4vw, 2.4rem); }
+
+.world-path-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible; z-index: 0;
+}
+.world-path-line { filter: drop-shadow(0 0 6px #ffd19155); }
+
+.world-level {
+  position: relative; z-index: 1;
+  perspective: 900px;
+  --tilt-x: 0deg; --tilt-y: 0deg;
+  --glow-x: 50%; --glow-y: 0%;
+}
+.level-card-inner {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  padding: clamp(1.15rem, 2.8vw, 2.1rem);
+  min-height: clamp(15rem, 22vw, 19rem);
+  align-content: start;
+  border: 1px solid #ffffff2e;
+  border-radius: 4px;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(150deg, #ffffff14 0%, #ffffff05 38%, transparent 62%),
+    linear-gradient(320deg, #c9aaff10, transparent 58%),
+    linear-gradient(180deg, #1a1330, #120e20);
+  box-shadow:
+    inset 0 1px 0 #ffffff3d,
+    inset 0 -1px 0 #00000066,
+    0 20px 50px -30px #000000cc;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(.2, .7, .25, 1), box-shadow 0.35s ease;
+}
+.level-card-inner::before {
+  /* cam yansıması */
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(
+    62rem 30rem at var(--glow-x) var(--glow-y),
+    #ffd19122, transparent 62%
+  );
+  opacity: 0.9;
+  transition: opacity 0.3s ease;
+}
+.level-card-inner::after {
+  /* kristal kenar kırılması */
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(115deg, #ffffff17 0 12%, transparent 12% 88%, #c9aaff17 88%);
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+.level-card-grain {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  opacity: 0.16; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.55'/></svg>");
+}
+.level-card-sheen {
+  position: absolute; inset: -40% -55% auto; height: 62%; z-index: -1;
+  background: linear-gradient(180deg, #ffffff1f, transparent 78%);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.level-card-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.level-card-index {
+  color: var(--world-hot);
+  font: 700 0.82rem/1 ui-monospace, monospace;
+  letter-spacing: 0.11em; text-transform: uppercase;
+}
+.level-card-icon {
+  width: clamp(2.2rem, 4vw, 3rem); aspect-ratio: 1;
+  display: grid; place-items: center;
+  color: #ffd9a3;
+  border: 1px solid #ffd1914d;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffd1912e, #c9aaff14 62%, transparent);
+  transform: translateZ(26px);
+}
+.level-card-icon svg { width: 62%; height: 62%; }
+.world-level h3 {
+  font-size: clamp(1.4rem, 3vw, 2.35rem);
+  font-weight: 830; line-height: 1.1;
+  margin: 0.55rem 0 0.15rem;
+  overflow-wrap: anywhere;
+  transform: translateZ(18px);
+}
+.world-level p {
+  color: var(--world-muted); margin: 0;
+  max-width: 32ch;
+  transform: translateZ(10px);
+}
+.world-level:hover .level-card-inner,
+.world-level:focus-within .level-card-inner {
+  box-shadow:
+    inset 0 1px 0 #ffffff5a,
+    inset 0 -1px 0 #00000073,
+    0 34px 70px -34px #000000e6,
+    0 0 0 1px #ffd19140;
+}
+.world-level[data-active="true"] .level-card-inner { border-color: #ffd19159; }
+
+/* ==========================================================================
+   "Oyun vitrini" · pin'li yatay vitrin
+   ========================================================================== */
+.world-rail-stage { position: relative; }
+.world-rail { display: grid; gap: 0.75rem; }
+.world-rail-progress {
+  height: 2px; background: #ffffff1f; overflow: hidden; border-radius: 999px;
+}
+.world-rail-progress-fill {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, #ffd191, #c9aaff);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.12s linear;
+}
+.world-rail-controls { display: flex; justify-content: flex-end; gap: .6rem; }
+.world-rail-controls button {
+  min-height: 44px; min-width: 48px;
+  border: 1px solid var(--world-border); cursor: pointer;
+  background: #15101f; color: inherit; border-radius: 3px;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.world-rail-controls button:hover { color: var(--world-hot); border-color: var(--world-hot); }
+.world-rail-controls button:focus-visible { outline: 2px solid var(--world-hot); outline-offset: 2px; }
+
+.world-projects {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(16rem, 44vw, 34rem);
+  gap: 1rem;
+  padding: 0.4rem 0.4rem 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  --rail-skew: 0deg;
+  transform: skewX(var(--rail-skew));
+}
+.world-projects li[data-active="true"] .world-project {
+  border-color: #ffd19166;
+  box-shadow: 0 0 0 1px #ffd19133, 0 30px 70px -40px #ffd19166;
+}
+.world-project {
+  display: flex; flex-direction: column; justify-content: end;
+  position: relative; min-height: clamp(17rem, 28vw, 26rem);
+  border: 1px solid var(--world-border); isolation: isolate; overflow: hidden;
+  background: var(--world-panel);
+  transition: border-color .35s ease, box-shadow .35s ease;
+}
+.world-project-art {
+  position: absolute; z-index: -1; inset: -8%;
+  background: linear-gradient(0deg,#0b0912 11%,transparent 78%), url("/world/game-jam.webp") 66% 50% / cover;
+  transform: translate(calc(var(--x, 0) * -9%),calc(var(--y, 0) * -9%)) scale(1.07);
+  transition: transform .25s ease-out;
+  will-change: transform;
+}
+.world-projects li:nth-child(even) .world-project-art {
+  background-image: linear-gradient(0deg,#0b0912 11%,transparent 78%), url("/world/archive.webp");
+  filter: none;
+}
+.world-project-text { padding: 1.5rem; position: relative; }
+.world-project-text small { color: var(--world-purple); font: .82rem ui-monospace, monospace; }
+.world-project-text > span { position: absolute; right: 1.5rem; top: 1.5rem; color: var(--world-hot); }
+.world-project--archive { max-width: 51rem; }
+
+/* Masaüstü pin modunda ul yerel kaydırma yapmaz, GSAP taşır */
+.world-projects[data-desktop-rail="true"] { overflow: visible; scroll-snap-type: none; }
+
+@media (max-width: 900px) {
+  .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }
+}
 @media (max-width: 720px) {
-  .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }
+  .world-portal { height: auto; }
+  .world-portal .world-scene { position: relative; height: auto; min-height: 100svh; }
+  .world-portal .world-art { background-position: 64% center; transform: none; }
+  .world-portal-canvas-holder { display: none; }
+  .world-path-head { flex-direction: column; align-items: start; }
+  .world-levels { grid-template-columns: 1fr; gap: 1rem; }
+  .world-level:nth-child(2), .world-level:nth-child(3) { margin-top: 0; }
+  .world-path-svg { display: none; }
+  .level-card-inner { min-height: 0; transform: none !important; }
+  .world-projects { scroll-snap-type: x mandatory; }
 }
 @media (prefers-reduced-motion: reduce) {
   .world-portal { height: auto; }
+  .world-portal .world-scene { position: relative; height: auto; }
   .world-portal .world-art { transform: none; }
   .world-portal .world-art::after, .world-blackout { display: none; }
   .world-portal .world-hero, .world-portal .world-hud { opacity: 1; transform: none; }
+  .world-portal-canvas-holder { display: none; }
+  .level-card-inner { transform: none !important; transition: none; }
+  .world-projects { transform: none; scroll-snap-type: x mandatory; }
+  .world-path-line { stroke-dashoffset: 0 !important; }
 }
