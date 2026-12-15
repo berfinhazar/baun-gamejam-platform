@@ -406,7 +406,13 @@
 @media (max-width: 720px) {
   .world-portal { height: auto; }
   .world-portal .world-scene { position: relative; height: auto; min-height: 100svh; }
-  .world-portal .world-art { background-position: 64% center; transform: none; }
+  .world-portal .world-art {
+    background-position: 80% center;
+    background-size: auto 72%;
+    background-color: var(--world-bg);
+    mask-image: linear-gradient(transparent 14%, black 27%, black 65%, transparent 86%);
+    transform: none;
+  }
   .world-portal-canvas-holder { display: none; }
   .world-path-head { flex-direction: column; align-items: start; }
   .world-levels { grid-template-columns: 1fr; gap: 1rem; }
