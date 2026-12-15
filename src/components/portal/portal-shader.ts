@@ -72,7 +72,9 @@ float fbm(vec2 p) {
 
 vec3 sampleTex(vec2 uv) {
   if (uHasTex < 0.5) return DEEP;
-  return texture(uTex, clamp(uv, 0.002, 0.998)).rgb;
+  vec2 edge = min(uv, 1.0 - uv);
+  float inside = smoothstep(0.0, 0.012, min(edge.x, edge.y));
+  return mix(DEEP, texture(uTex, uv).rgb, inside);
 }
 
 /**
@@ -96,23 +98,22 @@ vec3 bitmapStage(vec2 s, float p, float screenAspect, out float radial) {
   radial = length(da);
 
   float swirlAmt = mix(0.0, 3.6, smoothstep(0.03, 0.72, p));
-  float falloff = smoothstep(1.05, 0.0, radial);
+  float falloff = 1.0 - smoothstep(0.0, 1.05, radial);
   float ang = atan(da.y, da.x) + swirlAmt * falloff * falloff + uTime * 0.05 * p;
   da = vec2(cos(ang), sin(ang)) * radial;
   vec2 dsw = da / vec2(screenAspect, 1.0);
 
   vec2 drift = uPointer * 0.012 * (1.0 - p);
 
-  // Ekran uv → doku uv. x, doku en-boy oranıyla çarpılıp tekdüze ölçeklenir;
-  // doku gerilmez, portal yuvarlak kalır.
-  vec2 phys = (dsw + drift) * vec2(uTexAspect, 1.0);
-  vec2 base = uAnchorTex + phys / (scale * zoom);
+  // Cover kırpımını ekran ve doku en-boy oranlarıyla aynı ölçekte tut.
+  vec2 crop = vec2(screenAspect / uTexAspect, 1.0) / scale;
+  vec2 base = uAnchorTex + (dsw + drift) * crop / (zoom * 1.085);
 
   float blurAmt = mix(0.0006, 0.11, easeInCubic(p)) * smoothstep(0.02, 0.55, radial);
   vec3 acc = vec3(0.0);
   float wsum = 0.0;
   vec2 dir = normalize(dsw + 1e-5);
-  float toTex = 1.0 / (scale * zoom);
+  vec2 toTex = crop / (zoom * 1.085);
   for (int i = 0; i < 10; i++) {
     float k = float(i) / 9.0;
     float w = 1.0 - k * 0.55;
@@ -130,7 +131,7 @@ vec3 bitmapStage(vec2 s, float p, float screenAspect, out float radial) {
   );
   col = mix(col, shifted, smoothstep(0.12, 0.85, radial) * 0.7);
 
-  float halo = exp(-pow((radial - 0.30) * 7.0, 2.0));
+  float halo = exp(-pow(abs(radial - 0.30) * 7.0, 2.0));
   col += AMBER * halo * 0.20 * (1.0 - easeInCubic(p));
 
   float heat = smoothstep(0.25, 0.9, p);
@@ -155,7 +156,7 @@ vec3 tunnelStage(vec2 s, float p, float screenAspect, float radial) {
   float n = fbm(vec2(spin * 2.1 + r * 4.0, r * 5.5 - depth * 6.0));
   float n2 = fbm(vec2(spin * 1.2 - r * 7.0, depth * 3.0));
 
-  float core = smoothstep(0.34, 0.0, r);
+  float core = 1.0 - smoothstep(0.0, 0.34, r);
   float edge = smoothstep(0.02, 0.55, r);
 
   vec3 tint = mix(VIOLET, AMBER, smoothstep(0.15, 0.85, n * 0.7 + n2 * 0.5));
@@ -193,8 +194,8 @@ void main() {
   vec3 portalImage = mix(bitmap, tunnel, procMix);
   vec3 col = mix(bitmap, portalImage, portalMask);
 
-  vec2 v = (sFlip - uAnchorScr) * vec2(screenAspect, 1.0);
-  float vig = smoothstep(1.9, 0.45, length(v));
+  vec2 v = (s - uAnchorScr) * vec2(screenAspect, 1.0);
+  float vig = 1.0 - smoothstep(0.45, 1.9, length(v));
   col *= mix(0.52, 1.0, vig);
 
   float grain = hash(floor(sFlip * uRes * 0.5) + fract(uTime) * 91.0) - 0.5;
@@ -203,7 +204,7 @@ void main() {
   // Son evre: portal merkezi içeri doğru erir; halkalar görünür kalır,
   // sonraki bölüme kesintisiz geçiş için kenarda koyulaşma yok.
   float dissolve = smoothstep(0.9, 1.0, p);
-  float core = smoothstep(0.5, 0.0, radial);
+  float core = 1.0 - smoothstep(0.0, 0.5, radial);
   col = mix(col, col * 0.94 + AMBER * 0.18 * core, dissolve);
 
   fragColor = vec4(col, 1.0);

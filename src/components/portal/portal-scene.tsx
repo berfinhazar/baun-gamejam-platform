@@ -50,10 +50,9 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
       uProgress: { value: 0 },
       uTime: { value: 0 },
       uPointer: { value: new THREE.Vector2(0, 0) },
-      // CSS --portal-x:76% --portal-y:44% ile hizalı (shader y'si yukarı)
-      uAnchorScr: { value: new THREE.Vector2(0.76, 0.56) },
-      // Original 1640x923 artwork: portal center at 76% / 44% (image y from top).
-      uAnchorTex: { value: new THREE.Vector2(0.76, 0.56) },
+      // Kapının merkezini dokuda ve ekranda aynı noktaya hizala.
+      uAnchorScr: { value: new THREE.Vector2(0.815, 0.65) },
+      uAnchorTex: { value: new THREE.Vector2(0.815, 0.65) },
       uTexAspect: { value: 1.778 },
       uHasTex: { value: 0 },
     };
@@ -71,8 +70,6 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
     quad.frustumCulled = false;
     scene.add(quad);
 
-    // Özgün etkinlik görseli (1640×923). mipmap + anizotropi ile büyütülür;
-    // hazır upscale edilmiş kopya kullanılmaz, aksi hâlde bant oluşuyor.
     const loader = new THREE.TextureLoader();
     const applyTexture = (tex: THREE.Texture) => {
       if (disposed) {
@@ -94,8 +91,8 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
       uniforms.uTex.value = tex;
       uniforms.uHasTex.value = 1;
     };
-    loader.load("/world/game-jam.webp", applyTexture, undefined, () => {
-      /* doku yoksa prosedürel tünel tek başına çalışır */
+    loader.load("/world/portal-3840.webp", applyTexture, undefined, () => {
+      if (!disposed) loader.load("/world/game-jam.webp", applyTexture);
     });
 
     const resize = () => {
