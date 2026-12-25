@@ -4,7 +4,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const maxTranscript = 10 * 1024 * 1024;
 
-function storage() {
+export function storage() {
   const { PRIVATE_BUCKET: bucket, S3_ENDPOINT: endpoint, S3_REGION: region } = process.env;
   if (!bucket || !region) throw new Error("Özel dosya deposu yapılandırılmadı.");
   return { bucket, client: new S3Client({ endpoint, region, forcePathStyle: Boolean(endpoint) }) };
