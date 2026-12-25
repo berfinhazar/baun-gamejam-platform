@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { AccessFrame } from "../../components/access-frame";
 import type { Metadata } from "next";
 import { Shell } from "../../components/shell";
 import { AuthForm } from "../../components/auth-form";
@@ -13,13 +15,15 @@ export default async function PasswordLinkPage({ searchParams }: {
 
   return (
     <Shell>
-      <section className="card narrow">
-        <h1 className="page-title">Parola belirle</h1>
+      <AccessFrame title="Parola belirle" label="Hesap erişimi">
         {valid ? <AuthForm endpoint="/api/auth/complete-password" submit="Parolayı kaydet" destination="/giris"
           values={{ token, purpose }} fields={[
             { name: "password", label: "Yeni parola (en az 12 karakter)", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 128 },
-          ]} /> : <p>Bağlantı geçersiz.</p>}
-      </section>
+          ]} /> : <>
+          <p>Bağlantı geçersiz. Parolanı belirlemek için e-postana gelen bağlantının tamamını aç.</p>
+          <Link className="button button-secondary" href="/giris">Giriş sayfasına dön</Link>
+        </>}
+      </AccessFrame>
     </Shell>
   );
 }

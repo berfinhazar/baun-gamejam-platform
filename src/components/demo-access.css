@@ -1,0 +1,6 @@
+.demo-access { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #a990cc44; }
+.demo-access summary { cursor: pointer; font-weight: 650; padding-block: .45rem; }
+.demo-access p { font-size: .88rem; margin-block: .45rem 1rem; }
+.demo-access form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .55rem; }
+.demo-access button { min-height: 44px; border-radius: .6rem; border: 1px solid #aa86e877; background: #a67afa13; color: inherit; cursor: pointer; }
+.demo-access button:is(:hover,:focus-visible) { background: #ffd191; color: #140c20; }

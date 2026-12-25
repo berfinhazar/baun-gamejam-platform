@@ -1,3 +1,4 @@
+import { demoEnabled, demoRoles } from "../../../../modules/identity/demo";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
 import { authSettings, getAuth } from "../../../../modules/identity/auth";
@@ -11,7 +12,7 @@ export const runtime = "nodejs";
 const signIn = "/api/auth/sign-in/email";
 const signOut = "/api/auth/sign-out";
 const recovery = "/api/auth/complete-password";
-const allowed = new Set([signIn, signOut, recovery, "/api/auth/account-status", "/api/auth/update-user", "/api/auth/change-password", "/api/auth/revoke-other-sessions"]);
+const allowed = new Set(["/api/auth/demo", signIn, signOut, recovery, "/api/auth/account-status", "/api/auth/update-user", "/api/auth/change-password", "/api/auth/revoke-other-sessions"]);
 
 function withoutSessionToken(response: Response) {
   if (!response.ok) return response;
@@ -36,6 +37,22 @@ export async function POST(request: Request) {
   const db = getDb();
   if (!await consumeSignInAttempt(db, settings.secret, path, address, path === signIn ? 60 : 120)) {
     return Response.json({ message: "Çok fazla istek. Daha sonra yeniden dene." }, { status: 429, headers: { "Retry-After": "900" } });
+  }
+
+  if (path === "/api/auth/demo") {
+    if (!demoEnabled()) return new Response(null, { status: 404 });
+    const role = (await request.formData().catch(() => null))?.get("role");
+    if (typeof role !== "string" || !Object.hasOwn(demoRoles, role)) return new Response(null, { status: 400 });
+    const response = await getAuth().handler(new Request(new URL(signIn, settings.origin), {
+      method: "POST", headers: { "Content-Type": "application/json", Origin: settings.origin },
+      body: JSON.stringify({ email: role + "@gamejam.example.test", password: process.env.DEMO_PASSWORD, rememberMe: false }),
+    }));
+    const headers = new Headers({ Location: response.ok ? "/panel" : "/giris?demo=failed", "Cache-Control": "no-store" });
+    for (const cookie of response.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
+    return new Response(null, { status: 303, headers });
+  }
+  if (demoEnabled() && ["/api/auth/account-status", "/api/auth/change-password", "/api/auth/update-user"].includes(path)) {
+    return Response.json({ message: "Ortak demo hesaplarının bilgileri kilitli." }, { status: 403 });
   }
 
   if (path === signIn) {
