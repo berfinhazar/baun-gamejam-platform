@@ -17,6 +17,10 @@ export async function recordEvidence(actorId: string, eventId: string, applicati
       eventId, applicationId, reviewerId: actorId, evidenceId: application.transcriptId,
       status: verified ? "verified" : "additional_evidence", reason,
     });
+    await tx.insert(auditEntries).values({
+      eventId, actorId, resourceType: "application", resourceId: applicationId,
+      action: verified ? "evidence.verified" : "evidence.requested",
+    });
     if (application.status === "submitted") await tx.update(applications).set({ status: "under_review" }).where(eq(applications.id, applicationId));
   });
 }
@@ -102,6 +106,10 @@ export async function respondToInvitation(userId: string, invitationId: string, 
     const [changed] = await tx.update(invitations).set({ status: accepted ? "confirmed" : "declined", respondedAt: now })
       .where(and(eq(invitations.id, entry.id), eq(invitations.status, "pending"), gt(invitations.expiresAt, now))).returning();
     if (!changed) throw new DomainError("Davet kapanmış veya süresi dolmuş.");
+    await tx.insert(auditEntries).values({
+      eventId: entry.eventId, actorId: userId, resourceType: "invitation", resourceId: invitationId,
+      action: accepted ? "invitation.confirmed" : "invitation.declined",
+    });
     if (accepted) {
       await tx.insert(eventRoles).values({ eventId: entry.eventId, userId, role: "participant" }).onConflictDoUpdate({
         target: [eventRoles.eventId, eventRoles.userId, eventRoles.role], set: { revokedAt: null },

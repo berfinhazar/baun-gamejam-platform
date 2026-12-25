@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import { applications, candidateReviews, candidateScores, events, selectionCriteria, selectionRuleVersions } from "../../db/schema";
 
@@ -12,24 +12,28 @@ export async function currentSelection(eventId: string) {
 }
 
 /** Query only from an organizer-authorized page. Private notes never enter this aggregate. */
-export async function selectionScores(eventId: string, ruleId: string, userId: string) {
+export function selectionScores(eventId: string, ruleId: string | null) {
   const db = getDb();
   const weighted = sql<number>`sum((${candidateScores.score} - ${selectionCriteria.minScore}) /
     (${selectionCriteria.maxScore} - ${selectionCriteria.minScore}) * ${selectionCriteria.weight})`.mapWith(Number);
   const reviews = db.select({ applicationId: candidateReviews.applicationId, score: weighted.as("score") })
     .from(candidateReviews).innerJoin(candidateScores, eq(candidateScores.reviewId, candidateReviews.id))
-    .innerJoin(selectionCriteria, and(eq(selectionCriteria.id, candidateScores.criterionId), eq(selectionCriteria.ruleVersionId, ruleId)))
-    .where(and(eq(candidateReviews.eventId, eventId), eq(candidateReviews.ruleVersionId, ruleId), isNotNull(candidateReviews.completedAt)))
+    .innerJoin(selectionCriteria, and(eq(selectionCriteria.id, candidateScores.criterionId), eq(selectionCriteria.ruleVersionId, candidateReviews.ruleVersionId)))
+    .where(and(eq(candidateReviews.eventId, eventId), ruleId ? eq(candidateReviews.ruleVersionId, ruleId) : sql`false`, isNotNull(candidateReviews.completedAt)))
     .groupBy(candidateReviews.id, candidateReviews.applicationId).as("review_scores");
-  const [summary, own] = await Promise.all([
-    db.select({ applicationId: reviews.applicationId, score: sql<number>`avg(${reviews.score})`.mapWith(Number),
-      reviews: sql<number>`count(*)`.mapWith(Number) }).from(reviews).groupBy(reviews.applicationId),
-    db.select({ applicationId: candidateReviews.applicationId, note: candidateReviews.privateNote,
+  return db.select({ applicationId: reviews.applicationId,
+    score: sql<number>`avg(${reviews.score})`.mapWith(Number).as("average_score"),
+    reviews: sql<number>`count(*)`.mapWith(Number).as("review_count"),
+  }).from(reviews).groupBy(reviews.applicationId).as("candidate_summary");
+}
+
+export async function ownScores(eventId: string, ruleId: string, userId: string, applicationIds: string[]) {
+  if (!applicationIds.length) return [];
+  return getDb().select({ applicationId: candidateReviews.applicationId, note: candidateReviews.privateNote,
       criterionId: candidateScores.criterionId, score: candidateScores.score }).from(candidateReviews)
       .leftJoin(candidateScores, eq(candidateScores.reviewId, candidateReviews.id)).where(and(
-        eq(candidateReviews.eventId, eventId), eq(candidateReviews.ruleVersionId, ruleId), eq(candidateReviews.organizerId, userId))),
-  ]);
-  return { summary, own };
+        eq(candidateReviews.eventId, eventId), eq(candidateReviews.ruleVersionId, ruleId), eq(candidateReviews.organizerId, userId),
+        inArray(candidateReviews.applicationId, applicationIds)));
 }
 
 export function wasRejectedBefore(year: number) {

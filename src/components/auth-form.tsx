@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 type Field = {
   name: string;
@@ -24,13 +28,14 @@ export function AuthForm({ endpoint, fields, submit, success, destination, value
   confirmation?: string;
 }) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || (confirmation && !window.confirm(confirmation))) return;
+    if (!ready || pending || (confirmation && !window.confirm(confirmation))) return;
     const form = event.currentTarget;
     setPending(true);
     setMessage("");
@@ -65,14 +70,14 @@ export function AuthForm({ endpoint, fields, submit, success, destination, value
   }
 
   return (
-    <form className="form" onSubmit={handleSubmit} aria-busy={pending}>
+    <form className="form" method="post" onSubmit={handleSubmit} aria-busy={pending}>
       {fields.map(({ label, ...field }) => (
         <label key={field.name}>
           {label}
           <input {...field} required />
         </label>
       ))}
-      <button className={secondary ? "button button-secondary" : "button"} disabled={pending}>
+      <button className={secondary ? "button button-secondary" : "button"} disabled={!ready || pending}>
         {pending ? "İşleniyor…" : submit}
       </button>
       {message && <p className={error ? "form-error" : "form-success"} role={error ? "alert" : "status"}>{message}</p>}
