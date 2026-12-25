@@ -41,7 +41,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
           <div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification">E-postanı doğrula</h2>
+                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-postanı doğrula</h2>
                 <p>Üniversite adresine gelen kodu başvuru formuna yaz.</p>
                 <ActionForm action={sendCode} label="Kod iste" pendingMessage="Kod isteği işleniyor…">
                   <input type="hidden" name="eventId" value={event.id} />
@@ -60,25 +60,25 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
             </aside>
 
             <section className="apply-panel apply-main" aria-labelledby="apply-details">
-              <h2 id="apply-details">Başvuru formu</h2>
+              <h2 id="apply-details"><span aria-hidden="true">02</span>Başvuru formu</h2>
               <ActionForm action={apply} label="Başvuruyu gönder" pendingMessage="Başvuru bilgileri kontrol ediliyor…">
                 <input type="hidden" name="eventId" value={event.id} />
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
                   <label className="apply-full">Ad soyad<input name="fullName" autoComplete="name" required /></label>
                   <label>Üniversite e-postası<input type="email" name="email" autoComplete="email" required /></label>
-                  <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" required /></label>
+                  <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakter" required /></label>
                   <label>Öğrenci numarası<input name="studentNumber" inputMode="numeric" required /></label>
                   <label>Telefon<input type="tel" name="phone" autoComplete="tel" required /></label>
                 </fieldset>
                 <fieldset className="apply-fields">
                   <legend>Öğrenim bilgileri</legend>
-                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue="" required><option value="" disabled>Seç</option>
+                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.programs.map(({ id, faculty, program }) => <option key={id} value={id}>{faculty} / {program}</option>)}
                   </select></label>
                   <label>Sınıf<input type="number" name="classYear" min={1} max={20} required /></label>
                   <label>Genel not ortalaması<input type="number" name="gpa" min={0} max={4} step=".01" required /></label>
-                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seç</option>
+                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
                   <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>

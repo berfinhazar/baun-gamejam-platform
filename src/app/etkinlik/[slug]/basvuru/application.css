@@ -1,29 +1,50 @@
-.apply-layout { max-width: 72rem; margin-inline: auto; }
-.apply-heading { padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 1.65rem; }
+.apply-layout { width: min(100%, 74rem); min-width: 0; overflow-wrap: anywhere; margin-inline: auto; }
+.apply-heading {
+  padding: clamp(1.1rem, 3vw, 2.4rem);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(90deg, #160e22 6%, #160e22cc 46%, transparent 80%),
+    url("/world/game-jam.webp") center 37% / cover;
+  text-shadow: 0 2px 5px #0b0912;
+}
 .apply-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .25em; margin-bottom: .65rem; }
-.apply-heading h1 { font-size: clamp(2.25rem, 6vw, 4.55rem); line-height: 1.04; font-weight: 760; letter-spacing: -.035em; text-wrap: balance; margin-block: .3rem .75rem; }
+.site .apply-heading h1 { font-size: clamp(2.25rem, 4.6vw, 3.8rem); line-height: 1.04; font-weight: 860; max-width: 65%; letter-spacing: -.035em; text-wrap: balance; margin-block: .3rem .75rem; }
 .apply-event { font-size: .94rem; font-weight: 680; color: var(--accent); }
 .apply-heading time { font-weight: 650; margin-inline-start: .3rem; }
-.apply-columns { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); align-items: start; gap: clamp(1rem, 3vw, 2rem); }
-.apply-sidebar { display: grid; gap: .85rem; }
-.apply-panel { background: var(--surface); border: 1px solid var(--line); border-radius: .45rem; padding: clamp(1.05rem, 2.5vw, 1.8rem); }
-.apply-panel h2 { font-size: 1.3rem; font-weight: 720; letter-spacing: -.02em; margin-bottom: .42rem; }
-.apply-panel p { line-height: 1.6; }
-.apply-notice { padding: .8rem 0 .8rem .85rem; border-left: 2px solid var(--accent); margin-bottom: 1.45rem; font-size: .94rem; }
-.apply-guide summary { cursor: pointer; font-weight: 680; }
+.apply-columns { display: grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr); align-items: start; gap: clamp(1rem, 3vw, 2rem); }
+.apply-sidebar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.apply-panel { background: linear-gradient(155deg, #221831, var(--surface) 18rem); border: 1px solid var(--line); border-radius: .45rem; padding: clamp(1.05rem, 2.5vw, 1.8rem); }
+.site .apply-panel h2 span {
+  font: 700 .9rem ui-monospace, monospace;
+  color: var(--accent);
+  padding-right: .7rem;
+  margin-right: .7rem;
+  border-right: 1px solid var(--line);
+}
+.site .apply-panel h2 { font-size: 1.3rem; font-weight: 720; letter-spacing: -.02em; margin-bottom: .42rem; }
+.apply-panel > p { color: var(--muted); line-height: 1.6; }
+.apply-notice { padding: .8rem 1rem; background: #ffd1910d; border-left: 2px solid var(--accent); margin-bottom: 1.45rem; font-size: .94rem; }
+.apply-guide summary { cursor: pointer; font-weight: 680; color: var(--world-purple); padding-block: .65rem; }
 .apply-guide p { margin-top: .7rem; font-size: .94rem; }
 .apply-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; min-inline-size: 0; border: 0; border-bottom: 1px solid var(--line); padding-block: .4rem 1.1rem; }
-.apply-fields legend { font-size: .95rem; font-weight: 740; margin-block: .4rem; padding: 0; }
+.apply-fields legend { color: var(--world-purple); font-size: 1rem; font-weight: 740; margin-block: .4rem; padding: 0; }
 .apply-fields label, .apply-sidebar .form label { font-size: .88rem; }
 .apply-fields label small { font-size: .78rem; font-weight: 400; }
 .apply-full { grid-column: 1 / -1; }
-.apply-file { border: 1px dashed var(--line); padding: .85rem; border-radius: .35rem; }
-.apply-layout .form input:not([type="file"]), .apply-layout .form select, .apply-layout .form textarea { border: 1px solid var(--line); border-radius: .32rem; min-height: 44px; }
+.apply-file { border: 1px dashed #89769d; background: #100c1b; padding: .85rem; border-radius: .35rem; }
+.apply-layout .form input:not([type="file"]), .apply-layout .form select, .apply-layout .form textarea { border-radius: .32rem; min-width: 0; font-size: 1rem; }
 .apply-layout .form input[type="file"] { max-width: 100%; border: 0; padding: .3rem 0 0; background: transparent; }
-.apply-layout .form input::file-selector-button { border: 1px solid var(--line); color: var(--ink); background: var(--background); padding: .5rem .7rem; margin-inline-end: .55rem; border-radius: .3rem; cursor: pointer; }
-.apply-layout .form .button { border-radius: .32rem; }
-@media (max-width: 780px) { .apply-columns { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) { .apply-fields { grid-template-columns: minmax(0, 1fr); } }
+.apply-layout .form input::file-selector-button { border: 1px solid var(--line); min-height: 44px; color: var(--world-purple); background: var(--background); padding: .5rem .7rem; margin-inline-end: .55rem; border-radius: .3rem; cursor: pointer; }
+.apply-layout .form, .apply-layout .form label { grid-template-columns: minmax(0, 1fr); }
+.apply-layout .form .button { border-radius: .32rem; width: 100%; }
+.apply-back:hover { color: var(--accent); }
+@media (max-width: 780px) {
+  .apply-heading { background-image: linear-gradient(90deg, #160e22f5, #160e2280), url("/world/game-jam.webp"); }
+  .site .apply-heading h1 { max-width: 100%; }
+  .apply-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .apply-fields { grid-template-columns: minmax(0, 1fr); } }
 
 .apply-loading { min-height: 100svh; display: grid; place-items: center; background: #0b0912; color: #f5edfb; padding: 1.5rem; }
 .apply-loading-body { width: min(100%, 24rem); }
