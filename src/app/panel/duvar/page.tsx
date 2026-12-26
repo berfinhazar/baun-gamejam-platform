@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default async function WallPage({ searchParams }: { searchParams: Promise
         return <article className="card" key={post.id}>
           <h2>{author}</h2>
           <small>{post.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} · {post.visibility === "public" ? "Herkese açık" : "Etkinliğe özel"} · ♥ {hearts.length}</small>
-          {mime === "video/mp4" ? <video controls preload="metadata" src={src} muted={live} autoPlay={live} loop={live} /> : <img src={src} loading="lazy" alt={post.caption} />}
+          {mime === "video/mp4" ? <video controls preload="metadata" src={src} muted={live} autoPlay={live} loop={live} /> : <Image src={src} unoptimized width={1200} height={800} style={{ height: "auto" }} alt={post.caption} />}
           <p>{post.caption}</p>
           <small>{albums.find(a => a.id === post.albumId)?.name} {tags.filter(t => t.postId === post.id).map(t => <span key={t.id}>@{t.person ?? t.team} </span>)}</small>
           {review && <>
