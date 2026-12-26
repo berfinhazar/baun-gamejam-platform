@@ -15,6 +15,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .innerJoin(files, eq(files.id, applications.transcriptId))
     .where(and(eq(applications.id, id.data), eq(files.scanState, "clean"), eq(files.access, "private")));
   if (!record || !canAccess(actor, { kind: "event", eventId: record.eventId })) return new Response(null, { status: 404 });
+  if (record.key.startsWith("demo-transcripts/")) {
+    const { demoEnabled } = await import("../../../../modules/identity/demo");
+    if (!demoEnabled()) return new Response(null, { status: 404 });
+    const { demoDocument } = await import("../../../../modules/admissions/demo-document");
+    return new Response(new Uint8Array(await demoDocument()), { headers: {
+      "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=demo.pdf", "Cache-Control": "private, no-store",
+    } });
+  }
   try {
     return new Response(null, { status: 303, headers: { Location: await privateDownload(record.key), "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
   } catch {

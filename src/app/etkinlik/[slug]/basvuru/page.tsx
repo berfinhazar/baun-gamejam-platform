@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+import { demoEnabled } from "../../../../modules/identity/demo";
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +23,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
     .where(and(eq(events.slug, slug), eq(events.status, "published")));
   if (!event) notFound();
   const [form, options, selection] = await Promise.all([openForm(db, event.id), formOptions(db, event.id), currentSelection(event.id)]);
+  const demo = demoEnabled();
+  const serial = demo ? String(randomInt(10000000, 99999999)) : undefined;
+  const address = demo ? `oyuncu${serial}@students.gamejam.example.test` : undefined;
   const ready = Boolean(process.env.APP_DATA_KEY && process.env.S3_REGION && process.env.PRIVATE_BUCKET && process.env.CLAMD_HOST);
   const extra = form?.fields.filter(({ key }) => !baseApplicationKeys.has(key)) ?? [];
 
@@ -37,15 +42,16 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {!ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
+          {demo && <p className="apply-notice">Demo başvurusu için örnek bilgiler hazır. Kod isteğinde bulunup ekranda görünen kodu forma yaz. Kişisel bilgi girme.</p>}
+          {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
                 <h2 id="apply-verification"><span aria-hidden="true">01</span>E-postanı doğrula</h2>
-                <p>Üniversite adresine gelen kodu başvuru formuna yaz.</p>
+                <p>{demo ? "Kod bu ekranda gösterilir." : "Üniversite adresine gelen kodu başvuru formuna yaz."}</p>
                 <ActionForm action={sendCode} label="Kod iste" pendingMessage="Kod isteği işleniyor…">
                   <input type="hidden" name="eventId" value={event.id} />
-                  <label>Üniversite e-postası<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+                  <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required maxLength={254} /></label>
                 </ActionForm>
               </section>
               <details className="apply-panel apply-guide">
@@ -65,25 +71,25 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 <input type="hidden" name="eventId" value={event.id} />
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
-                  <label className="apply-full">Ad soyad<input name="fullName" autoComplete="name" required /></label>
-                  <label>Üniversite e-postası<input type="email" name="email" autoComplete="email" required /></label>
+                  <label className="apply-full">Ad soyad<input name="fullName" defaultValue={demo ? "Demo Oyuncu" : undefined} autoComplete="name" required /></label>
+                  <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required /></label>
                   <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakter" required /></label>
-                  <label>Öğrenci numarası<input name="studentNumber" inputMode="numeric" required /></label>
-                  <label>Telefon<input type="tel" name="phone" autoComplete="tel" required /></label>
+                  <label>Öğrenci numarası<input name="studentNumber" defaultValue={serial} inputMode="numeric" required /></label>
+                  <label>Telefon<input type="tel" name="phone" defaultValue={demo ? "0000000000" : undefined} autoComplete="tel" required /></label>
                 </fieldset>
                 <fieldset className="apply-fields">
                   <legend>Öğrenim bilgileri</legend>
-                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue="" required><option value="" disabled>Seçim yap</option>
+                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue={demo ? options.programs[0]?.id : ""} required><option value="" disabled>Seçim yap</option>
                     {options.programs.map(({ id, faculty, program }) => <option key={id} value={id}>{faculty} / {program}</option>)}
                   </select></label>
-                  <label>Sınıf<input type="number" name="classYear" min={1} max={20} required /></label>
-                  <label>Genel not ortalaması<input type="number" name="gpa" min={0} max={4} step=".01" required /></label>
-                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
+                  <label>Sınıf<input type="number" name="classYear" defaultValue={demo ? 2 : undefined} min={1} max={20} required /></label>
+                  <label>Genel not ortalaması<input type="number" name="gpa" defaultValue={demo ? "3.25" : undefined} min={0} max={4} step=".01" required /></label>
+                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue={demo ? options.choices[0]?.id : ""} required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
-                  <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>
+                  {demo ? <p className="apply-full">Örnek PDF transkript otomatik eklenir.</p> : <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>
                     <input type="file" name="transcript" accept="application/pdf" required />
-                  </label>
+                  </label>}
                 </fieldset>
                 {!!extra.length && <fieldset className="apply-fields">
                   <legend>Ek bilgiler</legend>

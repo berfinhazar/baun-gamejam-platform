@@ -110,8 +110,14 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       const selectionRuleVersionId = demoId(900 + index);
       await tx.insert(schema.selectionRuleVersions).values({
         id: selectionRuleVersionId, eventId, version: 1, classPriorityYears: [2, 3],
-        previousRejectionPriority: true, publishedAt: phaseStart,
+        previousRejectionPriority: true, classBonus: 5, rejectionBonus: 3, publishedAt: phaseStart,
       }).onConflictDoNothing({ target: schema.selectionRuleVersions.id });
+      await tx.insert(schema.storageQuotas).values({ eventId, maxBytes: 536870912n, usedBytes: 0n }).onConflictDoNothing();
+      const criteria = [["Motivasyon", "40"], ["Deneyim ve portfolyo", "35"], ["Teknik hazırlık", "25"]] as const;
+      await tx.insert(schema.selectionCriteria).values(criteria.map(([label, weight], position) => ({
+        id: demoId(2000 + index * 10 + position), eventId, ruleVersionId: selectionRuleVersionId,
+        label, weight, minScore: "0", maxScore: "10",
+      }))).onConflictDoNothing();
       await tx.insert(schema.jamSettings).values({
         eventId, theme: "Kaybolan Sinyal", rules: "Demo yarışma kuralları",
         revealAt: afterDays(phaseStart, 19), deadline: afterDays(phaseStart, 22),
