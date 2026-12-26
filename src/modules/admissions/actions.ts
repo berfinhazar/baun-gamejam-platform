@@ -1,6 +1,8 @@
 "use server";
 
 import { demoEnabled } from "../identity/demo";
+import { after } from "next/server";
+import { inspectAnswers } from "./assistant";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -43,6 +45,8 @@ export async function apply(_: string, form: FormData) {
   try {
     if (!await limit("application-submit", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
     await submitApplication(input.data, file instanceof File ? file : null, form);
+    const answers = ["motivation", "experience", "tools"].map(key => ({ key, value: form.get("custom." + key) }));
+    after(async () => { await inspectAnswers(answers); });
     if (demoEnabled()) return "Demo başvurusu kaydedildi. Organizatör panelinden inceleyebilirsin.";
     return "Başvuru kaydedildi. Sonuç e-posta ile bildirilecek.";
   } catch (error) {

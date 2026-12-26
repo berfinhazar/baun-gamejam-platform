@@ -1,8 +1,21 @@
+import { inspectAnswers, reviewText } from "../modules/admissions/assistant";
 import { and, eq } from "drizzle-orm";
 import { Suspense } from "react";
 import { getDb } from "../db/client";
 import { applicationAnswers, formFields } from "../db/schema";
 import { githubProfile } from "../modules/admissions/github";
+
+async function ReviewHints({ answers }: { answers: { key: string; value: unknown }[] }) {
+  const text = reviewText(answers);
+  if (!Object.keys(text).length) return <p>İsteğe bağlı deneyim, araç veya motivasyon beyanı yok. Bu durum puan düşürmez.</p>;
+  const findings = await inspectAnswers(answers);
+  const labels = { goal: "Motivasyon", project: "Deneyim", tool: "Teknik hazırlık" };
+  if (!findings) return <p>Yerel model şu anda kullanılamıyor. Yanıtları doğrudan inceleyebilirsin.</p>;
+  if (!findings.length) return <p>Model doğrudan alıntı bulamadı. Yanıtları kendin kontrol et.</p>;
+  return <ul className="list">{findings.map(item => <li key={item.field}>
+    <strong>{labels[item.detail]}</strong> “{item.quote}”
+  </li>)}</ul>;
+}
 
 async function Profile({ url }: { url: string }) {
   const profile = await githubProfile(url);
@@ -14,8 +27,15 @@ export async function CandidateAnswers({ eventId, applicationId }: { eventId: st
     .from(applicationAnswers).innerJoin(formFields, eq(formFields.id, applicationAnswers.fieldId))
     .where(and(eq(applicationAnswers.eventId, eventId), eq(applicationAnswers.applicationId, applicationId)))
     .orderBy(formFields.position);
-  if (!answers.length) return null;
-  return <details><summary>Form yanıtları ve portfolyo</summary><dl>
+  return <>
+    <section className="review-hints">
+      <h3>Ön inceleme · Yapay zekâ</h3>
+      <Suspense fallback={<p role="status">Yanıtlarda hedef, proje ve araç bilgisi aranıyor…</p>}>
+        <ReviewHints answers={answers} />
+      </Suspense>
+      <small>Alıntıları asıl yanıtlarla karşılaştır. Transkripti ve öğrenci durumunu ayrıca doğrula. Sıralamaya yalnızca kaydettiğin puanlar ve ilan edilen bonuslar girer.</small>
+    </section>
+    {!!answers.length && <details><summary>Form yanıtları ve portfolyo</summary><dl>
     {answers.map(answer => {
       const value = String(answer.value);
       const url = answer.type === "url" ? URL.parse(value) : null;
@@ -26,5 +46,5 @@ export async function CandidateAnswers({ eventId, applicationId }: { eventId: st
         {answer.key === "github" && <dd><Suspense fallback="GitHub özeti yükleniyor…"><Profile url={value} /></Suspense></dd>}
       </div>;
     })}
-  </dl></details>;
+  </dl></details>}</>;
 }

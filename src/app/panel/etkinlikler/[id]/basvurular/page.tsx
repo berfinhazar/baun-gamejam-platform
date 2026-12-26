@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { localEvidence, reviewText } from "../../../../../modules/admissions/assistant";
 import { CandidateAnswers } from "../../../../../components/candidate-answers";
 import { previewSelection } from "../../../../../modules/admissions/final-list";
 import { DomainError } from "../../../../../modules/events/service";
@@ -10,7 +11,7 @@ import { ActionForm } from "../../../../../components/action-form";
 import { SelectionRuleFields } from "../../../../../components/selection-rule-fields";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
-import { applications, departments, eventCategories, events, faculties, invitations, outboxMessages, studentVerifications } from "../../../../../db/schema";
+import { applicationAnswers, formFields, applications, departments, eventCategories, events, faculties, invitations, outboxMessages, studentVerifications } from "../../../../../db/schema";
 import { currentSelection, ownScores, selectionScores, wasRejectedBefore } from "../../../../../modules/admissions/ranking";
 import { confirmSelection, publishSelectionRules, scoreApplicant } from "../../../../../modules/admissions/selection";
 import { decide, reviewEvidence } from "../../../../../modules/admissions/actions";
@@ -93,6 +94,17 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
       .where(eq(outboxMessages.eventId, id)).orderBy(desc(outboxMessages.availableAt)).limit(100),
   ]);
   const own = selection ? await ownScores(id, selection.rule.id, actor.userId, candidates.slice(0, 20).map(row => row.id)) : [];
+  const pending = candidates.slice(0, 20).filter(c => ["submitted","under_review","waitlisted"].includes(c.status) && (c.average == null || c.evidence !== "verified"));
+  const texts = pending.length ? await db.select({
+    id: applicationAnswers.applicationId, key: formFields.key, value: applicationAnswers.value,
+  }).from(applicationAnswers).innerJoin(formFields, eq(formFields.id, applicationAnswers.fieldId))
+    .where(and(eq(applicationAnswers.eventId, id), inArray(applicationAnswers.applicationId, pending.map(c => c.id)),
+      inArray(formFields.key, ["experience", "tools", "motivation"]))) : [];
+  const queue = pending.map(c => {
+    const answers = reviewText(texts.filter(t => t.id === c.id));
+    const unclear = Object.keys(answers).length - localEvidence(answers).length;
+    return { ...c, unclear };
+  }).sort((a,b) => b.unclear - a.unclear || a.submittedAt.getTime() - b.submittedAt.getTime());
   const pageUrl = (number: number) => {
     const query = new URLSearchParams({ page: String(number) });
     if (category.success) query.set("category", category.data);
@@ -192,9 +204,16 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         </>}
     </section>
     <h2 id="adaylar">Başvurular</h2>
+    {!!queue.length && !locked && <section className="card stack">
+      <h3>Ön inceleme sırası</h3>
+      <p>Bu sayfada önce modelin sınıflandıramadığı yanıtları olan başvurular, eşitlikte erken gelenler görünür. Bu sıra kabul puanını etkilemez.</p>
+      <ul className="list">{queue.map(c => <li key={c.id}><a className="underline" href={"#aday-" + c.id}>{c.name} ↘</a>
+        <small>{c.unclear > 0 && c.unclear + " yanıtı incele · "}{c.evidence !== "verified" && "Belge bekliyor · "}{c.average == null ? "Puan bekliyor" : "Puanlandı"}</small></li>)}</ul>
+      <Link href="?preview=1#liste" className="world-text-link">Asil ve yedek sıralamasına git ↗</Link>
+    </section>}
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
     <div className="stack selection-candidates">
-      {candidates.slice(0, 20).map((candidate) => <article className="card" key={candidate.id}>
+      {candidates.slice(0, 20).map((candidate) => <article id={"aday-" + candidate.id} className="card" key={candidate.id}>
         <div className="selection-candidate-head"><h2>{candidate.name}</h2>
           {candidate.average != null && <strong>Toplam {candidate.total.toFixed(1)} · Ölçüt ortalaması {candidate.average.toFixed(1)} / 100 · {candidate.reviews} değerlendirme</strong>}
         </div>
@@ -203,6 +222,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
+        <p>Karar · {({submitted:"Başvuru alındı", under_review:"İnceleniyor", accepted:"Asil", waitlisted:"Yedek", rejected:"Reddedildi"} as Record<string,string>)[candidate.status] ?? candidate.status}</p>
         <p>Belge · {candidate.evidence === "verified" ? "Doğrulandı" : candidate.evidence === "additional_evidence" ? "Ek belge istendi" : "İnceleme bekliyor"} · {candidate.average == null ? "Puan bekliyor" : "Puanlandı"}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
         <CandidateAnswers applicationId={candidate.id} eventId={id} />

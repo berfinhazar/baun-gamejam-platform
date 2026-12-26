@@ -93,6 +93,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 </fieldset>
                 {!!extra.length && <fieldset className="apply-fields">
                   <legend>Ek bilgiler</legend>
+                  <small className="apply-full">Yerel yapay zekâ, motivasyon, deneyim ve araç yanıtlarından değerlendiren ekibe alıntılar gösterir. Kararı ekip verir. Bu alanlara kişisel bilgi yazma.</small>
                   {extra.map(({ key, label, fieldType, required }) => (
                     <label className={fieldType === "long_text" ? "apply-full" : undefined} key={key}>
                       {label}{!required && <small>İsteğe bağlı</small>}
