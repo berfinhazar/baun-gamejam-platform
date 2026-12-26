@@ -65,7 +65,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     + case when ${previous} and ${hasRejectionPriority} then ${selection?.rule.rejectionBonus ?? 0}::integer else 0 end`.mapWith(Number);
   const [candidates, deliveries] = await Promise.all([
     db.select({
-      id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
+      evidence: verification, id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
       category: eventCategories.label, gpa: applications.gpa, classYear: applications.classYear,
       average: summary.score, reviews: summary.reviews, total, previousRejection: previous, submittedAt: applications.submittedAt,
     }).from(applications).innerJoin(eventCategories, eq(eventCategories.id, applications.categoryId))
@@ -106,7 +106,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
 
   return <Shell signedIn>
     <div className="selection-mast">
-      <p>{event.title}</p><h1 className="page-title">Aday değerlendirme</h1>
+      <Link href="/hoca" className="world-text-link">← Hoca paneli</Link><p>{event.title}</p><h1 className="page-title">Aday değerlendirme</h1>
       <p>Öğrencilik durumunu incele, ölçütlere göre puanla ve gerekçeli karar ver.</p>
     </div>
     <div className="grid-cards selection-tools">
@@ -191,6 +191,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           </ActionForm>}
         </>}
     </section>
+    <h2 id="adaylar">Başvurular</h2>
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
     <div className="stack selection-candidates">
       {candidates.slice(0, 20).map((candidate) => <article className="card" key={candidate.id}>
@@ -202,14 +203,14 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
-        <p>Durum · {candidate.status}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
+        <p>Belge · {candidate.evidence === "verified" ? "Doğrulandı" : candidate.evidence === "additional_evidence" ? "Ek belge istendi" : "İnceleme bekliyor"} · {candidate.average == null ? "Puan bekliyor" : "Puanlandı"}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
         <CandidateAnswers applicationId={candidate.id} eventId={id} />
         <Link className="underline" href={`/api/transkript/${candidate.id}`}>Transkripti indir</Link>
         {!locked && ["submitted", "under_review", "waitlisted"].includes(candidate.status) && <div className="grid-cards">
           <ActionForm action={reviewEvidence} label="Öğrencilik incelemesini kaydet">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
-            <label>Belge kararı<select name="decision"><option value="verified">Öğrencilik doğrulandı</option><option value="additional_evidence">Ek belge gerekli</option></select></label>
+            <label>Belge kararı<select name="decision" required defaultValue=""><option value="" disabled>Belge kararı seç</option><option value="verified">Öğrencilik doğrulandı</option><option value="additional_evidence">Ek belge gerekli</option></select></label>
             <label>Gerekçe<textarea name="reason" minLength={3} maxLength={1500} required /></label>
           </ActionForm>
           {selection && selection.criteria.length > 0 && <ActionForm action={scoreApplicant} label="Puanımı kaydet">
@@ -223,7 +224,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           </ActionForm>}
           <ActionForm action={decide} label="Seçim kararını kaydet" confirm="Başvuru kararı kaydedilsin mi?">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
-            <label>Seçim kararı<select name="decision"><option value="accepted">Asil</option><option value="waitlisted">Yedek</option><option value="rejected">Ret</option></select></label>
+            <label>Seçim kararı<select name="decision" required defaultValue=""><option value="" disabled>Karar seç</option><option value="accepted">Asil</option><option value="waitlisted">Yedek</option><option value="rejected">Ret</option></select></label>
             <label>Gerekçe<textarea name="reason" minLength={3} maxLength={1500} required /></label>
           </ActionForm>
         </div>}

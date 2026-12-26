@@ -1,0 +1,48 @@
+import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { Shell } from "../../components/shell";
+import { AccessFrame } from "../../components/access-frame";
+import { AuthForm } from "../../components/auth-form";
+import { getActor } from "../../modules/identity/access";
+import { demoEnabled } from "../../modules/identity/demo";
+import { getDb } from "../../db/client";
+import { applications, eventRoles, events } from "../../db/schema";
+
+export default async function TeacherPage() {
+  const actor = await getActor(await headers());
+  if (!actor) return <Shell><AccessFrame title="Hoca girişi" label="Başvuru değerlendirme">
+    <p>Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap.</p>
+    {demoEnabled() && <form action="/api/auth/demo" method="post">
+      <input type="hidden" name="teacher" value="1" />
+      <button className="button" name="role" value="organizer">Değerlendirme demosunu aç ↗</button>
+    </form>}
+    <AuthForm endpoint="/api/auth/sign-in/email" submit="Hoca paneline gir" destination="/hoca" fields={[
+      { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
+      { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
+    ]} />
+    <Link href="/giris" className="world-text-link">Katılımcı girişi ↗</Link>
+  </AccessFrame></Shell>;
+
+  const rows = await getDb().select({ id: events.id, title: events.title, total: count(applications.id),
+    finalized: events.selectionFinalizedAt, status: events.status })
+    .from(events).innerJoin(eventRoles, eq(eventRoles.eventId, events.id))
+    .leftJoin(applications, eq(applications.eventId, events.id))
+    .where(and(eq(eventRoles.userId, actor.userId), eq(eventRoles.role, "organizer"), isNull(eventRoles.revokedAt)))
+    .groupBy(events.id).orderBy(desc(count(applications.id)), desc(events.year), events.title);
+  return <Shell signedIn>
+    <header className="dashboard-banner">
+      <p className="kicker">Hoca paneli · {actor.name}</p>
+      <h1 className="page-title">Başvurular</h1>
+      <p>Öğrencilik belgesini incele, ölçütleri puanla ve kategoriye göre asil ve yedek listesini kontrol et.</p>
+    </header>
+    {!rows.length && <p>Bu hesapta başvuru inceleme yetkisi yok. Etkinlikte organizatör yetkisi gerekiyor.</p>}
+    <div className="grid-cards">{rows.map(row => <section className="card stack" key={row.id}>
+      <p className="kicker">{row.total} başvuru · {row.finalized ? "Kesinleşti" : row.status === "archived" ? "Arşiv" : "İnceleme"}</p>
+      <h2>{row.title}</h2>
+      <Link className="button" href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
+      <Link className="world-text-link" href={`/panel/etkinlikler/${row.id}/basvurular?preview=1#liste`}>Asil ve yedek listesi ↗</Link>
+    </section>)}</div>
+    <AuthForm endpoint="/api/auth/sign-out" submit="Hesap değiştir" destination="/hoca" secondary fields={[]} />
+  </Shell>;
+}

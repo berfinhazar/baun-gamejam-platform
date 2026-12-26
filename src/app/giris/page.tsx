@@ -17,6 +17,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
         ]} />
         {(await searchParams).demo === "failed" && <p role="alert">Demo oturumu açılamadı. Lütfen tekrar dene.</p>}
+        <Link className="button button-secondary" href="/hoca">Hoca girişi · Başvuruları incele ↗</Link>
         <DemoAccess />
         <div className={styles.register}>
           <p>İlk kez mi katılıyorsun? Üniversite e-postanla başvur. Kabul edilirsen hesap açma bağlantın e-postana gelir.</p>

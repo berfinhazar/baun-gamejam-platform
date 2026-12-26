@@ -41,13 +41,15 @@ export async function POST(request: Request) {
 
   if (path === "/api/auth/demo") {
     if (!demoEnabled()) return new Response(null, { status: 404 });
-    const role = (await request.formData().catch(() => null))?.get("role");
+    const data = await request.formData().catch(() => null);
+    const role = data?.get("role");
     if (typeof role !== "string" || !Object.hasOwn(demoRoles, role)) return new Response(null, { status: 400 });
     const response = await getAuth().handler(new Request(new URL(signIn, settings.origin), {
       method: "POST", headers: { "Content-Type": "application/json", Origin: settings.origin },
       body: JSON.stringify({ email: role + "@gamejam.example.test", password: process.env.DEMO_PASSWORD, rememberMe: false }),
     }));
-    const headers = new Headers({ Location: response.ok ? "/panel" : "/giris?demo=failed", "Cache-Control": "no-store" });
+    const destination = role === "organizer" && data?.get("teacher") === "1" ? "/hoca" : "/panel";
+    const headers = new Headers({ Location: response.ok ? destination : "/giris?demo=failed", "Cache-Control": "no-store" });
     for (const cookie of response.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
     return new Response(null, { status: 303, headers });
   }

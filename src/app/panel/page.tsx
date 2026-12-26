@@ -38,6 +38,7 @@ export default async function PanelPage() {
         <aside className="card dashboard-menu">
           <h2>Hesabım</h2>
           <nav aria-label="Hesap ve görevler">
+            {actor.roles.some(({ role }) => role === "organizer") && <Link href="/hoca">Hoca paneli · Başvurular</Link>}
             <Link href="/hesap">Hesap ayarları</Link>
             <Link href="/panel/davetler">Katılım davetleri</Link>
             <Link href="/panel/belgeler">Belgelerim</Link>
