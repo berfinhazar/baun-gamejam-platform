@@ -55,6 +55,7 @@ erDiagram
         uuid department_id FK
         integer class_year
         numeric gpa
+        numeric extracted_gpa
         uuid transcript_id FK
         timestamp email_verified_at
         timestamp submitted_at

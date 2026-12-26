@@ -90,7 +90,8 @@ export const applications = pgTable("applications", {
   phone: text("phone").notNull(),
   departmentId: uuid("department_id").references(() => departments.id).notNull(),
   classYear: integer("class_year").notNull(),
-  gpa: numeric("gpa", { precision: 12, scale: 4 }).notNull(),
+  gpa: numeric("gpa", { precision: 12, scale: 4 }),
+  extractedGpa: numeric("extracted_gpa", { precision: 12, scale: 4 }),
   transcriptId: uuid("transcript_id").notNull(),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }).notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow().notNull(),
@@ -119,6 +120,7 @@ export const applications = pgTable("applications", {
   index("applications_student_id_status_idx").on(table.studentId, table.status),
   check("applications_1_ck", sql`${table.email} = lower(trim(${table.email}))`),
   check("applications_2_ck", sql`${table.classYear} > 0`),
+  check("applications_extracted_gpa_ck", sql`${table.extractedGpa} BETWEEN 0 AND 4`),
   check("applications_3_ck", sql`${table.gpa} BETWEEN 0 AND 4`),
   check("applications_4_ck", sql`${table.status} IN ('submitted', 'under_review', 'rejected', 'waitlisted', 'accepted', 'withdrawn')`),
 ]);
