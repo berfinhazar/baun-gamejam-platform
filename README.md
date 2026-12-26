@@ -1,7 +1,8 @@
 # BAÜN Oyun Geliştirme Kampı ve Game Jam
 
-Faz 1, Next.js App Router iskeletini, PostgreSQL şemasını, geliştirme/test/dağıtım yapılandırmasını ve kimlik altyapısını içerir. PDF 01, 21–23 ve 25 için giriş, oturum yönetimi, hesap ayarları, yönetici kontrolleri, sunucu yetkileri ve tema bileşenleri uygulandı. Etkinlik yönetimi, başvuru ve e-posta teslimi Faz 2'de başlar.
+Next.js ve PostgreSQL ile geliştirilen platform başvuruları, aday seçimini, eğitimleri, takımları, oyun teslimini ve jüri değerlendirmesini etkinlik bazında yönetir.
 
+- [Demo kurulumu, sunum akışı ve doğrulama](docs/TESLIM.md)
 - [Faz 0 kararları](docs/FAZ-0.md)
 - [Tüm uygulama tablolarının ER diyagramı](docs/ER.md)
 - [SQL migrasyonları](drizzle)
@@ -80,7 +81,7 @@ Better Auth, Drizzle adaptörü ve Argon2id ile mevcut kimlik tablolarına bağl
 
 ## Etkinlik, başvuru ve organizasyon akışları
 
-Sistem yöneticisi panelden etkinlik oluşturur. Etkinlik organizatörü aşamaları, kategorileri, form alanlarını, temayı ve depolama kotasını kaydeder. Kamu sayfası `/etkinlik/<adres-kodu>` adresinde açılır. Başvuru, yalnız yapılandırmada izin verilen üniversite e-posta alanları ve açık başvuru dönemiyle çalışır. `student_email_domains` tablosuna kurumun teyit ettiği alan adını ekleyin. Seed yalnızca sentetik `students.gamejam.example.test` kaydını sağlar. Organizatör doğrulanan e-posta ile öğrencilik kanıtını ayrı değerlendirir. Belge yorumlama ve aday değerlendirme ölçütleri ayrıca tasarlanacaktır.
+Sistem yöneticisi panelden etkinlik oluşturur. Etkinlik organizatörü aşamaları, kategorileri, form alanlarını, temayı ve depolama kotasını kaydeder. Kamu sayfası `/etkinlik/<adres-kodu>` adresinde açılır. Başvuru, yalnız yapılandırmada izin verilen üniversite e-posta alanları ve açık başvuru dönemiyle çalışır. `student_email_domains` tablosuna kurumun teyit ettiği alan adını ekleyin. Seed yalnızca sentetik `students.gamejam.example.test` kaydını sağlar. Organizatör doğrulanan e-posta ile öğrencilik kanıtını ayrı değerlendirir. Adaylar yapılandırılan ölçütler, bonuslar ve kategori kontenjanlarıyla sıralanır. Belge incelemesini yetkili kişi yapar.
 
 Başvuru dosyaları için özel S3 bucket, erişim anahtarları ve ClamAV gerekir. SMTP ile teslim için `SMTP_URL` ve `SMTP_FROM` ayarlanır. `APP_DATA_KEY` ayrı ve kalıcı 32 baytlık anahtardır. Üretim ortamında aşağıdaki profil dosya tarama ve SMTP worker servislerini açar.
 
@@ -94,7 +95,7 @@ Organizasyon araçları eğitim planı, QR/manuel yoklama, dengeli takım ön iz
 
 ## Açık kapsam
 
-GitHub API ile aday değerlendirme, otomatik yedek daveti, e-posta sıfırlama isteği, eğitim materyalleri ve hakediş, yaratıcı girdiler, sosyal duvar ve moderasyon, tam raporlama, WebGL ve canlı VPS doğrulaması açık işlerdir. Belge yorumlama ve değerlendirme mantığı sonraki görüşmede netleştirilecek.
+Canlı sunucu, gerçek SMTP, özel dosya deposu, virüs taraması ve yedekten geri dönüş ayrıca sınanmalıdır. Parola sıfırlama talebi ve otomatik belge yorumlama açık kalemlerdir.
 
 ## Oynanabilir arayüz önizlemesi
 

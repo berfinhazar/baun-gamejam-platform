@@ -1,5 +1,7 @@
 # Yönerge gereksinim durumu
 
+> Bu tablo eski denetimi gösterir. Sonraki geliştirmeler ve güncel test kapsamı [teslim notlarında](TESLIM.md) yer alır.
+
 **Denetim tabanı** `main@60ec7b9` · 9 Aralık 2026. Aşağıdaki durumlar PDF’deki maddenin tamamını kapsar. Bir tablo, ekran veya tek bir alt işlem bütün maddeyi karşılamaz. `—` o maddeyi doğrudan doğrulayan otomatik test bulunmadığını gösterir.
 
 ## Fonksiyonel ve teknik maddeler
