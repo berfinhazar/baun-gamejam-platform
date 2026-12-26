@@ -33,17 +33,30 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   const text = await page.locator(".apply-sidebar .action-feedback").innerText();
   const code = text.match(/[A-F0-9]{12}/)?.[0];
   if (!code) throw Error("Kod alınamadı");
-  const values = { code, fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2", gpa:"3.25",
+  const values = { code, fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2",
     "custom.tools":"Godot ve Blender", "custom.experience":"Bulmaca oyunu yaptım.", "custom.motivation":"Bir ekipte oyun tasarlamayı öğrenmek istiyorum." };
   for (const [key, value] of Object.entries(values)) await main.locator('[name="' + key + '"]').fill(value);
   for (const field of ["departmentId", "categoryId"]) await main.locator('[name="' + field + '"]').selectOption({ index: 1 });
+  const pdf = await page.request.get("/api/deneme-transkript?belge=b");
+  expect(pdf.status()).toBe(200);
+  await main.locator("#transcript").setInputFiles({name:"test.pdf", mimeType:"application/pdf", buffer:await pdf.body()});
+  await main.locator("form").evaluate(form => {
+    const forged = document.createElement("input");
+    forged.type = "hidden"; forged.name = "gpa"; forged.value = "4.00"; form.appendChild(forged);
+  });
   await main.getByRole("button", { name: "Başvuruyu gönder" }).click();
+  await expect(main.locator(".action-feedback")).toContainText("2,84", {timeout:15000});
   await expect(main.locator(".action-feedback")).toContainText("kaydedildi");
   await page.goto("/giris");
   await page.getByRole("link", { name: /Hoca girişi/ }).click();
   await page.getByRole("button", { name: /Değerlendirme demosunu aç/ }).click();
   await page.locator("section.card").filter({hasText:"Başvurusu Açık"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
+  await expect(article).toContainText("PDF okuması · 2,84");
+  const href = await article.getByText("Transkripti indir").getAttribute("href");
+  expect(await (await page.request.get(href!)).body()).toEqual(await pdf.body());
+  const guest = await page.context().browser()!.newContext({baseURL});
+  try { expect((await guest.request.get(href!)).status()).toBe(401); } finally { await guest.close(); }
   await expect(article.locator(".review-hints")).toContainText("Godot ve Blender");
   await page.getByRole("link", { name: "Asil ve yedek listesini önizle" }).click();
   await expect(page.locator("#liste")).toContainText(name);
