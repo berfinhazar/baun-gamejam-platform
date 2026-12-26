@@ -181,12 +181,5 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
     await tx.insert(schema.studentEmailDomains).values({
       domain: "students.gamejam.example.test",
     }).onConflictDoNothing();
-    const facultyId = demoId(800);
-    await tx.insert(schema.faculties).values({
-      id: facultyId, code: "demo-muh", name: "Demo Mühendislik Fakültesi",
-    }).onConflictDoNothing({ target: schema.faculties.id });
-    await tx.insert(schema.departments).values({
-      facultyId, code: "demo-bm", name: "Demo Bilgisayar Mühendisliği",
-    }).onConflictDoNothing();
   });
 }
