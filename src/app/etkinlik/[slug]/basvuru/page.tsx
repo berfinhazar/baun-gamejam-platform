@@ -1,3 +1,4 @@
+import { ApplicationProgress } from "../../../../components/application-progress";
 import { randomInt } from "node:crypto";
 import { demoEnabled } from "../../../../modules/identity/demo";
 import { and, eq } from "drizzle-orm";
@@ -34,7 +35,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
       <header className="apply-heading">
         <Link className="apply-back" href={`/etkinlik/${slug}`}>← Etkinlik bilgileri</Link>
         <p className="apply-event">{event.title}</p>
-        <h1>Game Jam başvurusu</h1>
+        <h1>Game Jam <em>başvurusu</em></h1>
         {form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
           {form.closesAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" })}
         </time></p>}
@@ -47,9 +48,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
           <div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-postanı doğrula</h2>
+                <h2 id="apply-verification"><span aria-hidden="true">01</span>Kodunu al</h2>
                 <p>{demo ? "Kod bu ekranda gösterilir." : "Üniversite adresine gelen kodu başvuru formuna yaz."}</p>
-                <ActionForm action={sendCode} label="Kod iste" pendingMessage="Kod isteği işleniyor…">
+                <ActionForm action={sendCode} label="Kod iste" pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
                   <input type="hidden" name="eventId" value={event.id} />
                   <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required maxLength={254} /></label>
                 </ActionForm>
@@ -67,8 +68,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
             <section className="apply-panel apply-main" aria-labelledby="apply-details">
               <h2 id="apply-details"><span aria-hidden="true">02</span>Başvuru formu</h2>
-              <ActionForm action={apply} label="Başvuruyu gönder" pendingMessage="Başvuru bilgileri kontrol ediliyor…">
+              <ActionForm action={apply} label="Başvuruyu gönder" pendingMessage="Son kontrol… Başvurun kaydediliyor.">
                 <input type="hidden" name="eventId" value={event.id} />
+                <ApplicationProgress />
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
                   <label className="apply-full">Ad soyad<input name="fullName" defaultValue={demo ? "Demo Oyuncu" : undefined} autoComplete="name" required /></label>

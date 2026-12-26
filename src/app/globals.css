@@ -498,9 +498,9 @@ body {
 }
 
 @keyframes page-arrival {
-  from { opacity: .65; transform: translateY(8px); }
+  from { opacity: .35; transform: scale(.977) translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .site .world-page-inner { animation: page-arrival 320ms ease-out; }
+  .site .world-page-inner { animation: page-arrival 530ms cubic-bezier(.16,1,.3,1); }
 }

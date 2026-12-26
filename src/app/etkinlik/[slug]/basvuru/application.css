@@ -53,3 +53,54 @@
 .apply-loading-track::before { content: ""; display: block; width: 33%; height: 100%; background: #e2bd87; animation: apply-load 1.1s ease-in-out infinite; }
 @keyframes apply-load { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
 @media (prefers-reduced-motion: reduce) { .apply-loading-track::before { animation: none; } }
+
+/* Başvuru kapısı */
+.apply-heading {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: #130f20;
+  border: 0;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+}
+.apply-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #100c1b 2%, #100c1bc9 39%, transparent 76%),
+    url("/world/portal-3840.webp") 81.5% 35% / cover;
+  transform-origin: 81.5% 35%;
+}
+.site .apply-heading h1 { font-size: clamp(2.4rem, 5.25vw, 5rem); line-height: .98; letter-spacing: -.055em; }
+.apply-heading em { color: var(--world-hot); display: block; font-style: normal; }
+.apply-back { font-size: .9rem; text-decoration: none; color: var(--world-muted); }
+.apply-event { color: var(--world-purple); }
+.apply-panel { transition: border-color .25s; }
+.apply-panel:focus-within { border-color: #b897ec99; }
+.quest-meter { display: grid; grid-template-columns: 1fr auto; gap: .5rem; font-size: .85rem; color: var(--world-muted); margin: .6rem 0; }
+.quest-meter strong { color: var(--world-hot); font-family: ui-monospace, monospace; }
+.quest-meter div { grid-column: 1 / -1; display: flex; gap: 4px; transform: skew(-18deg); }
+.quest-meter i { flex: 1; height: .42rem; background: #514464; }
+.quest-meter i[data-lit=true] { background: #c9aaff; }
+.quest-meter[data-ready=true] i { background: #ffd191; box-shadow: 0 0 10px #ffb85555; }
+.apply-loading-body { text-align: center; }
+.apply-loading-body p { margin-top: .5rem; color: #c6bfd3; }
+.warp-gate { width: 8rem; aspect-ratio: 1; margin: 0 auto 2rem; position: relative; border-radius: 50%; box-shadow: inset 0 0 25px #ffb160, 0 0 45px #a26aff88; }
+.warp-gate::before, .warp-gate::after { content: ""; position: absolute; inset: -8%; border: 2px solid transparent; border-top-color: #ffd191; border-bottom-color: #bd96ff; border-radius: 50%; }
+.warp-gate::after { inset: 13%; transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .apply-heading::before { animation: enter-gate 1.1s cubic-bezier(.15,.8,.2,1), gate-breathe 12s 1.1s ease-in-out infinite alternate; }
+  .warp-gate::before { animation: orbit-gate 1.4s linear infinite; }
+  .warp-gate::after { animation: orbit-gate .9s linear infinite reverse; }
+  .quest-meter i { transition: background .3s, box-shadow .3s; }
+  .apply-layout .button:hover { transform: translateY(-2px); box-shadow: 0 4px 22px #ffbf6733; }
+}
+@keyframes enter-gate { from { transform: scale(1.65) rotate(-9deg); opacity: .15; } to { transform: scale(1); opacity: 1; } }
+@keyframes gate-breathe { to { transform: scale(1.06); } }
+@keyframes orbit-gate { to { rotate: 360deg; } }
+@media (max-width: 650px) {
+  .apply-heading::before { background-size: cover, auto 100%; background-position: center, 83% 35%; opacity: .75; }
+  .site .apply-heading h1 { font-size: clamp(2rem, 9vw, 3.2rem); }
+  .apply-heading p { font-size: .83rem; }
+}
