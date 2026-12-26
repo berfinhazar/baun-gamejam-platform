@@ -67,7 +67,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const [candidates, deliveries] = await Promise.all([
     db.select({
       evidence: verification, id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
-      category: eventCategories.label, gpa: applications.gpa, classYear: applications.classYear,
+      category: eventCategories.label, gpa: applications.gpa, extracted: applications.extractedGpa, transcriptId: applications.transcriptId, classYear: applications.classYear,
       average: summary.score, reviews: summary.reviews, total, previousRejection: previous, submittedAt: applications.submittedAt,
     }).from(applications).innerJoin(eventCategories, eq(eventCategories.id, applications.categoryId))
       .leftJoin(summary, eq(summary.applicationId, applications.id))
@@ -213,7 +213,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     </section>}
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
     <div className="stack selection-candidates">
-      {candidates.slice(0, 20).map((candidate) => <article id={"aday-" + candidate.id} className="card" key={candidate.id}>
+      {candidates.slice(0, 20).map((candidate) => <article id={"aday-" + candidate.id} className="card" key={candidate.transcriptId}>
         <div className="selection-candidate-head"><h2>{candidate.name}</h2>
           {candidate.average != null && <strong>Toplam {candidate.total.toFixed(1)} · Ölçüt ortalaması {candidate.average.toFixed(1)} / 100 · {candidate.reviews} değerlendirme</strong>}
         </div>
@@ -221,7 +221,8 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           {classes.includes(candidate.classYear) && <span>Sınıf +{selection?.rule.classBonus}</span>}
           {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
-        <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
+        <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GANO {candidate.gpa === null ? "İnceleme bekliyor" : Number(candidate.gpa).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
+        <p>PDF okuması · {candidate.extracted === null ? "Otomatik değer yok. Belgeden kontrol et." : Number(candidate.extracted).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
         <p>Karar · {({submitted:"Başvuru alındı", under_review:"İnceleniyor", accepted:"Asil", waitlisted:"Yedek", rejected:"Reddedildi"} as Record<string,string>)[candidate.status] ?? candidate.status}</p>
         <p>Belge · {candidate.evidence === "verified" ? "Doğrulandı" : candidate.evidence === "additional_evidence" ? "Ek belge istendi" : "İnceleme bekliyor"} · {candidate.average == null ? "Puan bekliyor" : "Puanlandı"}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
@@ -230,6 +231,11 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         {!locked && ["submitted", "under_review", "waitlisted"].includes(candidate.status) && <div className="grid-cards">
           <ActionForm action={reviewEvidence} label="Öğrencilik incelemesini kaydet">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
+            <input type="hidden" name="transcriptId" value={candidate.transcriptId} />
+            <label>Belgedeki GANO · Onay için gerekli
+              <input name="confirmedGpa" inputMode="decimal" maxLength={6} placeholder="0,00 – 4,00"
+                defaultValue={candidate.gpa === null ? "" : String(Number(candidate.gpa)).replace(".", ",")} />
+            </label>
             <label>Belge kararı<select name="decision" required defaultValue=""><option value="" disabled>Belge kararı seç</option><option value="verified">Öğrencilik doğrulandı</option><option value="additional_evidence">Ek belge gerekli</option></select></label>
             <label>Gerekçe<textarea name="reason" minLength={3} maxLength={1500} required /></label>
           </ActionForm>

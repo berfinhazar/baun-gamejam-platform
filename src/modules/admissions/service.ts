@@ -1,9 +1,10 @@
 import { demoEnabled } from "../identity/demo";
-import { demoDocument } from "./demo-document";
+import { extractGpa } from "./transcript";
+import { identifyDemoDocument } from "./demo-document";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applicationAnswers, applications, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
+import { applicationAnswers, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
 import { seal, studentHash } from "../delivery/secrets";
 import { deletePrivateFile, putPrivatePdf, scanPrivateFile, verifyPdf } from "../delivery/storage";
 import { baseApplicationKeys, DomainError } from "../events/service";
@@ -35,7 +36,7 @@ export async function queueStudentCode(eventId: string, email: string) {
   if (demoEnabled()) return code;
 }
 
-export async function submitApplication(input: z.infer<typeof fieldsInput>, transcript: File | null, custom: FormData) {
+export async function submitApplication(input: z.infer<typeof fieldsInput>, transcript: File, custom: FormData) {
   const db = getDb();
   const tokenHash = digest(input.eventId, input.email, input.code);
   const validToken = (now: Date) => and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.purpose, "applicant_access"),
@@ -43,12 +44,15 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
   const [token] = await db.select({ id: authTokens.id }).from(authTokens).where(validToken(new Date()));
   if (!token || !await openForm(db, input.eventId)) throw new DomainError("Kod geçersiz veya başvuru süresi dolmuş.");
   const demo = demoEnabled();
-  if (demo && (!input.email.endsWith("@students.gamejam.example.test") || transcript)) throw new DomainError("Demo için örnek adresi ve belgeyi kullan.");
-  const bytes = demo ? await demoDocument() : transcript && await verifyPdf(transcript);
+  if (demo && !input.email.endsWith("@students.gamejam.example.test")) throw new DomainError("Demo için örnek adresi ve belgeyi kullan.");
+  const bytes = await verifyPdf(transcript);
   if (!bytes) throw new DomainError("En fazla 10 MiB geçerli bir PDF yükle.");
+  const variant = demo ? await identifyDemoDocument(bytes) : null;
+  if (demo && !variant) throw new DomainError("Ortak demoda sadece bu formdan indirilen deneme PDF’leri kabul edilir.");
   if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
 
-  const storageKey = demo ? `demo-transcripts/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
+  const gpa = await extractGpa(bytes);
+  const storageKey = demo ? `demo-transcripts/${variant}/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
   if (!demo) await putPrivatePdf(storageKey, bytes);
   try {
     return await db.transaction(async (tx) => {
@@ -88,12 +92,13 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       const values = {
         eventId: input.eventId, formVersionId: form.id, categoryId: input.categoryId, studentId: identity.id,
         email: input.email, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
-        classYear: input.classYear, gpa: String(input.gpa), transcriptId: file.id, emailVerifiedAt: now, updatedAt: now,
+        classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now, updatedAt: now,
         status: "submitted" as const,
       };
       const [application] = old
         ? await tx.update(applications).set(values).where(eq(applications.id, old.id)).returning({ id: applications.id })
         : await tx.insert(applications).values(values).returning({ id: applications.id });
+      if (old) await tx.update(candidateReviews).set({ completedAt: null }).where(eq(candidateReviews.applicationId, old.id));
       if (old) await tx.delete(applicationAnswers).where(eq(applicationAnswers.applicationId, old.id));
       if (customValues.length) await tx.insert(applicationAnswers).values(customValues.map((value) => ({
         ...value, eventId: input.eventId, applicationId: application.id,
@@ -102,7 +107,7 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
         eventId: input.eventId, recipient: input.email, kind: "application.submitted", dedupeKey: `application:${consumed.id}`, state: "pending",
         payload: { subject: "Game Jam başvurun alındı", ciphertext: seal("Başvurun sisteme kaydedildi. Değerlendirme sonucu e-posta ile bildirilecektir.", "outbox") },
       });
-      return application.id;
+      return { id: application.id, gpa };
     });
   } catch (error) {
     if (!demo) await deletePrivateFile(storageKey).catch(() => undefined);

@@ -49,7 +49,7 @@ async function buildPreview(tx: Transaction, event: typeof events.$inferSelect) 
     total, reviews: summary.reviews,
     reviewed: sql<string>`(select max(r.completed_at) from ${candidateReviews} r
       where r.application_id = ${applications.id} and r.rule_version_id = ${rule.id})`,
-    verified: sql<boolean>`(select v.status = 'verified' from ${studentVerifications} v
+    verified: sql<boolean>`${applications.gpa} is not null and (select v.status = 'verified' from ${studentVerifications} v
       where v.application_id = ${applications.id} and v.evidence_id = ${applications.transcriptId}
       order by v.reviewed_at desc, v.id desc limit 1)`,
   }).from(applications).leftJoin(summary, eq(summary.applicationId, applications.id))

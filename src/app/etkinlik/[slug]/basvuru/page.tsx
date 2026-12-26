@@ -83,13 +83,20 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                     {options.programs.map(({ id, faculty, program }) => <option key={id} value={id}>{faculty} / {program}</option>)}
                   </select></label>
                   <label>Sınıf<input type="number" name="classYear" placeholder="Sınıfını gir" min={1} max={20} required /></label>
-                  <label>Genel not ortalaması<input type="number" name="gpa" placeholder="0,00 – 4,00" min={0} max={4} step=".01" required /></label>
                   <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
-                  {demo ? <p className="apply-full">Deneme modunda transkript yüklemen gerekmez.</p> : <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>
-                    <input type="file" name="transcript" accept="application/pdf" required />
-                  </label>}
+                  <div className="apply-full apply-file">
+                    <label htmlFor="transcript">Transkript · PDF yükle</label>
+                    <p id="gpa-help">GANO gönderim sırasında belgeden okunur. Okunamazsa hoca kontrol eder. En fazla 10 MB ve 40 sayfa, şifresiz PDF.</p>
+                    {demo && <div className="demo-files">
+                      <p>Ortak demoda yalnızca aşağıdaki kurgu belgeler kabul edilir. Birini indirip aşağıdan yükle.</p>
+                      <a href="/api/deneme-transkript?belge=a" download>Transkript A ↓</a>
+                      <a href="/api/deneme-transkript?belge=b" download>Transkript B ↓</a>
+                      <a href="/api/deneme-transkript?belge=c" download>İnceleme örneği ↓</a>
+                    </div>}
+                    <input id="transcript" name="transcript" type="file" accept="application/pdf,.pdf" aria-describedby="gpa-help" required />
+                  </div>
                 </fieldset>
                 {!!extra.length && <fieldset className="apply-fields">
                   <legend>Ek bilgiler</legend>

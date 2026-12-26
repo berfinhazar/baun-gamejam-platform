@@ -7,7 +7,7 @@ import { DomainError, lockOrganizer } from "../events/service";
 
 type Decision = "accepted" | "waitlisted" | "rejected";
 
-export async function recordEvidence(actorId: string, eventId: string, applicationId: string, verified: boolean, reason: string) {
+export async function recordEvidence(actorId: string, eventId: string, applicationId: string, verified: boolean, reason: string, transcriptId: string, confirmedGpa?: string) {
   await getDb().transaction(async (tx) => {
     const event = await lockOrganizer(tx, eventId, actorId);
     if (event.status !== "published") throw new DomainError("Etkinlik yayında değil.");
@@ -15,6 +15,18 @@ export async function recordEvidence(actorId: string, eventId: string, applicati
     const [application] = await tx.select().from(applications)
       .where(and(eq(applications.id, applicationId), eq(applications.eventId, eventId))).for("update");
     if (!application || !["submitted", "under_review", "waitlisted"].includes(application.status)) throw new DomainError("Başvuru incelemeye açık değil.");
+    if (application.transcriptId !== transcriptId) throw new DomainError("Belge değişti. Sayfayı yenileyip güncel belgeyi incele.");
+    if (verified) {
+      const grade = confirmedGpa?.trim().replace(",", ".");
+      if (!grade || !/^[0-4](?:\.\d{1,4})?$/.test(grade) || Number(grade) > 4) {
+        throw new DomainError("Onaylamak için belgedeki GANO değerini 0–4 arasında gir.");
+      }
+      await tx.update(applications).set({ gpa: grade, updatedAt: new Date() }).where(eq(applications.id, applicationId));
+      if (application.gpa === null || Number(application.gpa) !== Number(grade)) {
+        await tx.insert(auditEntries).values({ eventId, actorId, action: "evidence.gpa.corrected",
+          resourceType: "transcript", resourceId: transcriptId });
+      }
+    }
     await tx.insert(studentVerifications).values({
       eventId, applicationId, reviewerId: actorId, evidenceId: application.transcriptId,
       status: verified ? "verified" : "additional_evidence", reason,
@@ -58,7 +70,7 @@ export async function persistDecision(
       tx.select().from(eventRuleVersions).where(and(eq(eventRuleVersions.eventId, eventId), lte(eventRuleVersions.publishedAt, now)))
         .orderBy(desc(eventRuleVersions.version)).limit(1),
     ]);
-    if (verification?.status !== "verified") throw new DomainError("Önce güncel belge üzerinden öğrenciliği doğrula.");
+    if (application.gpa === null || verification?.status !== "verified") throw new DomainError("Önce güncel belge üzerinden öğrenciliği doğrula.");
     if (!category || !configuration) throw new DomainError("Kontenjan ve davet ayarlarını yayınla.");
     const [{ total }] = await tx.select({ total: count() }).from(invitations)
       .innerJoin(applications, eq(applications.id, invitations.applicationId))

@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .where(eq(applications.eventId, id)).orderBy(applications.fullName, applications.id);
   const table = [
     ["Ad soyad", "Fakülte", "Bölüm", "Sınıf", "GNO", "Kategori", "Durum"],
-    ...rows.map(row => [row.name, row.faculty, row.department, row.year, row.gpa, row.category, row.status]),
+    ...rows.map(row => [row.name, row.faculty, row.department, row.year, row.gpa ?? "İnceleme bekliyor", row.category, row.status]),
   ];
   return new Response("\uFEFF" + table.map(row => row.map(csv).join(";")).join("\r\n"), { headers: {
     "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="adaylar.csv"',

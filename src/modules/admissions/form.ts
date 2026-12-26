@@ -13,7 +13,6 @@ export const fieldsInput = z.object({
   departmentId: z.uuid(),
   categoryId: z.uuid(),
   classYear: z.coerce.number().int().min(1).max(20),
-  gpa: z.coerce.number().min(0).max(4),
 });
 
 export async function openForm<Result extends PgQueryResultHKT>(db: PgDatabase<Result>, eventId: string, now = new Date()) {

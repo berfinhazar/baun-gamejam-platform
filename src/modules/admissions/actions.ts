@@ -41,14 +41,16 @@ export async function sendCode(_: string, form: FormData) {
 export async function apply(_: string, form: FormData) {
   const input = fieldsInput.safeParse(Object.fromEntries(form));
   const file = form.get("transcript");
-  if (!input.success || (demoEnabled() ? file !== null : !(file instanceof File))) return "Başvuru alanlarını ve PDF dosyanı kontrol et.";
+  if (!input.success || !(file instanceof File) || !file.size) return "Başvuru alanlarını ve PDF dosyanı kontrol et.";
   try {
     if (!await limit("application-submit", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
-    await submitApplication(input.data, file instanceof File ? file : null, form);
+    const { gpa } = await submitApplication(input.data, file, form);
     const answers = ["motivation", "experience", "tools"].map(key => ({ key, value: form.get("custom." + key) }));
     after(async () => { await inspectAnswers(answers); });
-    if (demoEnabled()) return "Demo başvurusu kaydedildi. Organizatör panelinden inceleyebilirsin.";
-    return "Başvuru kaydedildi. Sonuç e-posta ile bildirilecek.";
+    revalidatePath("/hoca");
+    revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
+    const result = gpa === null ? "GANO net okunamadı. Belge incelemeye alındı." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
+    return (demoEnabled() ? "Deneme başvurusu kaydedildi. " : "Başvuru kaydedildi. ") + result;
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";
   }
@@ -58,11 +60,11 @@ const reviewInput = z.object({ eventId: z.uuid(), applicationId: z.uuid(), reaso
 
 export async function reviewEvidence(_: string, form: FormData) {
   const actor = await getActor(await headers());
-  const input = reviewInput.extend({ decision: z.enum(["verified", "additional_evidence"]) }).safeParse(Object.fromEntries(form));
+  const input = reviewInput.extend({ transcriptId: z.uuid(), confirmedGpa: z.string().max(12), decision: z.enum(["verified", "additional_evidence"]) }).safeParse(Object.fromEntries(form));
   if (!actor || !input.success) return "İşlem veya gerekçe geçersiz.";
   try {
     const { eventId, applicationId, reason, decision } = input.data;
-    await recordEvidence(actor.userId, eventId, applicationId, decision === "verified", reason);
+    await recordEvidence(actor.userId, eventId, applicationId, decision === "verified", reason, input.data.transcriptId, input.data.confirmedGpa);
     revalidatePath(`/panel/etkinlikler/${eventId}/basvurular`);
     return "Öğrencilik incelemesi kaydedildi.";
   } catch (error) {
