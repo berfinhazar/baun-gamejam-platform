@@ -1,12 +1,14 @@
+import { and, eq, sql } from "drizzle-orm";
+import { jamRules, jamTitle, jamVenue, third } from "../modules/events/editions";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 
 const demoEventRoles = ["organizer", "instructor", "assistant", "juror", "participant", "applicant"] as const;
 const demoRoles = ["administrator", ...demoEventRoles] as const;
 const demoEvents = [
-  { slug: "demo-basvuru", title: "Demo · Başvurusu Açık Kamp", status: "published", offset: 0, accent: "#65F8BE" },
-  { slug: "demo-egitim", title: "Demo · Eğitim Kampı", status: "published", offset: -14, accent: "#BCA4FF" },
-  { slug: "demo-arsiv", title: "Demo · Arşivlenen Game Jam", status: "archived", offset: -380, accent: "#FFC66D" },
+  { slug: "demo-basvuru", title: jamTitle, status: "published", offset: 0, accent: "#65F8BE" },
+  { slug: "demo-egitim", title: "Oyun geliştirme atölyesi · Eğitim denemesi", status: "published", offset: -14, accent: "#BCA4FF" },
+  { slug: "demo-arsiv", title: "Deneme oyunları", status: "archived", offset: -380, accent: "#FFC66D" },
 ] as const;
 
 function demoId(sequence: number) {
@@ -44,12 +46,21 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         background: "#0B1020", surface: "#151D32", text: "#F1F5FF", accent: event.accent,
         lightBackground: "#F4F6FC", lightText: "#172034",
       };
+      const history = event.slug === "demo-basvuru";
+      const description = history ? third.summary : event.status === "archived"
+        ? "Kayıp Sinyal ve Kristal Hafıza platformu denemek için hazırlandı. Yarışmaya teslim edilen oyunlar arşivdeki yıl sayfalarında yer alıyor."
+        : "Bu atölyede eğitim takvimini, ders materyallerini ve yoklama akışını deneyebilirsin.";
+      const info = {
+        title: event.title, description, location: history ? jamVenue : "Deneme ortamı",
+        rules: history ? jamRules.join("\n") : "Yalnızca kurgu veriler kullan. Erişim etkinlikteki rolüne göre belirlenir.",
+      };
       await tx.insert(schema.events).values({
-        id: eventId, slug: event.slug, title: event.title, year: phaseStart.getUTCFullYear(),
-        description: "Tamamen sentetik etkinlik verisi.", location: "Demo Kampüs",
-        contactEmail: "info@gamejam.example.test", rules: "Demo etkinlik kuralları",
+        id: eventId, slug: event.slug, ...info, year: history ? 2026 : phaseStart.getUTCFullYear(),
+        contactEmail: "info@gamejam.example.test",
         timezone: "Europe/Istanbul", status: event.status,
       }).onConflictDoNothing({ target: schema.events.id });
+      await tx.update(schema.events).set(info).where(and(eq(schema.events.id, eventId),
+        eq(schema.events.description, "Tamamen sentetik etkinlik verisi."), eq(schema.events.rules, "Demo etkinlik kuralları")));
       await tx.insert(schema.eventRoles).values(demoEventRoles.map((role, roleIndex) => ({
         eventId, userId: demoId(roleIndex + 2), role,
       }))).onConflictDoNothing();
@@ -118,8 +129,14 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         id: demoId(2000 + index * 10 + position), eventId, ruleVersionId: selectionRuleVersionId,
         label, weight, minScore: "0", maxScore: "10",
       }))).onConflictDoNothing();
+      const competition = {
+        theme: history ? "Zaman" : "Kaybolan Sinyal",
+        rules: history ? jamRules.slice(2).join("\n") : "Ekibinle temaya uygun bir oyun geliştir. Süre dolmadan oynanış talimatlarını ve oyun bağlantısını teslim et.",
+      };
+      await tx.update(schema.jamSettings).set(competition).where(and(eq(schema.jamSettings.eventId, eventId),
+        eq(schema.jamSettings.rules, "Demo yarışma kuralları")));
       await tx.insert(schema.jamSettings).values({
-        eventId, theme: "Kaybolan Sinyal", rules: "Demo yarışma kuralları",
+        eventId, ...competition,
         revealAt: afterDays(phaseStart, 19), deadline: afterDays(phaseStart, 22),
       }).onConflictDoNothing();
       if (event.status === "archived") {
@@ -167,10 +184,14 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
           gameId: memoryGameId, submissionId: memorySubmissionId, eventId, approvedBy: demoId(2),
           publishedAt: afterDays(phaseStart, 27), gameEntryPath: "/kristal-hafiza/index.html",
         }).onConflictDoNothing();
+        await tx.update(schema.archivePublications).set({
+          snapshot: sql`${schema.archivePublications.snapshot} || ${JSON.stringify(info)}::jsonb`,
+        }).where(and(eq(schema.archivePublications.eventId, eventId),
+          sql`${schema.archivePublications.snapshot}->>'title' = 'Demo · Arşivlenen Game Jam'`));
         await tx.insert(schema.archivePublications).values({
           eventId, themeVersionId, publishedBy: demoId(2),
           snapshot: {
-            title: event.title, year: phaseStart.getUTCFullYear(), jamTheme: "Kaybolan Sinyal",
+            ...info, year: phaseStart.getUTCFullYear(), jamTheme: "Kaybolan Sinyal",
             games: [demoGame, memoryGame], awards: [],
           },
           publishedAt: afterDays(phaseStart, 27),

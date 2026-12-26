@@ -1,3 +1,4 @@
+import { applicationDeadline, jamTitle } from "../../../../modules/events/editions";
 import { ProgramSearch } from "../../../../components/program-search";
 import { ApplicationProgress } from "../../../../components/application-progress";
 import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
@@ -26,6 +27,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   if (!event) notFound();
   const [form, options, selection] = await Promise.all([openForm(db, event.id), formOptions(db, event.id), currentSelection(event.id)]);
   const demo = demoEnabled();
+  const historical = demo && slug === "demo-basvuru";
   const ready = Boolean(process.env.APP_DATA_KEY && process.env.S3_REGION && process.env.PRIVATE_BUCKET && process.env.CLAMD_HOST);
   const extra = form?.fields.filter(({ key }) => !baseApplicationKeys.has(key)) ?? [];
 
@@ -33,16 +35,16 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
     <div className="apply-layout">
       <header className="apply-heading">
         <Link className="apply-back" href={`/etkinlik/${slug}`}>← Etkinlik bilgileri</Link>
-        <p className="apply-event">{event.title}</p>
+        <p className="apply-event">{historical ? jamTitle : event.title}</p>
         <h1>Game Jam <em>başvurusu</em></h1>
-        {form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
+        {historical ? <p>Son başvuru <time dateTime="2026-11-29">{applicationDeadline}</time> · Başvurular kapandı</p> : form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
           {form.closesAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" })}
         </time></p>}
       </header>
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Deneme ortamı · Yalnızca kurgu bilgiler kullan. Gerçek kişisel bilgi girme.</p>}
+          {demo && <p className="apply-notice">Bu form yalnızca deneme içindir. Teknokent’e başvuru iletmez. Kurgu bilgiler kullan.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">
@@ -55,7 +57,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 </ActionForm>
               </section>
               <details className="apply-panel apply-guide">
-                <summary>Başvurular nasıl değerlendirilir?</summary>
+                <summary>{demo ? "Deneme başvuruları nasıl değerlendirilir?" : "Başvurular nasıl değerlendirilir?"}</summary>
                 <p>Organizatör önce öğrencilik durumunu doğrular. Asil ve yedek kararları, yayımlanan ölçütler ve kategori kontenjanı üzerinden gerekçelendirilir.</p>
                 {!!selection?.criteria.length && <ul className="list">{selection.criteria.map((item) =>
                   <li key={item.id}>{item.label} <small>Ağırlık %{Number(item.weight)}</small></li>)}</ul>}
@@ -67,7 +69,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
             <section className="apply-panel apply-main" aria-labelledby="apply-details">
               <h2 id="apply-details"><span aria-hidden="true">02</span>Başvuru formu</h2>
-              <ActionForm action={apply} label="Başvuruyu gönder" pendingMessage="Son kontrol… Başvurun kaydediliyor.">
+              <ActionForm action={apply} label={demo ? "Deneme başvurusunu kaydet" : "Başvuruyu gönder"} pendingMessage="Son kontrol… Başvurun kaydediliyor.">
                 <input type="hidden" name="eventId" value={event.id} />
                 <ApplicationProgress />
                 <fieldset className="apply-fields">

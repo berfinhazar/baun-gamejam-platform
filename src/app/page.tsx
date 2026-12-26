@@ -1,3 +1,5 @@
+import { demoEnabled } from "../modules/identity/demo";
+import { jamTitle } from "../modules/events/editions";
 import Link from "next/link";
 import { ProjectRail } from "../components/project-rail";
 import { WorldPortal } from "../components/world-portal";
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const event = await getPublicEvent();
   const { applicationOpen, projects } = await getPublicShowcase(event?.id);
+  const historical = demoEnabled() && event?.slug === "demo-basvuru";
   const eventUrl = event ? `/etkinlik/${event.slug}` : undefined;
   const actionUrl = applicationOpen ? `${eventUrl}/basvuru` : eventUrl ?? "#program";
 
@@ -53,21 +56,21 @@ export default async function HomePage() {
             <div className="world-progress" aria-hidden="true" />
             <div className="world-hero world-width">
               <p className="world-kicker">
-                <span /> BALIKESİR ÜNİVERSİTESİ{event ? ` / ${event.year}` : ""}
+                <span /> BALIKESİR ÜNİVERSİTESİ{event ? ` / ${historical ? 2026 : event.year}` : ""}
               </p>
               <h1 id="world-title">
                 GAME<br />
                 <em>JAM</em><span aria-hidden="true">.</span>
               </h1>
               <p className="world-lead">
-                {event?.title ?? "Oyun Geliştirme Kampı ve Game Jam"}
+                {historical ? jamTitle : event?.title ?? "Oyun Geliştirme Kampı ve Game Jam"}
               </p>
               <p className="world-description">
                 Oyun geliştirmeyi öğren, ekibini kur ve fikrini oynanabilir bir
                 oyuna dönüştür.
               </p>
               <Link href={actionUrl} className="world-cta">
-                {applicationOpen ? "Başvur" : event ? "Etkinliği keşfet" : "Kampı keşfet"}{" "}
+                {applicationOpen ? (historical ? "Başvuruyu dene" : "Başvur") : event ? "Etkinliği keşfet" : "Kampı keşfet"}{" "}
                 <span aria-hidden="true">↗</span>
               </Link>
             </div>
@@ -113,7 +116,7 @@ export default async function HomePage() {
                     >
                       <span className="world-project-art" aria-hidden="true" />
                       <div className="world-project-text">
-                        <small>{game.genre}</small>
+                        <small>{game.eventSlug === "demo-arsiv" && "Deneme oyunu · "}{game.genre}</small>
                         <h3>{game.title}</h3>
                         <span aria-hidden="true">↗</span>
                       </div>

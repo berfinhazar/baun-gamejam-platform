@@ -55,13 +55,13 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
     const forged = document.createElement("input");
     forged.type = "hidden"; forged.name = "gpa"; forged.value = "4.00"; form.appendChild(forged);
   });
-  await main.getByRole("button", { name: "Başvuruyu gönder" }).click();
+  await main.getByRole("button", { name: "Deneme başvurusunu kaydet" }).click();
   await expect(main.locator(".action-feedback")).toContainText("2,84", {timeout:15000});
   await expect(main.locator(".action-feedback")).toContainText("kaydedildi");
   await page.goto("/giris");
   await page.getByRole("link", { name: /Hoca girişi/ }).click();
   await page.getByRole("button", { name: /Değerlendirme demosunu aç/ }).click();
-  await page.locator("section.card").filter({hasText:"Başvurusu Açık"}).getByRole("link",{name:/Başvuruları incele/}).click();
+  await page.locator("section.card").filter({hasText:"GameJam III"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
   await expect(article).toContainText("Bilgisayar Mühendisliği · Mühendislik Fakültesi");
   await expect(article).toContainText("PDF okuması · 2,84");
@@ -87,4 +87,26 @@ test("Mobilde fakülte kısaltması ve Türkçe karakterlerle bölüm bulunur", 
   await page.getByRole("option", {name:/Aşçılık/}).click();
   await expect(search).toHaveValue("Aşçılık");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("Etkinlik geçmişi ile deneme başvurusu ayrı gösterilir", async ({page}) => {
+  await page.goto("/kayit");
+  await expect(page.locator(".apply-heading")).toContainText("29 Kasım 2026");
+  await expect(page.locator(".apply-heading")).not.toContainText("2027");
+  await page.getByRole("link", {name:/Etkinlik bilgileri/}).click();
+  await expect(page.getByText("Kurallar", {exact:true})).toBeVisible();
+  await expect(page.locator(".edition-rules")).toContainText("16 yazılımcı");
+  await page.goto("/arsiv");
+  await expect(page.locator(".archive-card[data-art]")).toHaveCount(3);
+  await page.locator('[name="q"]').fill("girlboost");
+  await page.getByRole("button", {name:/Filtrele/}).click();
+  await expect(page.locator(".archive-card")).toHaveCount(1);
+  await page.locator(".archive-card").click();
+  await expect(page.locator(".edition-podium li").first()).toContainText("GirlBoost");
+  await page.setViewportSize({width:390,height:830});
+  for (const year of [2024,2025,2026]) {
+    await page.goto("/arsiv/" + year);
+    await expect(page.locator(".edition-schedule")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
 });

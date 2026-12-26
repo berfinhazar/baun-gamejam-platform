@@ -1,3 +1,6 @@
+import { EditionDetails } from "../../../components/edition-details";
+import { third, jamTitle, jamVenue, applicationDeadline } from "../../../modules/events/editions";
+import { demoEnabled } from "../../../modules/identity/demo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -21,6 +24,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const page = await loadEventPage((await params).slug);
   if (!page) notFound();
   const { event } = page;
+  const historical = demoEnabled() && event.slug === "demo-basvuru";
   const time = new Intl.DateTimeFormat("tr-TR", { timeZone: event.timezone, dateStyle: "short", timeStyle: "short" });
   if ("archived" in page && page.archived) {
     const data = snapshot.safeParse(page.archived.snapshot);
@@ -45,14 +49,16 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   return <Shell style={themeStyle(page.theme?.palette, page.theme?.fontKey ?? "space-grotesk")}>
     <section className="event-mast">
-      <p className="event-mast-label">{event.year} · {event.location}</p>
-      <h1>{event.title}</h1>
-      <p>{event.description}</p>
-      {page.applicationOpen && <div className="form"><Link className="world-cta" href={`/etkinlik/${event.slug}/basvuru`}>Başvur ↗</Link></div>}
+      <p className="event-mast-label">{historical ? third.dates + " · " + jamVenue : event.year + " · " + event.location}</p>
+      <h1>{historical ? jamTitle : event.title}</h1>
+      <p>{historical ? third.summary : event.description}</p>
+      {historical && <p>Son başvuru {applicationDeadline} · Başvurular kapandı</p>}
+      {page.applicationOpen && <div className="form"><Link className="world-cta" href={`/etkinlik/${event.slug}/basvuru`}>{historical ? "Deneme formunu aç" : "Başvur"} ↗</Link></div>}
     </section>
+    {historical && <EditionDetails edition={third} />}
     <div className="grid-cards event-sections">
-      {event.rules && <section className="card"><h2>Kurallar</h2><p className="whitespace-pre-wrap">{event.rules}</p></section>}
-      {page.jam && <section className="card"><h2>Yarışma teması</h2><p>{page.jam.theme}</p><p>Teslim · {time.format(page.jam.deadline)}</p></section>}
+      {!historical && event.rules && <section className="card"><h2>Kurallar</h2><p className="whitespace-pre-wrap">{event.rules}</p></section>}
+      {!historical && page.jam && <section className="card"><h2>Yarışma teması</h2><p>{page.jam.theme}</p><p>Teslim · {time.format(page.jam.deadline)}</p></section>}
       {!!page.program.length && <section className="card"><h2>Eğitim programı</h2>
         <ul className="list">{page.program.map((item) => <li key={item.id}>{item.title}<small>{time.format(item.startsAt)} · {item.location}</small></li>)}</ul>
       </section>}
