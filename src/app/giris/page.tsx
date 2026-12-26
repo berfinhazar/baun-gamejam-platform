@@ -5,7 +5,9 @@ import Link from "next/link";
 import { Shell } from "../../components/shell";
 import { AuthForm } from "../../components/auth-form";
 
-export default function SignInPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   return (
     <Shell>
       <AccessFrame title="Hesabına giriş yap" label="BAÜN Game Jam">
@@ -14,6 +16,7 @@ export default function SignInPage() {
           { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
           { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
         ]} />
+        {(await searchParams).demo === "failed" && <p role="alert">Demo oturumu açılamadı. Lütfen tekrar dene.</p>}
         <DemoAccess />
         <div className={styles.register}>
           <p>İlk kez mi katılıyorsun? Üniversite e-postanla başvur. Kabul edilirsen hesap açma bağlantın e-postana gelir.</p>
