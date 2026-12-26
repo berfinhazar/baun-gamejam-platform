@@ -36,7 +36,18 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   const values = { code, fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2",
     "custom.tools":"Godot ve Blender", "custom.experience":"Bulmaca oyunu yaptım.", "custom.motivation":"Bir ekipte oyun tasarlamayı öğrenmek istiyorum." };
   for (const [key, value] of Object.entries(values)) await main.locator('[name="' + key + '"]').fill(value);
-  for (const field of ["departmentId", "categoryId"]) await main.locator('[name="' + field + '"]').selectOption({ index: 1 });
+  const search = main.getByRole("combobox", { name: "Fakülte ve bölüm" });
+  await search.fill("bilgisayar programciligi");
+  await expect(main.getByRole("option").filter({hasText:"Bilgisayar Programcılığı"})).toHaveCount(3);
+  await main.getByRole("option").filter({hasText:"Edremit Meslek"}).click();
+  await expect(main.getByRole("status").filter({hasText:"Edremit Meslek"})).toBeVisible();
+  await search.fill("olmayanbolum");
+  await expect(main.locator('[name="departmentId"]')).toHaveValue("");
+  await expect(main.getByText(/Sonuç bulunamadı/)).toBeVisible();
+  await search.fill("bilgisayar muh");
+  await search.press("Enter");
+  await expect(search).toHaveValue("Bilgisayar Mühendisliği");
+  await main.locator('[name="categoryId"]').selectOption({ index: 1 });
   const pdf = await page.request.get("/api/deneme-transkript?belge=b");
   expect(pdf.status()).toBe(200);
   await main.locator("#transcript").setInputFiles({name:"test.pdf", mimeType:"application/pdf", buffer:await pdf.body()});
@@ -52,6 +63,7 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   await page.getByRole("button", { name: /Değerlendirme demosunu aç/ }).click();
   await page.locator("section.card").filter({hasText:"Başvurusu Açık"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
+  await expect(article).toContainText("Bilgisayar Mühendisliği · Mühendislik Fakültesi");
   await expect(article).toContainText("PDF okuması · 2,84");
   const href = await article.getByText("Transkripti indir").getAttribute("href");
   expect(await (await page.request.get(href!)).body()).toEqual(await pdf.body());

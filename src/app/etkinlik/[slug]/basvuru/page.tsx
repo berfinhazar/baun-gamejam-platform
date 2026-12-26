@@ -1,3 +1,4 @@
+import { ProgramSearch } from "../../../../components/program-search";
 import { ApplicationProgress } from "../../../../components/application-progress";
 import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
 import { demoEnabled } from "../../../../modules/identity/demo";
@@ -79,9 +80,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 </fieldset>
                 <fieldset className="apply-fields">
                   <legend>Öğrenim bilgileri</legend>
-                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue="" required><option value="" disabled>Seçim yap</option>
-                    {options.programs.map(({ id, faculty, program }) => <option key={id} value={id}>{faculty} / {program}</option>)}
-                  </select></label>
+                  <ProgramSearch programs={options.programs} />
                   <label>Sınıf<input type="number" name="classYear" placeholder="Sınıfını gir" min={1} max={20} required /></label>
                   <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}

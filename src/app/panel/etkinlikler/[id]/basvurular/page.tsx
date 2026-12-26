@@ -46,8 +46,11 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     currentSelection(id),
     db.select({ id: eventCategories.id, label: eventCategories.label, capacity: eventCategories.capacity })
       .from(eventCategories).where(eq(eventCategories.eventId, id)).orderBy(eventCategories.label),
-    db.select({ id: faculties.id, name: faculties.name }).from(faculties).orderBy(faculties.name),
-    db.select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    db.select({ id: faculties.id, name: faculties.name }).from(faculties).where(eq(faculties.active, true)).orderBy(faculties.name),
+    db.select({ id: departments.id, name: departments.name, faculty: faculties.name }).from(departments)
+      .innerJoin(faculties, eq(faculties.id, departments.facultyId))
+      .where(and(eq(faculties.active, true), eq(departments.active, true)))
+      .orderBy(departments.name, faculties.name),
   ]);
   if (!event) notFound();
   const locked = Boolean(event.finalized) || event.status !== "published";
@@ -67,11 +70,12 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const [candidates, deliveries] = await Promise.all([
     db.select({
       evidence: verification, id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
-      category: eventCategories.label, gpa: applications.gpa, extracted: applications.extractedGpa, transcriptId: applications.transcriptId, classYear: applications.classYear,
+      department: departments.name, faculty: faculties.name, category: eventCategories.label, gpa: applications.gpa, extracted: applications.extractedGpa, transcriptId: applications.transcriptId, classYear: applications.classYear,
       average: summary.score, reviews: summary.reviews, total, previousRejection: previous, submittedAt: applications.submittedAt,
     }).from(applications).innerJoin(eventCategories, eq(eventCategories.id, applications.categoryId))
       .leftJoin(summary, eq(summary.applicationId, applications.id))
       .innerJoin(departments, eq(departments.id, applications.departmentId))
+      .innerJoin(faculties, eq(faculties.id, departments.facultyId))
       .where(and(
         eq(applications.eventId, id),
         category.success ? eq(applications.categoryId, category.data) : undefined,
@@ -153,7 +157,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           </select></label>
           <label>Bölüm<select name="department" defaultValue={department.success ? department.data : ""}>
             <option value="">Tüm bölümler</option>
-            {departmentOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {departmentOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.faculty}</option>)}
           </select></label>
           <label>Sınıf<input type="number" name="year" min="1" max="20" defaultValue={filters.year} /></label>
           <label>En düşük GNO<input type="number" name="minGpa" min="0" max="4" step="any" defaultValue={filters.minGpa} /></label>
@@ -221,6 +225,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           {classes.includes(candidate.classYear) && <span>Sınıf +{selection?.rule.classBonus}</span>}
           {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
+        <p>{candidate.department} · {candidate.faculty}</p>
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GANO {candidate.gpa === null ? "İnceleme bekliyor" : Number(candidate.gpa).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
         <p>PDF okuması · {candidate.extracted === null ? "Otomatik değer yok. Belgeden kontrol et." : Number(candidate.extracted).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
         <p>Karar · {({submitted:"Başvuru alındı", under_review:"İnceleniyor", accepted:"Asil", waitlisted:"Yedek", rejected:"Reddedildi"} as Record<string,string>)[candidate.status] ?? candidate.status}</p>

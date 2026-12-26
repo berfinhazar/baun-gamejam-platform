@@ -110,3 +110,11 @@
 .demo-files p { flex-basis: 100%; }
 .demo-files a { display: inline-flex; align-items: center; min-height: 44px; color: var(--world-hot); text-decoration: underline; text-underline-offset: .25rem; }
 .apply-file input { width: 100%; }
+.program-search { min-width: 0; display: grid; gap: .45rem; }
+.program-search small, .program-search li span { color: var(--world-muted); font-size: .83rem; }
+.program-search ul { max-height: min(17rem, 38svh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: .45rem; background: #140f20; }
+.program-search ul[hidden] { display: none; }
+.program-search li { display: grid; gap: .18rem; cursor: pointer; padding: .75rem 1rem; border-left: 3px solid transparent; }
+.program-search li + li { border-top: 1px solid #ffffff12; }
+.program-search li:is(:hover,[data-active=true]) { background: #332348; border-left-color: var(--world-hot); }
+.program-search li[aria-selected=true] strong { color: var(--world-hot); }
