@@ -1,4 +1,5 @@
-import { and, desc, eq, ilike, lte } from "drizzle-orm";
+import { editions, findEditions } from "../../modules/events/editions";
+import { and, desc, eq, ilike, lte, ne } from "drizzle-orm";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { getDb } from "../../db/client";
@@ -23,9 +24,13 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
       .orderBy(desc(events.year), desc(archivePublications.publishedAt)).limit(100),
     db.selectDistinct({ year: events.year }).from(events)
       .innerJoin(archivePublications, eq(archivePublications.eventId, events.id))
-      .where(visible).orderBy(desc(events.year)),
+      .where(and(visible, ne(events.slug, "demo-arsiv"))).orderBy(desc(events.year)),
   ]) : [[], []];
 
+  const history = findEditions(year, search);
+  const filters = [...new Set([...editions, ...years].map(item => item.year))].sort((a, b) => b - a);
+  const liveArchive = archived.filter(event => event.slug !== "demo-arsiv");
+  const playground = archived.find(event => event.slug === "demo-arsiv");
   return <div className="game-world archive-world">
     <a href="#arsiv-icerigi" className="skip-link">İçeriğe geç</a>
     <header className="world-nav">
@@ -44,16 +49,28 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
       </section>
       <section className="world-width archive-list" id="etkinlikler" aria-labelledby="archive-heading">
         <h2 id="archive-heading">Geçmiş etkinlikler</h2>
-        <form className="archive-filters" action="/arsiv">
-          <label>Etkinlik adı<input type="search" name="q" defaultValue={search} maxLength={100} placeholder="Etkinliklerde ara" /></label>
+        <form className="archive-filters" action="/arsiv#etkinlikler">
+          <label>Etkinlik veya takım<input type="search" name="q" defaultValue={search} maxLength={100} placeholder="GameJam, takım veya tema ara" /></label>
           <label>Yıl<select name="year" defaultValue={year ?? ""}><option value="">Tüm yıllar</option>
-            {!years.some((item) => item.year === year) && year && <option value={year}>{year}</option>}
-            {years.map((item) => <option key={item.year} value={item.year}>{item.year}</option>)}</select></label>
+            {!filters.includes(year ?? 0) && year && <option value={year}>{year}</option>}
+            {filters.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
           <button className="world-cta">Filtrele <span aria-hidden="true">↗</span></button>
           {(search || year) && <Link className="world-text-link" href="/arsiv">Temizle</Link>}
         </form>
-        {archived.length > 0 ? <ul className="archive-grid">
-          {archived.map((event) => {
+        {history.length + liveArchive.length > 0 ? <ul className="archive-grid">
+          {history.map(edition => <li key={edition.year}>
+            <Link className="archive-card" data-art={edition.art} href={`/arsiv/${edition.year}`}>
+              <span className="archive-card-art" aria-hidden="true" />
+              <span className="archive-card-year">{edition.year}</span>
+              <div className="archive-card-info">
+                <p>{edition.dates}</p>
+                <h3>{edition.title}</h3>
+                <p>{edition.highlight}</p>
+                <span className="archive-card-action">Etkinliği incele ↗</span>
+              </div>
+            </Link>
+          </li>)}
+          {liveArchive.map((event) => {
             const palette = parsePalette(event.palette);
             const snapshot = event.snapshot;
             const count = typeof snapshot === "object" && snapshot !== null && "games" in snapshot && Array.isArray(snapshot.games) ? snapshot.games.length : 0;
@@ -75,6 +92,10 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             ? <Link className="world-text-link" href="/arsiv">Tüm etkinlikleri göster</Link>
             : <Link className="world-text-link" href="/#program">Güncel programı incele</Link>}
         </div>}
+        {playground && !year && !search && <aside className="edition-playground">
+          <p>Platforma özel deneme oyunları</p>
+          <Link className="world-text-link" href="/etkinlik/demo-arsiv">Kayıp Sinyal ve Kristal Hafıza ↗</Link>
+        </aside>}
       </section>
     </main>
     <footer className="world-footer world-width"><span>BAÜN GAME JAM</span><Link href="/#oyunlar">Oyun vitrini ↗</Link></footer>
