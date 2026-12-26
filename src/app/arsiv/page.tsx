@@ -69,7 +69,12 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
               </Link>
             </li>;
           })}
-        </ul> : <p className="archive-no-results">{search || year ? "Bu filtrelere uyan etkinlik yok." : "Henüz arşivlenmiş etkinlik yok."}</p>}
+        </ul> : <div className="archive-no-results">
+          <strong>{search || year ? "Bu filtrelere uyan etkinlik yok." : "Henüz arşivlenmiş etkinlik yok."}</strong>
+          {search || year
+            ? <Link className="world-text-link" href="/arsiv">Tüm etkinlikleri göster</Link>
+            : <Link className="world-text-link" href="/#program">Güncel programı incele</Link>}
+        </div>}
       </section>
     </main>
     <footer className="world-footer world-width"><span>BAÜN GAME JAM</span><Link href="/#oyunlar">Oyun vitrini ↗</Link></footer>

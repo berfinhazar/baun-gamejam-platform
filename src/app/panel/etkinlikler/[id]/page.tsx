@@ -34,6 +34,9 @@ export default async function EventEditor({ params }: { params: Promise<{ id: st
   const json = (value: unknown) => JSON.stringify(value, null, 2);
   return <Shell signedIn>
     <h1 className="page-title">{event?.title ?? "Yeni etkinlik"}</h1>
+    {event && <nav className="actions" aria-label="Etkinlik yönetimi"><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/operasyon`}>Organizasyon araçları</Link>
+      <Link className="button button-secondary" href={`/panel/etkinlikler/${id}/basvurular`}>Başvuruları incele</Link>
+      <Link className="button button-secondary" href={`/panel/etkinlikler/${id}/istatistik`}>İstatistikler</Link></nav>}
     {event?.status === "archived" ? <Link href={`/etkinlik/${event.slug}`}>Arşiv sayfasını aç</Link> : <section className="card">
       <ActionForm action={persistEvent} label="Etkinliği kaydet">
         {existing && <input type="hidden" name="id" value={id} />}
@@ -61,6 +64,5 @@ export default async function EventEditor({ params }: { params: Promise<{ id: st
     {event?.status === "published" && <ActionForm action={publishArchive} label="Etkinliği arşivle" confirm="Etkinlik ve mevcut teması kalıcı arşive alınsın mı?">
       <input type="hidden" name="id" value={id} />
     </ActionForm>}
-    {event && <p className="form"><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/operasyon`}>Organizasyon araçları</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/basvurular`}>Başvuruları incele</Link></p>}
   </Shell>;
 }

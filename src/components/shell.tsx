@@ -18,13 +18,9 @@ export function Shell({
   /** true → içerik 88rem yerine daha geniş alanda akar (paneller) */
   wide?: boolean;
 }) {
-  // Gezinme hedefleri sabit; tema değişkenleri CSS'ten gelir, bu yüzden
-  // kabuk senkron kalır (istemci bileşenlerinden de kullanılabilsin).
-  const eventUrl = "/arsiv";
-
   return (
     <div
-      className="game-world site"
+      className={signedIn ? "game-world site member-area" : "game-world site"}
       style={style}
     >
       <a className="skip-link" href="#icerik">
@@ -38,7 +34,7 @@ export function Shell({
         <nav aria-label="Ana gezinme">
           <Link href="/arsiv">Arşiv</Link>
           <Link href="/kayit">Başvuru</Link>
-          <Link href="/baglanti">Bağlantı</Link>
+          {signedIn ? <Link href="/hesap">Hesabım</Link> : <Link href="/#program">Program</Link>}
         </nav>
         {signedIn ? (
           <Link href="/panel" className="world-login">
@@ -61,7 +57,7 @@ export function Shell({
 
       <footer className="world-footer world-width">
         <span>BAÜN GAME JAM</span>
-        <Link href="/giris">Hesabına giriş yap ↗</Link>
+        {signedIn ? <Link href="/panel">Panele dön ↗</Link> : <Link href="/giris">Hesabına giriş yap ↗</Link>}
       </footer>
     </div>
   );

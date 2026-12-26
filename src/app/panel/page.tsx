@@ -28,36 +28,65 @@ export default async function PanelPage() {
 
   return (
     <Shell signedIn>
-      <h1 className="page-title">Panel</h1>
-      <div className="grid-cards">
-        <section className="card">
-          <h2>{actor.name}</h2>
-          <p>{actor.email}</p>
-          {actor.systemAdmin && <p>Sistem yöneticisi</p>}
-          <div className="form">
-            <Link className="button" href="/hesap">Hesap ayarları</Link>
-            <Link className="button button-secondary" href="/panel/davetler">Katılım davetleri</Link>
-            <Link className="button button-secondary" href="/panel/belgeler">Belgelerim</Link>
-            {actor.roles.some(({ role }) => role === "instructor" || role === "assistant") && <Link className="button button-secondary" href="/panel/hakedis">Eğitmen oturumlarım</Link>}
-            {actor.roles.some(({ role }) => role === "participant") && <Link className="button button-secondary" href="/panel/egitimler">Eğitimlerim</Link>}
-            {actor.roles.some(({ role }) => role === "juror") && <Link className="button button-secondary" href="/panel/juri">Jüri değerlendirmeleri</Link>}
+      <header className="dashboard-banner">
+        <p className="kicker">{actor.systemAdmin ? "Sistem yöneticisi" : "BAÜN Game Jam"}</p>
+        <h1 className="page-title">Panel<span aria-hidden="true">.</span></h1>
+        <p>{actor.name} · {actor.email}</p>
+      </header>
+
+      <div className="dashboard-layout">
+        <aside className="card dashboard-menu">
+          <h2>Hesabım</h2>
+          <nav aria-label="Hesap ve görevler">
+            <Link href="/hesap">Hesap ayarları</Link>
+            <Link href="/panel/davetler">Katılım davetleri</Link>
+            <Link href="/panel/belgeler">Belgelerim</Link>
+            {actor.roles.some(({ role }) => role === "instructor" || role === "assistant") && <Link href="/panel/hakedis">Eğitmen oturumlarım</Link>}
+            {actor.roles.some(({ role }) => role === "participant") && <Link href="/panel/egitimler">Eğitimlerim</Link>}
+            {actor.roles.some(({ role }) => role === "juror") && <Link href="/panel/juri">Jüri değerlendirmeleri</Link>}
             {actor.systemAdmin && <>
-              <Link className="button button-secondary" href="/panel/hesaplar">Hesapları yönet</Link>
-              <Link className="button button-secondary" href="/panel/etkinlikler/yeni">Yeni etkinlik</Link>
+              <Link href="/panel/hesaplar">Hesapları yönet</Link>
+              <Link href="/panel/etkinlikler/yeni">Yeni etkinlik</Link>
             </>}
-          </div>
+          </nav>
           <AuthForm endpoint="/api/auth/sign-out" submit="Çıkış yap" destination="/giris" secondary fields={[]} />
-        </section>
-        {!!teamLinks.length && <section className="card">
-          <h2>Takımların</h2><ul className="list">{teamLinks.map((team) => <li key={team.id}>
-            <Link href={`/panel/takim/${team.id}`} className="underline">{team.name}</Link></li>)}</ul>
-        </section>}
-        <section className="card">
-          <h2>Etkinlik rollerin</h2>
-          {memberships.length ? <ul className="list">{memberships.map((entry) => (
-            <li key={entry.id}>{entry.title}<small>{roleNames[entry.role]}</small>{entry.role === "organizer" && <Link className="underline" href={`/panel/etkinlikler/${entry.eventId}`}>Etkinliği yönet</Link>}{entry.role === "organizer" && <> · <Link className="underline" href={`/panel/etkinlikler/${entry.eventId}/basvurular`}>Aday değerlendirme</Link></>}</li>
-          ))}</ul> : <p>Atanmış etkinlik rolün bulunmuyor.</p>}
-        </section>
+        </aside>
+
+        <div className="stack dashboard-content">
+          <nav className="grid-cards" aria-label="Topluluk">
+            <Link className="card dashboard-shortcut" href="/panel/yaratici">
+              <span className="kicker">Fikirler</span>
+              <strong>Yaratıcı girdiler</strong>
+            </Link>
+            <Link className="card dashboard-shortcut" href="/panel/duvar">
+              <span className="kicker">Paylaşım</span>
+              <strong>Topluluk duvarı</strong>
+            </Link>
+          </nav>
+          <section className="card">
+            <h2>Etkinlik rollerin</h2>
+            {memberships.length ? <ul className="list">{memberships.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.title}</strong>
+                <small>{roleNames[entry.role]}</small>
+                {entry.role === "organizer" && <div className="actions">
+                  <Link className="button" href={`/panel/etkinlikler/${entry.eventId}`}>Etkinliği yönet</Link>
+                  <Link className="button button-secondary" href={`/panel/etkinlikler/${entry.eventId}/basvurular`}>Aday değerlendirme</Link>
+                  <Link className="button button-secondary" href={`/panel/etkinlikler/${entry.eventId}/istatistik`}>İstatistikler</Link>
+                </div>}
+              </li>
+            ))}</ul> : <>
+              <p className="muted">Atanmış etkinlik rolün bulunmuyor.</p>
+              <Link className="button button-secondary" href="/#program">Programı incele</Link>
+            </>}
+          </section>
+          {!!teamLinks.length && <section className="card">
+            <h2>Takımların</h2>
+            <ul className="list">{teamLinks.map((team) => <li key={team.id}>
+              <Link href={`/panel/takim/${team.id}`} className="underline">{team.name}</Link>
+            </li>)}</ul>
+          </section>}
+        </div>
       </div>
     </Shell>
   );

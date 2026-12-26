@@ -345,3 +345,154 @@ body {
   }
   .action-pending span { animation: none; }
 }
+
+/* İç sayfalarda dünya stil dosyası yüklenmeden de çalışan ortak düzen */
+.site {
+  display: flex;
+  flex-direction: column;
+}
+.site .world-page { flex: 1; }
+.site .world-page-inner { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.site :is(.form, .stack, .list, .card, .form label, .form input, .form select) { min-width: 0; }
+.site :is(.form, .stack, .list, .form label) { grid-template-columns: minmax(0, 1fr); }
+.site .form label.check { min-height: 44px; cursor: pointer; }
+.site .form label.check input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--world-hot); }
+.site .button { max-width: 100%; }
+.site .world-footer {
+  width: min(90%, 88rem);
+  margin-inline: auto;
+  border-top: 1px solid var(--world-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-height: 5rem;
+  color: var(--world-muted);
+  font: .8rem ui-monospace, monospace;
+}
+.site .world-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.site .world-footer a:hover, .site .underline:hover { color: var(--world-hot); }
+.site .underline { color: var(--world-purple); text-underline-offset: .25em; }
+.site .card summary { padding-block: .75rem; cursor: pointer; font-weight: 650; }
+.site .card details + details { border-top: 1px solid var(--world-border); }
+.site .card details[open] summary { color: var(--world-hot); }
+.site .card details[open] p { padding-bottom: 1rem; }
+.site .card h2 { line-height: 1.2; }
+.member-area .world-page { padding-top: clamp(1.5rem, 4vw, 3.5rem); }
+.member-area .world-page:not(.world-page--wide) .world-page-inner { max-width: 76rem; }
+.member-area .world-page-inner > .page-title {
+  padding-block: .5rem 1.5rem;
+  border-bottom: 1px solid var(--world-border);
+  font-size: clamp(2rem, 4vw, 3.6rem);
+}
+.member-area .world-page-inner > .page-title::before {
+  display: block;
+  content: "";
+  width: 2.5rem;
+  height: .35rem;
+  margin-bottom: 1rem;
+  background: repeating-linear-gradient(110deg, var(--world-hot) 0 8px, transparent 8px 12px);
+}
+.member-area .card h2 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+.member-area .list small { font-size: .9rem; margin-top: .2rem; }
+.member-area .card > .form:first-child { margin-top: 0; }
+.member-area .card textarea[rows] { font: .9rem/1.6 ui-monospace, monospace; }
+.member-area .card > table { display: block; overflow-x: auto; }
+.site .dashboard-banner {
+  display: grid;
+  gap: .65rem;
+  padding: clamp(1.35rem, 4vw, 3rem);
+  border: 1px solid var(--world-border);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #110c1efc, #130d22cd 44%, #120c2026 90%),
+    url("/world/game-jam.webp") center 48% / cover;
+}
+.dashboard-banner h1 span { color: var(--world-hot); }
+.dashboard-banner p:last-child { max-width: 48ch; color: #eee6ff; }
+.dashboard-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.5fr);
+  align-items: start;
+}
+.dashboard-menu nav a, .dashboard-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.dashboard-menu nav a {
+  padding-block: .75rem;
+  min-height: 48px;
+  border-bottom: 1px solid var(--world-border);
+  font-weight: 600;
+}
+.dashboard-menu nav a::after, .dashboard-shortcut::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: .55rem;
+  height: .55rem;
+  border-top: 2px solid var(--world-purple);
+  border-right: 2px solid var(--world-purple);
+  transform: rotate(45deg);
+}
+.dashboard-menu nav a:hover, .dashboard-shortcut:hover { color: var(--world-hot); }
+.dashboard-menu form .button { width: 100%; }
+.dashboard-content :is(.actions, p + .button) { margin-top: 1rem; }
+.site .dashboard-shortcut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .6rem;
+  background: radial-gradient(ellipse at top right, #7441aa52, transparent 75%), var(--world-panel);
+}
+.site .dashboard-shortcut:last-child {
+  background: radial-gradient(ellipse at top right, #c979383b, transparent 75%), var(--world-panel);
+}
+.dashboard-shortcut:last-child .kicker { color: var(--world-hot); }
+.dashboard-shortcut strong { grid-column: 1; font-size: 1.3rem; line-height: 1.25; }
+.dashboard-shortcut::after { grid-column: 2; grid-row: 1 / 3; }
+.site .event-mast { margin: 0; border-radius: 4px; }
+.site .event-mast .world-cta { justify-self: start; }
+.site .event-sections .card h2 {
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  padding-bottom: .95rem;
+  border-bottom: 1px solid var(--world-border);
+}
+.event-sections li small { margin-top: .25rem; font-size: .9rem; }
+.event-sections .card .list a { display: inline-flex; align-items: center; min-height: 44px; }
+.archive-world .archive-filters {
+  background: linear-gradient(135deg, #211833, #120d1b);
+  padding: clamp(.9rem, 2vw, 1.5rem);
+  border: 1px solid var(--world-border);
+  border-radius: 4px;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) auto auto;
+}
+.archive-world .archive-filters :is(input, select) { font-size: 1rem; min-width: 0; }
+.archive-world .archive-filters button { cursor: pointer; justify-content: space-between; }
+.archive-world .archive-no-results {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding-block: 2.5rem;
+  gap: .4rem;
+}
+.archive-no-results strong { font-size: 1.2rem; color: var(--world-text); }
+.archive-world .archive-card { height: 100%; border-radius: 4px; }
+.archive-world .archive-card:hover { border-color: var(--archive-accent); }
+@media (max-width: 760px) {
+  .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-content { grid-row: 1; }
+  .site .dashboard-banner { background-image: linear-gradient(90deg, #110c1efc, #130d2299), url("/world/game-jam.webp"); }
+  .archive-world .archive-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .archive-world .archive-filters label:first-child { grid-column: 1 / -1; }
+  .archive-world .archive-mast { padding-top: 10rem; }
+  .member-area .form :is(input, textarea, select) { font-size: 1rem; }
+}
+@media (max-width: 390px) {
+  :is(.site, .archive-world) .world-nav { padding-inline: 1rem; grid-template-columns: 1fr auto; }
+  :is(.site, .archive-world) .world-login { padding-inline: .55rem; }
+  .archive-world .archive-filters { grid-template-columns: minmax(0, 1fr); }
+  .member-area .selection-criterion { grid-template-columns: minmax(0, 1fr); }
+}
