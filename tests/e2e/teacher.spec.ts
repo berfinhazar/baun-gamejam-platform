@@ -73,3 +73,18 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   await page.getByRole("link", { name: "Asil ve yedek listesini önizle" }).click();
   await expect(page.locator("#liste")).toContainText(name);
 });
+
+test("Mobilde fakülte kısaltması ve Türkçe karakterlerle bölüm bulunur", async ({page}) => {
+  await page.setViewportSize({ width: 390, height: 830 });
+  await page.goto("/kayit");
+  const search = page.getByRole("combobox", {name:"Fakülte ve bölüm"});
+  await search.fill("İİBF işletme");
+  await expect(page.getByRole("option").filter({hasText:"İktisadi ve İdari"})).toHaveCount(2);
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(search).toHaveValue("İşletme (İngilizce)");
+  await search.fill("sindirgi myo asc");
+  await page.getByRole("option", {name:/Aşçılık/}).click();
+  await expect(search).toHaveValue("Aşçılık");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
