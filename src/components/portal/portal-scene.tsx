@@ -127,7 +127,10 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
     const draw = () => {
       raf = 0;
       if (disposed || !visible || document.hidden) return;
-      uniforms.uProgress.value = progressRef.current;
+      const progress = progressRef.current;
+      const approach = THREE.MathUtils.smoothstep(progress, 0.08, 0.78);
+      uniforms.uAnchorScr.value.set(0.815 - 0.315 * approach, 0.65 - 0.15 * approach);
+      uniforms.uProgress.value = progress;
       uniforms.uTime.value = clock.getElapsedTime();
       uniforms.uPointer.value.set(pointerRef.current.x, pointerRef.current.y);
       renderer.render(scene, camera);

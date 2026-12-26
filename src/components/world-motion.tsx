@@ -23,9 +23,9 @@ export function WorldMotion() {
       const scale = Math.max(width / 1640, height / 923);
       const imageWidth = 1640 * scale;
       const imageHeight = 923 * scale;
-      const x = Math.min(0, Math.max(width - imageWidth, width * .76 - imageWidth * .78));
-      const portalX = x + imageWidth * .78;
-      const portalY = (height - imageHeight) / 2 + imageHeight * .44;
+      const x = Math.min(0, Math.max(width - imageWidth, width * .76 - imageWidth * .815));
+      const portalX = x + imageWidth * .815;
+      const portalY = (height - imageHeight) / 2 + imageHeight * .35;
       scene.style.setProperty("--portal-image-x", `${x}px`);
       scene.style.setProperty("--portal-x", `${portalX}px`);
       scene.style.setProperty("--portal-y", `${portalY}px`);
@@ -36,9 +36,13 @@ export function WorldMotion() {
     let frame = 0;
     const draw = () => {
       frame = 0;
-      if (reduce.matches) return;
+      if (reduce.matches) {
+        scene.style.setProperty("--travel", "0");
+        scene.style.setProperty("--portal-blackout", "0");
+        return;
+      }
       const rect = scene.getBoundingClientRect();
-      const range = Math.max(1, scene.offsetHeight - window.innerHeight);
+      const range = Math.max(1, scene.offsetHeight - (stage?.offsetHeight || window.innerHeight));
       const progress = Math.min(1, Math.max(0, -rect.top / range));
       scene.style.setProperty("--travel", String(progress));
       if (portal) {

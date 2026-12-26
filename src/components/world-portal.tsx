@@ -10,6 +10,7 @@
  * - Canvas görünmezken (IntersectionObserver + document.hidden) render durur.
  */
 
+import { WorldMotion } from "./world-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
@@ -95,6 +96,7 @@ export function WorldPortal() {
         },
       });
 
+      state.p = trigger.progress;
       // Shader uniform'unu GSAP ticker'dan besle: Lenis ile senkron kalır
       const tick = () => {
         progressRef.current = state.p;
@@ -136,6 +138,7 @@ export function WorldPortal() {
 
   return (
     <>
+      {mode === "css" && <WorldMotion />}
       {mode === "webgl" && (
         <PortalScene progressRef={progressRef} pointerRef={pointerRef} />
       )}

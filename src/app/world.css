@@ -162,11 +162,11 @@
 /* Fallback: WebGL yok / reduced-motion / mobil → hafif CSS rotate+scale */
 .world-portal .world-art {
   inset: 0;
-  background-image: url("/world/archive.webp");
+  background-image: url("/world/portal-3840.webp");
   background-position: var(--portal-image-x, right) center;
   transform-origin: var(--portal-x) var(--portal-y);
-  transform: rotate(calc(var(--travel) * 7deg))
-    scale(calc(1 + var(--travel) * 1.1));
+  transform: translate(calc(var(--portal-shift-x, 0px) * var(--portal-approach, 0)), calc(var(--portal-shift-y, 0px) * var(--portal-approach, 0)))
+    rotate(calc(var(--portal-zoom, 0) * 105deg)) scale(calc(1 + var(--portal-zoom, 0) * 7));
   will-change: transform;
 }
 .world-portal .world-art::after {
@@ -178,8 +178,10 @@
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  opacity: calc(var(--travel) * 0.9);
-  background: radial-gradient(circle, #0b0912 0 52%, #0b0912cc 62%, transparent 73%);
+  opacity: var(--portal-shadow, 0);
+  background: radial-gradient(circle, #0b0912 8%, transparent 50%),
+    repeating-radial-gradient(circle, #21102f 0%, #6a387d 10%, #f8b578 12%, #251535 16%);
+  mask-image: radial-gradient(black 40%, transparent 70%);
 }
 .world-portal .world-scene::before { opacity: calc(.45 + var(--portal-copy) * .55); }
 .world-portal .world-hero, .world-portal .world-hud { opacity: var(--portal-copy); }
@@ -404,15 +406,9 @@
   .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }
 }
 @media (max-width: 720px) {
-  .world-portal { height: auto; }
-  .world-portal .world-scene { position: relative; height: auto; min-height: 100svh; }
-  .world-portal .world-art {
-    background-position: 80% center;
-    background-size: auto 72%;
-    background-color: var(--world-bg);
-    mask-image: linear-gradient(transparent 14%, black 27%, black 65%, transparent 86%);
-    transform: none;
-  }
+  .world-portal { height: 190svh; }
+  .world-portal .world-scene { min-height: min(42rem, 100svh); }
+  .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }
   .world-portal-canvas-holder { display: none; }
   .world-path-head { flex-direction: column; align-items: start; }
   .world-levels { grid-template-columns: 1fr; gap: 1rem; }
