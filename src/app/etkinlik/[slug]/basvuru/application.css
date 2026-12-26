@@ -104,3 +104,4 @@
   .site .apply-heading h1 { font-size: clamp(2rem, 9vw, 3.2rem); }
   .apply-heading p { font-size: .83rem; }
 }
+.apply-layout .form :is(input,textarea)::placeholder { color: #ab9ebc; opacity: .9; font-weight: 400; }

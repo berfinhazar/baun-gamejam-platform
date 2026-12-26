@@ -29,7 +29,7 @@ export async function sendCode(_: string, form: FormData) {
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
     const code = await queueStudentCode(input.data.eventId, input.data.email);
-    if (demoEnabled()) return code ? `Demo doğrulama kodun · ${code}` : "Örnek öğrenci adresini kontrol et.";
+    if (demoEnabled()) return code ? `Doğrulama kodun · ${code}` : "Deneme adresi @students.gamejam.example.test ile bitmeli.";
     return "Adres uygunsa doğrulama kodu e-posta kuyruğuna alındı.";
   } catch {
     return "Kod şu anda oluşturulamadı.";

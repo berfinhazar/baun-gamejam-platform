@@ -1,5 +1,5 @@
 import { ApplicationProgress } from "../../../../components/application-progress";
-import { randomInt } from "node:crypto";
+import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
 import { demoEnabled } from "../../../../modules/identity/demo";
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
@@ -25,8 +25,6 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   if (!event) notFound();
   const [form, options, selection] = await Promise.all([openForm(db, event.id), formOptions(db, event.id), currentSelection(event.id)]);
   const demo = demoEnabled();
-  const serial = demo ? String(randomInt(10000000, 99999999)) : undefined;
-  const address = demo ? `oyuncu${serial}@students.gamejam.example.test` : undefined;
   const ready = Boolean(process.env.APP_DATA_KEY && process.env.S3_REGION && process.env.PRIVATE_BUCKET && process.env.CLAMD_HOST);
   const extra = form?.fields.filter(({ key }) => !baseApplicationKeys.has(key)) ?? [];
 
@@ -43,14 +41,14 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Demo başvurusu için örnek bilgiler hazır. Kod isteğinde bulunup ekranda görünen kodu forma yaz. Kişisel bilgi girme.</p>}
+          {demo && <p className="apply-notice">Deneme ortamı · Yalnızca kurgu bilgiler kullan. Gerçek kişisel bilgi girme.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
-          <div className="apply-columns">
+          <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification"><span aria-hidden="true">01</span>Kodunu al</h2>
-                <p>{demo ? "Kod bu ekranda gösterilir." : "Üniversite adresine gelen kodu başvuru formuna yaz."}</p>
-                <ActionForm action={sendCode} label="Kod iste" pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
+                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-posta doğrulaması</h2>
+                <p>{demo ? "Tek kullanımlık kod burada görünür. Kodu ikinci adımda gir. Geçerlilik süresi 15 dakika." : "Adresin sana ait olduğunu doğrulamak için e-postana gelen kodu 15 dakika içinde forma gir."}</p>
+                <ActionForm action={sendCode} label={demo ? "Doğrulama kodunu göster" : "E-postama kod gönder"} pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
                   <input type="hidden" name="eventId" value={event.id} />
                   <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required maxLength={254} /></label>
                 </ActionForm>
@@ -73,23 +71,23 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 <ApplicationProgress />
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
-                  <label className="apply-full">Ad soyad<input name="fullName" defaultValue={demo ? "Demo Oyuncu" : undefined} autoComplete="name" required /></label>
-                  <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required /></label>
-                  <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakter" required /></label>
-                  <label>Öğrenci numarası<input name="studentNumber" defaultValue={serial} inputMode="numeric" required /></label>
-                  <label>Telefon<input type="tel" name="phone" defaultValue={demo ? "0000000000" : undefined} autoComplete="tel" required /></label>
+                  <label className="apply-full">Ad soyad<input name="fullName" placeholder="Adını ve soyadını gir" autoComplete={demo ? "off" : "name"} required /></label>
+                  <EmailInput demo={demo} />
+                  <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakterli kodu gir" required /></label>
+                  <label>Öğrenci numarası<input name="studentNumber" placeholder="Okul numaranı gir" pattern="[0-9]{4,24}" inputMode="numeric" required /></label>
+                  <label>Telefon<input type="tel" name="phone" placeholder="05xx xxx xx xx" autoComplete={demo ? "off" : "tel"} required /></label>
                 </fieldset>
                 <fieldset className="apply-fields">
                   <legend>Öğrenim bilgileri</legend>
-                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue={demo ? options.programs[0]?.id : ""} required><option value="" disabled>Seçim yap</option>
+                  <label className="apply-full">Fakülte ve bölüm<select name="departmentId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.programs.map(({ id, faculty, program }) => <option key={id} value={id}>{faculty} / {program}</option>)}
                   </select></label>
-                  <label>Sınıf<input type="number" name="classYear" defaultValue={demo ? 2 : undefined} min={1} max={20} required /></label>
-                  <label>Genel not ortalaması<input type="number" name="gpa" defaultValue={demo ? "3.25" : undefined} min={0} max={4} step=".01" required /></label>
-                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue={demo ? options.choices[0]?.id : ""} required><option value="" disabled>Seçim yap</option>
+                  <label>Sınıf<input type="number" name="classYear" placeholder="Sınıfını gir" min={1} max={20} required /></label>
+                  <label>Genel not ortalaması<input type="number" name="gpa" placeholder="0,00 – 4,00" min={0} max={4} step=".01" required /></label>
+                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
-                  {demo ? <p className="apply-full">Örnek PDF transkript otomatik eklenir.</p> : <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>
+                  {demo ? <p className="apply-full">Deneme modunda transkript yüklemen gerekmez.</p> : <label className="apply-full apply-file">Transkript <small>PDF · En fazla 10 MB</small>
                     <input type="file" name="transcript" accept="application/pdf" required />
                   </label>}
                 </fieldset>
@@ -98,8 +96,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                   {extra.map(({ key, label, fieldType, required }) => (
                     <label className={fieldType === "long_text" ? "apply-full" : undefined} key={key}>
                       {label}{!required && <small>İsteğe bağlı</small>}
-                      {fieldType === "long_text" ? <textarea name={`custom.${key}`} required={required} maxLength={6000} rows={4} />
-                        : <input name={`custom.${key}`} required={required} type={fieldType === "url" || fieldType === "email" ? fieldType
+                      {fieldType === "long_text" ? <textarea name={`custom.${key}`} placeholder={label + " gir"} required={required} maxLength={6000} rows={4} />
+                        : <input name={`custom.${key}`} placeholder={label + " gir"} required={required} type={fieldType === "url" || fieldType === "email" ? fieldType
                           : fieldType === "phone" ? "tel" : fieldType === "integer" || fieldType === "decimal" ? "number" : "text"}
                           step={fieldType === "decimal" ? "any" : undefined} />}
                     </label>
@@ -107,7 +105,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 </fieldset>}
               </ActionForm>
             </section>
-          </div>
+          </div></ApplicationEmail>
         </>}
     </div>
   </Shell>;

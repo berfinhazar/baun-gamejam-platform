@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, type ReactNode } from "react";
 
 export function ActionForm({ action, label, children, confirm, pendingMessage }: {
   action: (state: string, data: FormData) => Promise<string>;
@@ -11,7 +11,12 @@ export function ActionForm({ action, label, children, confirm, pendingMessage }:
 }) {
   const [message, dispatch, pending] = useActionState(action, "");
   return <form className="form" action={dispatch} aria-busy={pending} onSubmit={(event) => {
-    if (confirm && !window.confirm(confirm)) event.preventDefault();
+    if (confirm && !window.confirm(confirm)) { event.preventDefault(); return; }
+    if (event.currentTarget.closest(".apply-layout")) {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      startTransition(() => dispatch(data));
+    }
   }}>
     {children}
     <button className="button" disabled={pending}>{pending ? "İşleniyor…" : label}</button>
