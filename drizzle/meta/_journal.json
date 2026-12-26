@@ -29,6 +29,13 @@
       "when": 1796826220993,
       "tag": "0003_selection_bonuses",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798237364438,
+      "tag": "0004_ranked_selection",
+      "breakpoints": true
     }
   ]
 }

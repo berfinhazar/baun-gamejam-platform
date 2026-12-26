@@ -79,9 +79,25 @@ export async function saveEvent(userId: string, input: z.infer<typeof eventInput
   return getDb().transaction(async (tx) => {
     const { phases, categories, customFields, inviteHours, attendanceThreshold, fontKey, palette, publish, quotaMb, ...metadata } = input;
     const now = new Date();
+    let selectionLocked = false;
     if (eventId) {
       const event = await lockOrganizer(tx, eventId, userId);
       if (event.status === "archived") throw new DomainError("Arşivlenmiş etkinlik düzenlenemez.");
+      selectionLocked = Boolean(event.selectionFinalizedAt);
+      if (selectionLocked) {
+        const existing = await tx.select().from(eventCategories).where(eq(eventCategories.eventId, eventId));
+        const [latestForm] = await tx.select().from(formVersions).where(eq(formVersions.eventId, eventId))
+          .orderBy(desc(formVersions.version)).limit(1);
+        const extras = latestForm ? (await tx.select().from(formFields).where(eq(formFields.formVersionId, latestForm.id))
+          .orderBy(formFields.position)).filter(field => !baseApplicationKeys.has(field.key)) : [];
+        if (existing.length !== categories.length || categories.some(category => !existing.some(item =>
+          item.code === category.code && item.label === category.label && item.capacity === category.capacity))
+          || extras.length !== customFields.length || customFields.some((field, index) =>
+            field.key !== extras[index].key || field.label !== extras[index].label ||
+            field.fieldType !== extras[index].fieldType || field.required !== extras[index].required)) {
+          throw new DomainError("Seçim kesinleşti. Kategori, kontenjan ve başvuru alanları değiştirilemez.");
+        }
+      }
       await tx.update(events).set({ ...metadata, status: publish ? "published" : "draft" }).where(eq(events.id, eventId));
     } else {
       const [admin] = await tx.select({ id: systemRoles.id }).from(systemRoles).innerJoin(users, eq(users.id, systemRoles.userId))
@@ -96,7 +112,7 @@ export async function saveEvent(userId: string, input: z.infer<typeof eventInput
         target: [eventPhases.eventId, eventPhases.kind], set: phase,
       });
     }
-    for (const category of categories) {
+    if (!selectionLocked) for (const category of categories) {
       await tx.insert(eventCategories).values({ eventId, ...category }).onConflictDoUpdate({
         target: [eventCategories.eventId, eventCategories.code], set: { label: category.label, capacity: category.capacity },
       });
@@ -114,10 +130,12 @@ export async function saveEvent(userId: string, input: z.infer<typeof eventInput
         target: eventThemePublications.eventId, set: { themeVersionId: theme.id, publishedAt: now },
       });
     }
-    const [form] = await tx.insert(formVersions).values({ eventId, version, publishedAt: publish ? now : null }).returning();
-    await tx.insert(formFields).values([
-      ...baseFields.map((field) => ({ ...field, required: true })), ...customFields,
-    ].map((field, position) => ({ ...field, eventId: form.eventId, formVersionId: form.id, position })));
+    if (!selectionLocked) {
+      const [form] = await tx.insert(formVersions).values({ eventId, version, publishedAt: publish ? now : null }).returning();
+      await tx.insert(formFields).values([
+        ...baseFields.map((field) => ({ ...field, required: true })), ...customFields,
+      ].map((field, position) => ({ ...field, eventId: form.eventId, formVersionId: form.id, position })));
+    }
     await tx.insert(eventRuleVersions).values({
       eventId, version, inviteHours, attendanceThreshold: String(attendanceThreshold), publishedAt: publish ? now : null,
     });

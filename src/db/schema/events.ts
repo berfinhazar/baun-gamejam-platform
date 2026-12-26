@@ -13,6 +13,8 @@ export const events = pgTable("events", {
   rules: text("rules").notNull(),
   timezone: text("timezone").notNull(),
   status: text("status", { enum: ["draft", "published", "archived"] }).notNull(),
+  selectionFinalizedAt: timestamp("selection_finalized_at", { withTimezone: true }),
+  selectionFinalizedBy: uuid("selection_finalized_by").references(() => users.id),
   copiedFromId: uuid("copied_from_id").references((): AnyPgColumn => events.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [

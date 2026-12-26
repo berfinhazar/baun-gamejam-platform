@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { departments, eventCategories, eventPhases, events, faculties, formFields, formVersions } from "../../db/schema";
@@ -20,7 +20,7 @@ export async function openForm<Result extends PgQueryResultHKT>(db: PgDatabase<R
   const [form] = await db.select({ id: formVersions.id, closesAt: eventPhases.endsAt }).from(formVersions)
     .innerJoin(events, eq(events.id, formVersions.eventId))
     .innerJoin(eventPhases, and(eq(eventPhases.eventId, events.id), eq(eventPhases.kind, "application")))
-    .where(and(eq(events.id, eventId), eq(events.status, "published"), eq(eventPhases.visible, true),
+    .where(and(eq(events.id, eventId), eq(events.status, "published"), isNull(events.selectionFinalizedAt), eq(eventPhases.visible, true),
       lte(eventPhases.startsAt, now), gt(eventPhases.endsAt, now), lte(formVersions.publishedAt, now)))
     .orderBy(desc(formVersions.version)).limit(1);
   if (!form) return null;

@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { getDb } from "../db/client";
 import { applications, emailAttempts, invitations, outboxMessages } from "../db/schema";
+import { promoteReserves } from "../modules/admissions/final-list";
 import { unseal } from "../modules/delivery/secrets";
 
 const { SMTP_URL, SMTP_FROM } = process.env;
@@ -83,6 +84,7 @@ while (!stopping) {
   try {
     if (Date.now() - lastSweep > 60_000) {
       await expireInvitations();
+      await promoteReserves();
       lastSweep = Date.now();
     }
     if (!await sendNext()) await sleep(2_000);

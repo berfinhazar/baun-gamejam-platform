@@ -3,18 +3,21 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { CandidateAnswers } from "../../../../../components/candidate-answers";
+import { previewSelection } from "../../../../../modules/admissions/final-list";
+import { DomainError } from "../../../../../modules/events/service";
 import { ActionForm } from "../../../../../components/action-form";
 import { SelectionRuleFields } from "../../../../../components/selection-rule-fields";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
 import { applications, departments, eventCategories, events, faculties, invitations, outboxMessages, studentVerifications } from "../../../../../db/schema";
 import { currentSelection, ownScores, selectionScores, wasRejectedBefore } from "../../../../../modules/admissions/ranking";
-import { publishSelectionRules, scoreApplicant } from "../../../../../modules/admissions/selection";
+import { confirmSelection, publishSelectionRules, scoreApplicant } from "../../../../../modules/admissions/selection";
 import { decide, reviewEvidence } from "../../../../../modules/admissions/actions";
 import { getActor } from "../../../../../modules/identity/access";
 import { canAccess } from "../../../../../modules/identity/policy";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ category?: string; faculty?: string; department?: string; year?: string; minGpa?: string; maxGpa?: string; status?: string; evidence?: string; previous?: string; unscored?: string; page?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ preview?: string; category?: string; faculty?: string; department?: string; year?: string; minGpa?: string; maxGpa?: string; status?: string; evidence?: string; previous?: string; unscored?: string; page?: string }> };
 export default async function ApplicationsPage({ params, searchParams }: Props) {
   const actor = await getActor(await headers());
   if (!actor) redirect("/giris");
@@ -38,7 +41,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const parsedPage = z.coerce.number().int().min(1).max(100000000).safeParse(filters.page ?? "1");
   const page = parsedPage.success ? parsedPage.data : 1;
   const [[event], selection, categories, facultyOptions, departmentOptions] = await Promise.all([
-    db.select({ title: events.title, year: events.year }).from(events).where(eq(events.id, id)),
+    db.select({ title: events.title, year: events.year, finalized: events.selectionFinalizedAt, status: events.status }).from(events).where(eq(events.id, id)),
     currentSelection(id),
     db.select({ id: eventCategories.id, label: eventCategories.label, capacity: eventCategories.capacity })
       .from(eventCategories).where(eq(eventCategories.eventId, id)).orderBy(eventCategories.label),
@@ -46,6 +49,12 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     db.select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
   ]);
   if (!event) notFound();
+  const locked = Boolean(event.finalized) || event.status !== "published";
+  const preview = !locked && filters.preview === "1"
+    ? await previewSelection(actor.userId, id).catch(error => {
+      if (error instanceof DomainError) return error.message;
+      throw error;
+    }) : null;
   const classes = Array.isArray(selection?.rule.classPriorityYears) ? selection.rule.classPriorityYears : [];
   const hasRejectionPriority = Boolean(selection?.rule.previousRejectionPriority);
   const summary = selectionScores(id, selection?.rule.id ?? null);
@@ -105,7 +114,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         {selection?.criteria.length ? <><p>Yayındaki sürüm · {selection.rule.version}</p>
           <ul className="list">{selection.criteria.map((item) => <li key={item.id}>{item.label} · %{Number(item.weight)}
             <small>{Number(item.minScore)}–{Number(item.maxScore)} puan</small></li>)}</ul></> : <p>Puanlamayı açmak için bir ölçüt seti yayınla.</p>}
-        <details><summary>Ölçütleri ve öncelikleri güncelle</summary>
+        {!locked && <details><summary>Ölçütleri ve öncelikleri güncelle</summary>
           <ActionForm action={publishSelectionRules} label="Yeni ölçüt sürümünü yayınla" confirm="Yeni sürüm ayrı değerlendirmelerle başlayacak. Yayınlansın mı?">
             <input type="hidden" name="eventId" value={id} />
             <label>Öncelikli sınıflar<input name="classes" defaultValue={classes.length ? classes.join(", ") : "2, 3"} /></label>
@@ -119,7 +128,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
               label: item.label, weight: Number(item.weight), min: Number(item.minScore), max: Number(item.maxScore),
             })) ?? []} />
           </ActionForm>
-        </details>
+        </details>}
       </section>
       <section className="card"><h2>Sıralama ve kontenjan</h2>
         <p>Puanlanan adaylar arasında ortalama puana geçerli bonuslar eklenir. Eşit puanda {selection?.rule.tieBreak === "gpa" ? "yüksek GNO, ardından erken başvuru" : "erken başvuru"} önceliklidir. Son karar gerekçeli olarak kaydedilir.</p>
@@ -153,6 +162,35 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         <a href={`/api/adaylar/${id}`}>Tüm adayları CSV olarak indir</a>
       </section>
     </div>
+    <section className="card stack" id="liste">
+      <h2>Kategori sıralaması</h2>
+      {event.finalized ? <p>Liste {event.finalized.toLocaleString("tr-TR")} tarihinde kesinleşti. Başvuru ve puan değişiklikleri kapalı. Boşalan yerlere aynı kategoriden sıradaki yedek davet edilir.</p>
+        : locked ? <p>Yalnızca yayındaki etkinliklerde seçim yapılabilir.</p>
+        : !preview ? <>
+          <p>Önizleme tüm kategorileri kapsar. Filtreler sıralamayı etkilemez. Mevcut davetler ve onaylar kontenjandan düşülür.</p>
+          <Link className="button" href="?preview=1#liste">Asil ve yedek listesini önizle</Link>
+        </> : typeof preview === "string" ? <p>{preview}</p> : <>
+          {preview.groups.map(group => <div key={group.id}>
+            <h3>{group.label} · {group.occupied} / {group.capacity} yer dolu</h3>
+            <ol className="list">{group.candidates.map(row => <li key={row.id}>
+              {row.rank}. {row.name} · {Number(row.total).toFixed(2)} puan · <strong>{row.decision === "accepted" ? "Asil" : "Yedek"}</strong>
+            </li>)}</ol>
+          </div>)}
+          {!preview.count ? <p>Sıralanacak aday yok.</p> : preview.blocked.length ? <div>
+            <h3>İnceleme bekleyenler</h3>
+            <p>Listeyi kesinleştirmek için eksikleri tamamla veya gerekçeli ret kararı ver.</p>
+            <ul className="list">{preview.blocked.map(row => <li key={row.id}>
+              {row.name}{!row.verified && " · Belge doğrulanmadı"}{row.total == null && " · Puan eksik"}
+            </li>)}</ul>
+          </div> : <ActionForm action={confirmSelection} label="Tüm kategorileri kesinleştir"
+            confirm="Başvurular kapanacak, puanlar kilitlenecek ve davetler gönderilecek. Devam edilsin mi?">
+            <input type="hidden" name="eventId" value={id} />
+            <input type="hidden" name="digest" value={preview.digest} />
+            <label>Seçim gerekçesi<textarea name="reason" minLength={3} maxLength={1500} required /></label>
+            <p>Kesinleştirme başvuruları kapatır, puanları kilitler ve sonuç bildirimlerini sıraya alır. Bu işlem geri alınamaz.</p>
+          </ActionForm>}
+        </>}
+    </section>
     {!candidates.length && <p>Başvuru bulunamadı.</p>}
     <div className="stack selection-candidates">
       {candidates.slice(0, 20).map((candidate) => <article className="card" key={candidate.id}>
@@ -166,8 +204,9 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GNO {candidate.gpa}</p>
         <p>Durum · {candidate.status}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
+        <CandidateAnswers applicationId={candidate.id} eventId={id} />
         <Link className="underline" href={`/api/transkript/${candidate.id}`}>Transkripti indir</Link>
-        {["submitted", "under_review", "waitlisted"].includes(candidate.status) && <div className="grid-cards">
+        {!locked && ["submitted", "under_review", "waitlisted"].includes(candidate.status) && <div className="grid-cards">
           <ActionForm action={reviewEvidence} label="Öğrencilik incelemesini kaydet">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
             <label>Belge kararı<select name="decision"><option value="verified">Öğrencilik doğrulandı</option><option value="additional_evidence">Ek belge gerekli</option></select></label>

@@ -1,5 +1,6 @@
 "use server";
 
+import { finalizeSelection } from "./final-list";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -25,6 +26,7 @@ export async function publishSelectionRules(_: string, form: FormData) {
     );
     await getDb().transaction(async (tx) => {
       const event = await lockOrganizer(tx, eventId.data, actor.userId);
+      if (event.selectionFinalizedAt) throw new DomainError("Seçim kesinleşti.");
       if (event.status === "archived") throw new DomainError("Arşivdeki etkinlik değiştirilemez.");
       const [last] = await tx.select({ version: selectionRuleVersions.version }).from(selectionRuleVersions)
         .where(eq(selectionRuleVersions.eventId, eventId.data)).orderBy(desc(selectionRuleVersions.version)).limit(1);
@@ -59,7 +61,7 @@ export async function scoreApplicant(_: string, form: FormData) {
       const event = await lockOrganizer(tx, eventId, actor.userId);
       const [application] = await tx.select({ status: applications.status }).from(applications)
         .where(and(eq(applications.id, applicationId), eq(applications.eventId, eventId))).for("update");
-      if (event.status !== "published" || !application || !["submitted", "under_review", "waitlisted"].includes(application.status)) {
+      if (event.selectionFinalizedAt || event.status !== "published" || !application || !["submitted", "under_review", "waitlisted"].includes(application.status)) {
         throw new DomainError("Başvuru değerlendirmeye açık değil.");
       }
       const [rule] = await tx.select().from(selectionRuleVersions)
@@ -94,5 +96,22 @@ export async function scoreApplicant(_: string, form: FormData) {
     return "Değerlendirmen kaydedildi.";
   } catch (error) {
     return error instanceof DomainError ? error.message : "Puanlar kaydedilemedi.";
+  }
+}
+
+export async function confirmSelection(_: string, form: FormData) {
+  const actor = await getActor(await headers());
+  const input = z.object({
+    eventId: z.uuid(), digest: z.string().regex(/^[a-f0-9]{64}$/), reason: z.string().trim().min(3).max(1500),
+  }).safeParse(Object.fromEntries(form));
+  if (!actor || !input.success) return "Etkinlik, önizleme veya gerekçe geçersiz.";
+  try {
+    const { eventId, digest, reason } = input.data;
+    await finalizeSelection(actor.userId, eventId, digest, reason);
+    revalidatePath(`/panel/etkinlikler/${eventId}/basvurular`);
+    revalidatePath("/");
+    return "Liste kesinleşti. Bildirimler sıraya alındı.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "Liste kaydedilemedi.";
   }
 }

@@ -325,6 +325,8 @@ erDiagram
         text rules
         text timezone
         text status
+        timestamp selection_finalized_at
+        uuid selection_finalized_by FK
         uuid copied_from_id FK
         timestamp created_at
     }
@@ -622,6 +624,8 @@ erDiagram
         uuid actor_id FK
         text status
         integer rank
+        numeric total_score
+        uuid rule_version_id FK
         text reason
         timestamp decided_at
     }
@@ -999,6 +1003,7 @@ erDiagram
     events ||--o{ event_rule_versions : "event_id -> id"
     events ||--o{ event_theme_publications : "event_id -> id"
     theme_versions ||--o{ event_theme_publications : "event_id,theme_version_id -> event_id,id"
+    users |o--o{ events : "selection_finalized_by -> id"
     events |o--o{ events : "copied_from_id -> id"
     events ||--o{ files : "event_id -> id"
     users |o--o{ files : "owner_id -> id"
@@ -1091,6 +1096,7 @@ erDiagram
     selection_rule_versions ||--o{ selection_criteria : "event_id,rule_version_id -> event_id,id"
     events ||--o{ selection_decisions : "event_id -> id"
     users ||--o{ selection_decisions : "actor_id -> id"
+    selection_rule_versions |o--o{ selection_decisions : "event_id,rule_version_id -> event_id,id"
     applications ||--o{ selection_decisions : "event_id,application_id -> event_id,id"
     events ||--o{ selection_rule_versions : "event_id -> id"
     users ||--o{ sessions : "user_id -> id"

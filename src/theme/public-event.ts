@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { events, eventPhases, eventThemePublications, gamePublications, games, submissions, themeVersions } from "../db/schema";
 
@@ -15,7 +15,7 @@ export async function getPublicEvent() {
     .where(eq(events.status, "published"))
     .orderBy(desc(sql<boolean>`exists (
       select 1 from ${eventPhases}
-      where ${eventPhases.eventId} = ${events.id} and ${eventPhases.kind} = 'application'
+      where ${events.selectionFinalizedAt} is null and ${eventPhases.eventId} = ${events.id} and ${eventPhases.kind} = 'application'
         and ${eventPhases.visible} = true and ${eventPhases.startsAt} <= ${now.toISOString()}::timestamptz
         and ${eventPhases.endsAt} > ${now.toISOString()}::timestamptz
     )`), desc(events.year), desc(events.createdAt), desc(events.id))
@@ -29,7 +29,8 @@ export async function getPublicShowcase(eventId?: string) {
   const db = getDb();
   const now = new Date();
   const [windows, projects] = await Promise.all([
-    eventId ? db.select({ id: eventPhases.id }).from(eventPhases).where(and(
+    eventId ? db.select({ id: eventPhases.id }).from(eventPhases).innerJoin(events, eq(events.id, eventPhases.eventId)).where(and(
+      isNull(events.selectionFinalizedAt), eq(events.status, "published"),
       eq(eventPhases.eventId, eventId), eq(eventPhases.kind, "application"), eq(eventPhases.visible, true),
       lte(eventPhases.startsAt, now), gt(eventPhases.endsAt, now),
     )).limit(1) : [],

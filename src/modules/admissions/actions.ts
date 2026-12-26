@@ -1,5 +1,6 @@
 "use server";
 
+import { demoEnabled } from "../identity/demo";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -27,7 +28,8 @@ export async function sendCode(_: string, form: FormData) {
   if (!input.success) return "Üniversite e-postasını kontrol et.";
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
-    await queueStudentCode(input.data.eventId, input.data.email);
+    const code = await queueStudentCode(input.data.eventId, input.data.email);
+    if (demoEnabled()) return code ? `Demo doğrulama kodun · ${code}` : "Örnek öğrenci adresini kontrol et.";
     return "Adres uygunsa doğrulama kodu e-posta kuyruğuna alındı.";
   } catch {
     return "Kod şu anda oluşturulamadı.";
@@ -37,10 +39,11 @@ export async function sendCode(_: string, form: FormData) {
 export async function apply(_: string, form: FormData) {
   const input = fieldsInput.safeParse(Object.fromEntries(form));
   const file = form.get("transcript");
-  if (!input.success || !(file instanceof File)) return "Başvuru alanlarını ve PDF dosyanı kontrol et.";
+  if (!input.success || (demoEnabled() ? file !== null : !(file instanceof File))) return "Başvuru alanlarını ve PDF dosyanı kontrol et.";
   try {
     if (!await limit("application-submit", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
-    await submitApplication(input.data, file, form);
+    await submitApplication(input.data, file instanceof File ? file : null, form);
+    if (demoEnabled()) return "Demo başvurusu kaydedildi. Organizatör panelinden inceleyebilirsin.";
     return "Başvuru kaydedildi. Sonuç e-posta ile bildirilecek.";
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";

@@ -1,7 +1,9 @@
+import { demoEnabled } from "../identity/demo";
+import { demoDocument } from "./demo-document";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applicationAnswers, applications, authTokens, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
+import { applicationAnswers, applications, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
 import { seal, studentHash } from "../delivery/secrets";
 import { deletePrivateFile, putPrivatePdf, scanPrivateFile, verifyPdf } from "../delivery/storage";
 import { baseApplicationKeys, DomainError } from "../events/service";
@@ -14,6 +16,7 @@ function digest(eventId: string, email: string, code: string) {
 
 export async function queueStudentCode(eventId: string, email: string) {
   const db = getDb();
+  if (demoEnabled() && !email.endsWith("@students.gamejam.example.test")) return;
   const domain = email.slice(email.lastIndexOf("@") + 1);
   const [allowed] = await db.select({ id: studentEmailDomains.id }).from(studentEmailDomains)
     .where(and(eq(studentEmailDomains.domain, domain), eq(studentEmailDomains.active, true)));
@@ -23,28 +26,33 @@ export async function queueStudentCode(eventId: string, email: string) {
   const ciphertext = seal(`Başvuru doğrulama kodun: ${code}\nKod 15 dakika geçerlidir.`, "outbox");
   await db.transaction(async (tx) => {
     await tx.insert(authTokens).values({ email, tokenHash: hash, purpose: "applicant_access", expiresAt: new Date(Date.now() + 900_000) });
+    if (demoEnabled()) return;
     await tx.insert(outboxMessages).values({
       eventId, recipient: email, kind: "application.verify", dedupeKey: hash, state: "pending",
       payload: { subject: "BAÜN Game Jam başvuru kodu", ciphertext },
     });
   });
+  if (demoEnabled()) return code;
 }
 
-export async function submitApplication(input: z.infer<typeof fieldsInput>, transcript: File, custom: FormData) {
+export async function submitApplication(input: z.infer<typeof fieldsInput>, transcript: File | null, custom: FormData) {
   const db = getDb();
   const tokenHash = digest(input.eventId, input.email, input.code);
   const validToken = (now: Date) => and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.purpose, "applicant_access"),
     eq(authTokens.email, input.email), isNull(authTokens.consumedAt), gt(authTokens.expiresAt, now));
   const [token] = await db.select({ id: authTokens.id }).from(authTokens).where(validToken(new Date()));
   if (!token || !await openForm(db, input.eventId)) throw new DomainError("Kod geçersiz veya başvuru süresi dolmuş.");
-  const bytes = await verifyPdf(transcript);
+  const demo = demoEnabled();
+  if (demo && (!input.email.endsWith("@students.gamejam.example.test") || transcript)) throw new DomainError("Demo için örnek adresi ve belgeyi kullan.");
+  const bytes = demo ? await demoDocument() : transcript && await verifyPdf(transcript);
   if (!bytes) throw new DomainError("En fazla 10 MiB geçerli bir PDF yükle.");
-  if (!await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
+  if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
 
-  const storageKey = `transcripts/${input.eventId}/${randomUUID()}.pdf`;
-  await putPrivatePdf(storageKey, bytes);
+  const storageKey = demo ? `demo-transcripts/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
+  if (!demo) await putPrivatePdf(storageKey, bytes);
   try {
     return await db.transaction(async (tx) => {
+      await tx.select({ id: events.id }).from(events).where(eq(events.id, input.eventId)).for("share");
       const now = new Date();
       const [consumed] = await tx.update(authTokens).set({ consumedAt: now }).where(validToken(now)).returning({ id: authTokens.id });
       if (!consumed) throw new DomainError("Kod geçersiz veya kullanılmış.");
@@ -97,7 +105,7 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       return application.id;
     });
   } catch (error) {
-    await deletePrivateFile(storageKey).catch(() => undefined);
+    if (!demo) await deletePrivateFile(storageKey).catch(() => undefined);
     throw error;
   }
 }

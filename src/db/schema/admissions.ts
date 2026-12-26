@@ -252,9 +252,16 @@ export const selectionDecisions = pgTable("selection_decisions", {
   actorId: uuid("actor_id").references(() => users.id).notNull(),
   status: text("status", { enum: ["accepted", "waitlisted", "rejected"] }).notNull(),
   rank: integer("rank"),
+  totalScore: numeric("total_score"),
+  ruleVersionId: uuid("rule_version_id"),
   reason: text("reason").notNull(),
   decidedAt: timestamp("decided_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
+  foreignKey({
+    name: "selection_decisions_rule_version_id_scope_fk",
+    columns: [table.eventId, table.ruleVersionId],
+    foreignColumns: [selectionRuleVersions.eventId, selectionRuleVersions.id],
+  }),
   foreignKey({
     name: "selection_decisions_application_id_scope_fk",
     columns: [table.eventId, table.applicationId],
