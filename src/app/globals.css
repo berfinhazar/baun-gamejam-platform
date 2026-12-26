@@ -496,3 +496,11 @@ body {
   .archive-world .archive-filters { grid-template-columns: minmax(0, 1fr); }
   .member-area .selection-criterion { grid-template-columns: minmax(0, 1fr); }
 }
+
+@keyframes page-arrival {
+  from { opacity: .65; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site .world-page-inner { animation: page-arrival 320ms ease-out; }
+}

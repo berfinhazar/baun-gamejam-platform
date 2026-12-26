@@ -27,21 +27,21 @@ export function Shell({
         İçeriğe geç
       </a>
       <header className="world-nav">
-        <Link href="/" className="world-brand">
+        <Link prefetch={false} href="/" className="world-brand">
           <span className="world-mark" aria-hidden="true" />
           BAÜN<span>GAME JAM</span>
         </Link>
         <nav aria-label="Ana gezinme">
-          <Link href="/arsiv">Arşiv</Link>
-          <Link href="/kayit">Başvuru</Link>
-          {signedIn ? <Link href="/hesap">Hesabım</Link> : <Link href="/#program">Program</Link>}
+          <Link prefetch={false} href="/arsiv">Arşiv</Link>
+          <Link prefetch={false} href="/kayit">Başvuru</Link>
+          {signedIn ? <Link prefetch={false} href="/hesap">Hesabım</Link> : <Link prefetch={false} href="/#program">Program</Link>}
         </nav>
         {signedIn ? (
-          <Link href="/panel" className="world-login">
+          <Link prefetch={false} href="/panel" className="world-login">
             Panel <span aria-hidden="true">↗</span>
           </Link>
         ) : (
-          <Link href="/giris" className="world-login">
+          <Link prefetch={false} href="/giris" className="world-login">
             Giriş yap <span aria-hidden="true">↗</span>
           </Link>
         )}
@@ -57,7 +57,7 @@ export function Shell({
 
       <footer className="world-footer world-width">
         <span>BAÜN GAME JAM</span>
-        {signedIn ? <Link href="/panel">Panele dön ↗</Link> : <Link href="/giris">Hesabına giriş yap ↗</Link>}
+        {signedIn ? <Link prefetch={false} href="/panel">Panele dön ↗</Link> : <Link prefetch={false} href="/giris">Hesabına giriş yap ↗</Link>}
       </footer>
     </div>
   );
