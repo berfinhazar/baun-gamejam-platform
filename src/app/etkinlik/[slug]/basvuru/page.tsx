@@ -50,7 +50,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 <p>{demo ? "Tek kullanımlık kod burada görünür. Kodu ikinci adımda gir. Geçerlilik süresi 15 dakika." : "Adresin sana ait olduğunu doğrulamak için e-postana gelen kodu 15 dakika içinde forma gir."}</p>
                 <ActionForm action={sendCode} label={demo ? "Doğrulama kodunu göster" : "E-postama kod gönder"} pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
                   <input type="hidden" name="eventId" value={event.id} />
-                  <label>Üniversite e-postası<input type="email" name="email" defaultValue={address} readOnly={demo} autoComplete="email" required maxLength={254} /></label>
+                  <EmailInput demo={demo} />
                 </ActionForm>
               </section>
               <details className="apply-panel apply-guide">
@@ -72,7 +72,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
                   <label className="apply-full">Ad soyad<input name="fullName" placeholder="Adını ve soyadını gir" autoComplete={demo ? "off" : "name"} required /></label>
-                  <EmailInput demo={demo} />
+                  <EmailInput demo={demo} mirror />
                   <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakterli kodu gir" required /></label>
                   <label>Öğrenci numarası<input name="studentNumber" placeholder="Okul numaranı gir" pattern="[0-9]{4,24}" inputMode="numeric" required /></label>
                   <label>Telefon<input type="tel" name="phone" placeholder="05xx xxx xx xx" autoComplete={demo ? "off" : "tel"} required /></label>
