@@ -398,7 +398,7 @@
 .world-project--archive { max-width: 51rem; }
 
 /* Masaüstü pin modunda ul yerel kaydırma yapmaz, GSAP taşır */
-.world-projects[data-desktop-rail="true"] { overflow: visible; scroll-snap-type: none; }
+.world-projects[data-desktop-rail="true"] { overflow: hidden; scroll-snap-type: none; }
 
 @media (max-width: 900px) {
   .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }

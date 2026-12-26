@@ -98,23 +98,23 @@ export function ProjectRail({ children }: { children: ReactNode }) {
       if (cancelled) return;
 
       const ctx = gsap.context(() => {
-        const list = track.querySelector<HTMLUListElement>(".world-projects");
-        if (!list) return;
+        const list = track;
         const items = [...list.children] as HTMLElement[];
-        if (!items.length) return;
+        if (items.length < 2 || list.scrollWidth <= list.clientWidth) return;
 
         const fill = section.querySelector<HTMLElement>(".world-rail-progress-fill");
-        const firstCard = items[0].querySelector<HTMLElement>("[data-project-card]");
+        const firstCard = items[0];
+        list.dataset.desktopRail = "true";
 
         // Kart genişliği + boşluk: bir kartlık adım
         const measure = () => {
           const cardWidth = firstCard?.offsetWidth ?? 1;
           const gap = parseFloat(getComputedStyle(list).columnGap || "16") || 16;
           const step = cardWidth + gap;
-          const travel = Math.max(0, step * (items.length - 1));
+          const travel = Math.max(0, list.scrollWidth - list.clientWidth);
           env.current = {
             ...env.current,
-            desktop: true,
+            desktop: travel > 0,
             travel,
             cardStep: step,
           };
@@ -124,7 +124,7 @@ export function ProjectRail({ children }: { children: ReactNode }) {
         measure();
 
         const tween = gsap.to(list, {
-          x: () => -measure(),
+          scrollLeft: () => measure(),
           ease: "none",
           scrollTrigger: {
             trigger: section,
@@ -201,6 +201,8 @@ export function ProjectRail({ children }: { children: ReactNode }) {
       cleanup = () => {
         (section as unknown as { __railCleanup?: () => void }).__railCleanup?.();
         ctx.revert();
+        delete track.dataset.desktopRail;
+        track.style.removeProperty("--rail-skew");
         env.current = { ...env.current, desktop: false, travel: 0, cardStep: 0 };
       };
 
