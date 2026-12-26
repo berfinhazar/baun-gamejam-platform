@@ -29,7 +29,8 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     url && z.url({ protocol: /^https$/ }).safeParse(url).success ? [{ label, url }] : []);
   const configuredOrigin = z.url({ protocol: /^https?$/ }).safeParse(process.env.GAMES_ORIGIN);
   const gameOrigin = configuredOrigin.success ? new URL(configuredOrigin.data) : null;
-  const localPreview = process.env.NODE_ENV === "development" && gameOrigin?.origin === "http://localhost:3319";
+  const localPreview = (process.env.APP_ENV === "test" || process.env.NODE_ENV === "development")
+    && process.env.BETTER_AUTH_URL === "http://127.0.0.1:3318" && gameOrigin?.origin === "http://localhost:3319";
   const path = record.game_publications.gameEntryPath;
   const safePath = path && /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/index\.html$/i.test(path);
   const webOrigin = process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL).origin : null;
@@ -52,16 +53,17 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
             <p className="world-kicker"><span /> {item.genre} · {item.engine}</p>
             <h1 className="world-detail-title">{item.title}<span aria-hidden="true">.</span></h1>
             <p className="world-description">{item.description}</p>
-            <a href={playable ? "#oyna" : "#ayrinti"} className="world-cta">{playable ? "Oyuna git" : "Oyunu keşfet"} <span aria-hidden="true">↓</span></a>
+            <a href={playable ? "#oyna" : "#ayrinti"} className="world-cta">{playable ? "Şimdi oyna" : "Oyun bilgileri"} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </section>
       <div className="world-width world-section" id="ayrinti">
         {playable && <section className="world-play" id="oyna"><h2>Oyna.</h2><p className="world-description">{item.instructions}</p>
+          <a className="world-text-link" href={playable} target="_blank" rel="noopener noreferrer">Yeni sekmede oyna ↗</a>
           <iframe className="world-iframe" src={playable} title={item.title} sandbox="allow-scripts" referrerPolicy="no-referrer" loading="lazy" />
         </section>}
         <div className="grid-cards">
-          <section className="card"><h2>Oyun bilgileri</h2>{!playable && <p className="whitespace-pre-wrap">{item.instructions}</p>}
+          <section className="card"><h2>Oyun bilgileri</h2>{!playable && <><p>Bu oyun için tarayıcı sürümü kullanılamıyor.</p><p className="whitespace-pre-wrap">{item.instructions}</p></>}
             {links.length > 0 && <div className="form">{links.map(({ label, url }) =>
               <a key={label} className="world-text-link" href={url} rel="noreferrer">{label} ↗</a>)}</div>}
             <Link href={`/etkinlik/${slug}`} className="world-text-link">Etkinlik sayfası ↗</Link>
