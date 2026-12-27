@@ -93,7 +93,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             : <Link className="world-text-link" href="/#program">Güncel programı incele</Link>}
         </div>}
         {playground && !year && !search && <aside className="edition-playground">
-          <p>Platforma özel deneme oyunları</p>
+          <p>Platform oyunları</p>
           <Link className="world-text-link" href="/etkinlik/demo-arsiv">Kayıp Sinyal ve Kristal Hafıza ↗</Link>
         </aside>}
       </section>

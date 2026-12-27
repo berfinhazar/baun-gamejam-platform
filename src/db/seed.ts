@@ -7,8 +7,8 @@ const demoEventRoles = ["organizer", "instructor", "assistant", "juror", "partic
 const demoRoles = ["administrator", ...demoEventRoles] as const;
 const demoEvents = [
   { slug: "demo-basvuru", title: jamTitle, status: "published", offset: 0, accent: "#65F8BE" },
-  { slug: "demo-egitim", title: "Oyun geliştirme atölyesi · Eğitim denemesi", status: "published", offset: -14, accent: "#BCA4FF" },
-  { slug: "demo-arsiv", title: "Deneme oyunları", status: "archived", offset: -380, accent: "#FFC66D" },
+  { slug: "demo-egitim", title: "Oyun geliştirme atölyesi", status: "published", offset: -14, accent: "#BCA4FF" },
+  { slug: "demo-arsiv", title: "Platform oyunları", status: "archived", offset: -380, accent: "#FFC66D" },
 ] as const;
 
 function demoId(sequence: number) {
@@ -51,7 +51,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         ? "Kayıp Sinyal ve Kristal Hafıza platformu denemek için hazırlandı. Yarışmaya teslim edilen oyunlar arşivdeki yıl sayfalarında yer alıyor."
         : "Bu atölyede eğitim takvimini, ders materyallerini ve yoklama akışını deneyebilirsin.";
       const info = {
-        title: event.title, description, location: history ? jamVenue : "Deneme ortamı",
+        title: event.title, description, location: history ? jamVenue : "Çevrim içi",
         rules: history ? jamRules.join("\n") : "Yalnızca kurgu veriler kullan. Erişim etkinlikteki rolüne göre belirlenir.",
       };
       await tx.insert(schema.events).values({
@@ -61,6 +61,11 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       }).onConflictDoNothing({ target: schema.events.id });
       await tx.update(schema.events).set(info).where(and(eq(schema.events.id, eventId),
         eq(schema.events.description, "Tamamen sentetik etkinlik verisi."), eq(schema.events.rules, "Demo etkinlik kuralları")));
+      if (!history) {
+        const oldName = event.status === "archived" ? "Deneme oyunları" : "Oyun geliştirme atölyesi · Eğitim denemesi";
+        await tx.update(schema.events).set({ title: info.title, location: info.location })
+          .where(and(eq(schema.events.id, eventId), eq(schema.events.title, oldName)));
+      }
       await tx.insert(schema.eventRoles).values(demoEventRoles.map((role, roleIndex) => ({
         eventId, userId: demoId(roleIndex + 2), role,
       }))).onConflictDoNothing();
@@ -187,7 +192,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         await tx.update(schema.archivePublications).set({
           snapshot: sql`${schema.archivePublications.snapshot} || ${JSON.stringify(info)}::jsonb`,
         }).where(and(eq(schema.archivePublications.eventId, eventId),
-          sql`${schema.archivePublications.snapshot}->>'title' = 'Demo · Arşivlenen Game Jam'`));
+          sql`${schema.archivePublications.snapshot}->>'title' in ('Demo · Arşivlenen Game Jam', 'Deneme oyunları')`));
         await tx.insert(schema.archivePublications).values({
           eventId, themeVersionId, publishedBy: demoId(2),
           snapshot: {

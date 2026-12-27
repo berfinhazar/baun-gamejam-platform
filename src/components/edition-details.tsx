@@ -19,6 +19,10 @@ export function EditionDetails({ edition }: { edition: Edition }) {
         <ul className="edition-rules">{jamRules.map(rule => <li key={rule}>{rule}</li>)}</ul>
       </section>}
     </div>
+    {edition.games && <section><h2>Maraton oyunları</h2>
+      <div className="edition-links">{edition.games.map(([name, url]) =>
+        <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}</div>
+    </section>}
     {edition.year === 2026 && <>
       <section className="edition-score">
         <p className="kicker">Yarışma teması · Zaman</p>
@@ -28,10 +32,10 @@ export function EditionDetails({ edition }: { edition: Edition }) {
       </section>
       <section>
         <h2>Sık sorulan sorular</h2>
-        <details><summary>Kamp için hâlâ başvurabilir miyim?</summary><p>2026 başvuruları 29 Kasım’da sona erdi. Deneme formu Teknokent’e başvuru iletmez.</p></details>
+        <details><summary>Kamp için hâlâ başvurabilir miyim?</summary><p>2026 başvuruları 29 Kasım’da sona erdi.</p></details>
         <details><summary>Takımımı önceden kurmam gerekiyor muydu?</summary><p>Takımlar kamp katılımcıları arasından oluşturuldu. Ekip kurma oturumu 13 Aralık programındaydı.</p></details>
         <details><summary>Eğitim programında kimler vardı?</summary><p>Programda Unity için MECHASIM ekibi, Elbruz Nart Şuruh ve Emircan Dede, Blender için Zeynep Yavuz yer aldı. Sanat oturumunu Serdar Yılmaz, yapay zekâ oturumunu Hüseyin Güneş, yayıncılık oturumunu Birkan Beyaz üstlendi.</p></details>
-        <details><summary>Yarışma sonuçları açıklandı mı?</summary><p>26 Aralık 2026 itibarıyla <a href="https://itch.io/jam/bauntekoyunmaratonu3/results">maratonun sonuç sayfasında</a> sıralama bulunmuyor. Dokuz teslimi aşağıdaki oyun bağlantısından inceleyebilirsin.</p></details>
+        <details><summary>Yarışma sonuçları açıklandı mı?</summary><p>26 Aralık 2026 itibarıyla <a href="https://itch.io/jam/bauntekoyunmaratonu3/results">maratonun sonuç sayfasında</a> sıralama bulunmuyor. Oyunlar yukarıda alfabetik sırayla listeleniyor.</p></details>
       </section>
     </>}
     <section><h2>Duyurular ve kaynaklar</h2>

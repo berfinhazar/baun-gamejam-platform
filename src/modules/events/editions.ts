@@ -12,7 +12,7 @@ export const jamRules = [
 
 export type Edition = {
   year: number; title: string; dates: string; summary: string; highlight: string; art: string;
-  schedule: [string, string][]; podium?: string[]; sources: [string,string][];
+  schedule: [string, string][]; podium?: string[]; games?: [string, string][]; sources: [string,string][];
 };
 
 export const third: Edition = {
@@ -27,6 +27,17 @@ export const third: Edition = {
     ["21 Aralık", "Oyun yükleme için son saat 23.59."],
     ["24 Aralık", "Duyurulan jüri sunumları ve ödül töreni."],
   ],
+  games: [
+    ["Before It Fades", "https://ulkucigdemkurt.itch.io/before-it-fades"],
+    ["Biraz Daha", "https://aykansanal.itch.io/biraz-daha"],
+    ["Dreams on Rewind", "https://sarpyuksel.itch.io/dreams-on-rewind"],
+    ["DURAKLAMA", "https://gelenbeviahmet.itch.io/duraklama"],
+    ["Fall of Time", "https://mertgndzz.itch.io/fall-of-time"],
+    ["Nova: Lost Memories", "https://busraak24.itch.io/nova-lost-memories"],
+    ["Rosewood", "https://azracetin335815-ux.itch.io/rosewood"],
+    ["SCOLINO", "https://goncakln.itch.io/scolno"],
+    ["The Years Between", "https://dioganos.itch.io/the-years-between"],
+  ],
   sources: [
     ["Teknokent · Kamp programı", program + "2026"],
     ["Teknokent · Kabul duyurusu", "https://www.bauntek.com.tr/bauntek/haber/766"],
@@ -39,7 +50,7 @@ export const editions: Edition[] = [
   third,
   {
     year: 2025, title: "GameJam II", dates: "29 Kasım – 14 Aralık 2025", art: "game-jam",
-    highlight: "Birinci · GirlBoost",
+    highlight: "Birinci takım · GirlBoost",
     summary: "Unity ve Blender atölyelerinin ardından ekipler oyunlarını Demo Day’de jüriye sundu. GirlBoost birinciliği kazandı.",
     schedule: [
       ["29–30 Kasım", "Unity’ye giriş ve uygulamalı oyun geliştirme."],
@@ -56,7 +67,7 @@ export const editions: Edition[] = [
   },
   {
     year: 2024, title: "GameJam I", dates: "12 Kasım – 15 Aralık 2024", art: "archive",
-    highlight: "Birinci · Trinova",
+    highlight: "Birinci takım · Trinova",
     summary: "İlk kampta üç kişilik takımlar mobil oyun geliştirdi. Jüri değerlendirmesi sonunda Trinova, Se7en ve Taxi Driver dereceye girdi.",
     schedule: [
       ["12 Kasım – 5 Aralık", "Teknokent’te salı ve perşembe günleri 17.00–20.00 arasında kamp dersleri."],
@@ -76,5 +87,5 @@ export function findEditions(year: number | undefined, query: string) {
   const normalize = (s: string) => s.toLocaleLowerCase("tr").replaceAll("ı", "i")
     .normalize("NFD").replace(/\p{M}|[^a-z0-9]/gu, "");
   return editions.filter(e => (!year || year === e.year) &&
-    normalize([e.title, e.dates, e.summary, e.highlight, ...e.podium ?? []].join(" ")).includes(normalize(query)));
+    normalize([e.title, e.dates, e.summary, e.highlight, ...e.podium ?? [], ...e.games?.map(([title]) => title) ?? []].join(" ")).includes(normalize(query)));
 }
