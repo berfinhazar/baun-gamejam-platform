@@ -1,4 +1,5 @@
-import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { beforeApplicationEnd } from "../modules/admissions/window";
+import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { events, eventPhases, eventThemePublications, gamePublications, games, submissions, themeVersions } from "../db/schema";
 
@@ -17,7 +18,7 @@ export async function getPublicEvent() {
       select 1 from ${eventPhases}
       where ${events.selectionFinalizedAt} is null and ${eventPhases.eventId} = ${events.id} and ${eventPhases.kind} = 'application'
         and ${eventPhases.visible} = true and ${eventPhases.startsAt} <= ${now.toISOString()}::timestamptz
-        and ${eventPhases.endsAt} > ${now.toISOString()}::timestamptz
+        and ${beforeApplicationEnd(now)}
     )`), desc(events.year), desc(events.createdAt), desc(events.id))
     .limit(1);
 
@@ -32,7 +33,7 @@ export async function getPublicShowcase(eventId?: string) {
     eventId ? db.select({ id: eventPhases.id }).from(eventPhases).innerJoin(events, eq(events.id, eventPhases.eventId)).where(and(
       isNull(events.selectionFinalizedAt), eq(events.status, "published"),
       eq(eventPhases.eventId, eventId), eq(eventPhases.kind, "application"), eq(eventPhases.visible, true),
-      lte(eventPhases.startsAt, now), gt(eventPhases.endsAt, now),
+      lte(eventPhases.startsAt, now), beforeApplicationEnd(now),
     )).limit(1) : [],
     db.select({ id: games.id, slug: games.slug, eventSlug: events.slug, title: submissions.title, genre: submissions.genre })
       .from(gamePublications).innerJoin(events, eq(events.id, gamePublications.eventId))

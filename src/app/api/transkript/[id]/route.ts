@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const [record] = await getDb().select({ eventId: applications.eventId, key: files.storageKey }).from(applications)
     .innerJoin(files, eq(files.id, applications.transcriptId))
     .where(and(eq(applications.id, id.data), eq(files.scanState, "clean"), eq(files.access, "private")));
-  if (!record || !canAccess(actor, { kind: "event", eventId: record.eventId })) return new Response(null, { status: 404 });
+  if (!record || record.key.startsWith("discarded/") || !canAccess(actor, { kind: "event", eventId: record.eventId })) return new Response(null, { status: 404 });
   if (record.key.startsWith("demo-transcripts/")) {
     const { demoEnabled } = await import("../../../../modules/identity/demo");
     if (!demoEnabled()) return new Response(null, { status: 404 });

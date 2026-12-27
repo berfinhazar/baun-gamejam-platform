@@ -1,6 +1,5 @@
 import { demoEnabled } from "../identity/demo";
 import { extractGpa } from "./transcript";
-import { identifyDemoDocument } from "./demo-document";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
@@ -44,15 +43,14 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
   const [token] = await db.select({ id: authTokens.id }).from(authTokens).where(validToken(new Date()));
   if (!token || !await openForm(db, input.eventId)) throw new DomainError("Kod geçersiz veya başvuru süresi dolmuş.");
   const demo = demoEnabled();
-  if (demo && !input.email.endsWith("@students.gamejam.example.test")) throw new DomainError("Demo için örnek adresi ve belgeyi kullan.");
+  if (demo && !input.email.endsWith("@students.gamejam.example.test")) throw new DomainError("Başvuru kodunu aldığın takma adı kullan.");
   const bytes = await verifyPdf(transcript);
   if (!bytes) throw new DomainError("En fazla 10 MiB geçerli bir PDF yükle.");
-  const variant = demo ? await identifyDemoDocument(bytes) : null;
-  if (demo && !variant) throw new DomainError("Ortak demoda sadece bu formdan indirilen deneme PDF’leri kabul edilir.");
   if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
 
   const gpa = await extractGpa(bytes);
-  const storageKey = demo ? `demo-transcripts/${variant}/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
+  if (demo && gpa === null) throw new DomainError("GANO okunamadı. Genel ortalamanın metin olarak yer aldığı şifresiz PDF yükle.");
+  const storageKey = demo ? `discarded/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
   if (!demo) await putPrivatePdf(storageKey, bytes);
   try {
     return await db.transaction(async (tx) => {
@@ -80,14 +78,16 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
         throw new DomainError("Bu başvuru yeniden gönderilemez.");
       }
 
-      const [quota] = await tx.update(storageQuotas).set({ usedBytes: sql`${storageQuotas.usedBytes} + ${bytes.length}` })
-        .where(and(eq(storageQuotas.eventId, input.eventId), sql`${storageQuotas.usedBytes} + ${bytes.length} <= ${storageQuotas.maxBytes}`))
-        .returning({ id: storageQuotas.id });
-      if (!quota) throw new DomainError("Etkinliğin depolama kotası dolu veya yapılandırılmamış.");
+      if (!demo) {
+        const [quota] = await tx.update(storageQuotas).set({ usedBytes: sql`${storageQuotas.usedBytes} + ${bytes.length}` })
+          .where(and(eq(storageQuotas.eventId, input.eventId), sql`${storageQuotas.usedBytes} + ${bytes.length} <= ${storageQuotas.maxBytes}`))
+          .returning({ id: storageQuotas.id });
+        if (!quota) throw new DomainError("Etkinliğin depolama kotası dolu veya yapılandırılmamış.");
+      }
 
       const [file] = await tx.insert(files).values({
         eventId: input.eventId, bytes: BigInt(bytes.length), storageKey, originalName: "transkript.pdf",
-        mimeType: "application/pdf", sha256: createHash("sha256").update(bytes).digest("hex"), access: "private", scanState: "clean",
+        mimeType: "application/pdf", sha256: createHash("sha256").update(bytes).digest("hex"), access: "private", scanState: demo ? "pending" : "clean", expiresAt: demo ? now : null,
       }).returning({ id: files.id });
       const values = {
         eventId: input.eventId, formVersionId: form.id, categoryId: input.categoryId, studentId: identity.id,
@@ -103,7 +103,7 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       if (customValues.length) await tx.insert(applicationAnswers).values(customValues.map((value) => ({
         ...value, eventId: input.eventId, applicationId: application.id,
       })));
-      await tx.insert(outboxMessages).values({
+      if (!demo) await tx.insert(outboxMessages).values({
         eventId: input.eventId, recipient: input.email, kind: "application.submitted", dedupeKey: `application:${consumed.id}`, state: "pending",
         payload: { subject: "Game Jam başvurun alındı", ciphertext: seal("Başvurun sisteme kaydedildi. Değerlendirme sonucu e-posta ile bildirilecektir.", "outbox") },
       });

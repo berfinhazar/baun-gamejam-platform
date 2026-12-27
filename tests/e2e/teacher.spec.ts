@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { expect, test } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3318";
@@ -48,25 +49,28 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   await search.press("Enter");
   await expect(search).toHaveValue("Bilgisayar Mühendisliği");
   await main.locator('[name="categoryId"]').selectOption({ index: 1 });
-  const pdf = await page.request.get("/api/deneme-transkript?belge=b");
-  expect(pdf.status()).toBe(200);
-  await main.locator("#transcript").setInputFiles({name:"test.pdf", mimeType:"application/pdf", buffer:await pdf.body()});
+  await expect(main.locator('a[download]')).toHaveCount(0);
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText("ID " + serial + "  DNO 3.10   GANO: 2,84 / 4,00");
+  await main.locator("#transcript").setInputFiles({name:"test.pdf", mimeType:"application/pdf", buffer:Buffer.from(await pdf.save())});
   await main.locator("form").evaluate(form => {
     const forged = document.createElement("input");
     forged.type = "hidden"; forged.name = "gpa"; forged.value = "4.00"; form.appendChild(forged);
   });
-  await main.getByRole("button", { name: "Deneme başvurusunu kaydet" }).click();
+  await main.getByRole("button", { name: "Başvuruyu kaydet" }).click();
   await expect(main.locator(".action-feedback")).toContainText("2,84", {timeout:15000});
   await expect(main.locator(".action-feedback")).toContainText("kaydedildi");
   await page.goto("/giris");
   await page.getByRole("link", { name: /Hoca girişi/ }).click();
-  await page.getByRole("button", { name: /Değerlendirme demosunu aç/ }).click();
+  await page.getByRole("button", { name: /Değerlendirme panelini aç/ }).click();
   await page.locator("section.card").filter({hasText:"GameJam III"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
   await expect(article).toContainText("Bilgisayar Mühendisliği · Mühendislik Fakültesi");
   await expect(article).toContainText("PDF okuması · 2,84");
-  const href = await article.getByText("Transkripti indir").getAttribute("href");
-  expect(await (await page.request.get(href!)).body()).toEqual(await pdf.body());
+  await expect(article.getByText("Transkripti indir")).toHaveCount(0);
+  await expect(article).toContainText("PDF saklanmadı");
+  const href = "/api/transkript/" + (await article.getAttribute("id"))!.slice("aday-".length);
+  expect((await page.request.get(href)).status()).toBe(404);
   const guest = await page.context().browser()!.newContext({baseURL});
   try { expect((await guest.request.get(href!)).status()).toBe(401); } finally { await guest.close(); }
   await expect(article.locator(".review-hints")).toContainText("Godot ve Blender");
@@ -89,11 +93,13 @@ test("Mobilde fakülte kısaltması ve Türkçe karakterlerle bölüm bulunur", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("Etkinlik geçmişi ile deneme başvurusu ayrı gösterilir", async ({page}) => {
+test("Etkinlik geçmişi ile ders başvurusu ayrı gösterilir", async ({page}) => {
   await page.goto("/kayit");
-  await expect(page.locator(".apply-heading")).toContainText("29 Kasım 2026");
+  await expect(page.locator(".apply-layout")).not.toContainText(/deneme|demo|29 Kasım 2026/i);
   await expect(page.locator(".apply-heading")).not.toContainText("2027");
   await page.getByRole("link", {name:/Etkinlik bilgileri/}).click();
+  await expect(page.locator(".edition-schedule")).toContainText("29 Kasım 2026");
+  await expect(page.getByRole("link", { name: /Rosewood/ })).toHaveCount(1);
   await expect(page.getByText("Kurallar", {exact:true})).toBeVisible();
   await expect(page.locator(".edition-rules")).toContainText("16 yazılımcı");
   await page.goto("/arsiv");

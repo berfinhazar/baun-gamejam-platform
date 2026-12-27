@@ -53,7 +53,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       <h1>{historical ? jamTitle : event.title}</h1>
       <p>{historical ? third.summary : event.description}</p>
       {historical && <p>Son başvuru {applicationDeadline} · Başvurular kapandı</p>}
-      {page.applicationOpen && <div className="form"><Link className="world-cta" href={`/etkinlik/${event.slug}/basvuru`}>{historical ? "Deneme formunu aç" : "Başvur"} ↗</Link></div>}
+      {page.applicationOpen && <div className="form"><Link className="world-cta" href={historical ? "/kayit" : `/etkinlik/${event.slug}/basvuru`}>{historical ? "Başvuru formu" : "Başvur"} ↗</Link></div>}
     </section>
     {historical && <EditionDetails edition={third} />}
     <div className="grid-cards event-sections">

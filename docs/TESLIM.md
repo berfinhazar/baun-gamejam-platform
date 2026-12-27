@@ -5,8 +5,8 @@
 ## Sunum sırası
 
 1. Ana sayfadan Başvuru bağlantısını aç. Değerlendirme kutusunda etkinliğin ölçütlerini ve varsa bonusları incele.
-2. Yalnızca demo ortamında, bir takma ad gir ve doğrulama kodunu göster. Ekrandaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Formdaki üç kurgu PDF’den birini indir, transkript alanına yükle ve başvuruyu gönder.
-3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Değerlendirme demosunu açıp etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
+2. Yalnızca demo ortamında, bir takma ad gir ve doğrulama kodunu göster. Ekrandaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, PDF saklanmaz.
+3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Değerlendirme panelini açıp etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
 4. Panelde istatistikleri filtrele, CSV indir veya yazdırma ekranından PDF kaydet. Diğer rolleri incelemek için çıkış yapıp giriş sayfasına dön.
 5. Arşivdeki oyunları ayrı oyun adresinden aç.
 

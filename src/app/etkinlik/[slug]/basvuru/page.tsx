@@ -1,4 +1,3 @@
-import { applicationDeadline, jamTitle } from "../../../../modules/events/editions";
 import { ProgramSearch } from "../../../../components/program-search";
 import { ApplicationProgress } from "../../../../components/application-progress";
 import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
@@ -34,22 +33,22 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   return <Shell>
     <div className="apply-layout">
       <header className="apply-heading">
-        <Link className="apply-back" href={`/etkinlik/${slug}`}>← Etkinlik bilgileri</Link>
-        <p className="apply-event">{historical ? jamTitle : event.title}</p>
+        <Link className="apply-back" href={historical ? "/arsiv/2026" : `/etkinlik/${slug}`}>← Etkinlik bilgileri</Link>
+        <p className="apply-event">{historical ? "Balıkesir Üniversitesi · Oyun Geliştirme Kampı" : event.title}</p>
         <h1>Game Jam <em>başvurusu</em></h1>
-        {historical ? <p>Son başvuru <time dateTime="2026-11-29">{applicationDeadline}</time> · Başvurular kapandı</p> : form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
+        {!historical && form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
           {form.closesAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" })}
         </time></p>}
       </header>
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Bu form yalnızca deneme içindir. Teknokent’e başvuru iletmez. Kurgu bilgiler kullan.</p>}
+          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. Kimlik ve iletişim alanlarına gerçek bilgilerini yazma.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-posta doğrulaması</h2>
+                <h2 id="apply-verification"><span aria-hidden="true">01</span>{demo ? "Başvuru kodu" : "E-posta doğrulaması"}</h2>
                 <p>{demo ? "Tek kullanımlık kod burada görünür. Kodu ikinci adımda gir. Geçerlilik süresi 15 dakika." : "Adresin sana ait olduğunu doğrulamak için e-postana gelen kodu 15 dakika içinde forma gir."}</p>
                 <ActionForm action={sendCode} label={demo ? "Doğrulama kodunu göster" : "E-postama kod gönder"} pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
                   <input type="hidden" name="eventId" value={event.id} />
@@ -57,7 +56,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 </ActionForm>
               </section>
               <details className="apply-panel apply-guide">
-                <summary>{demo ? "Deneme başvuruları nasıl değerlendirilir?" : "Başvurular nasıl değerlendirilir?"}</summary>
+                <summary>Başvurular nasıl değerlendirilir?</summary>
                 <p>Organizatör önce öğrencilik durumunu doğrular. Asil ve yedek kararları, yayımlanan ölçütler ve kategori kontenjanı üzerinden gerekçelendirilir.</p>
                 {!!selection?.criteria.length && <ul className="list">{selection.criteria.map((item) =>
                   <li key={item.id}>{item.label} <small>Ağırlık %{Number(item.weight)}</small></li>)}</ul>}
@@ -69,14 +68,14 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
             <section className="apply-panel apply-main" aria-labelledby="apply-details">
               <h2 id="apply-details"><span aria-hidden="true">02</span>Başvuru formu</h2>
-              <ActionForm action={apply} label={demo ? "Deneme başvurusunu kaydet" : "Başvuruyu gönder"} pendingMessage="Son kontrol… Başvurun kaydediliyor.">
+              <ActionForm action={apply} label={demo ? "Başvuruyu kaydet" : "Başvuruyu gönder"} pendingMessage="Son kontrol… Başvurun kaydediliyor.">
                 <input type="hidden" name="eventId" value={event.id} />
                 <ApplicationProgress />
                 <fieldset className="apply-fields">
                   <legend>Kimlik ve iletişim</legend>
                   <label className="apply-full">Ad soyad<input name="fullName" placeholder="Adını ve soyadını gir" autoComplete={demo ? "off" : "name"} required /></label>
                   <EmailInput demo={demo} mirror />
-                  <label>E-posta doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakterli kodu gir" required /></label>
+                  <label>Doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakterli kodu gir" required /></label>
                   <label>Öğrenci numarası<input name="studentNumber" placeholder="Okul numaranı gir" pattern="[0-9]{4,24}" inputMode="numeric" required /></label>
                   <label>Telefon<input type="tel" name="phone" placeholder="05xx xxx xx xx" autoComplete={demo ? "off" : "tel"} required /></label>
                 </fieldset>
@@ -89,13 +88,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                   </select></label>
                   <div className="apply-full apply-file">
                     <label htmlFor="transcript">Transkript · PDF yükle</label>
-                    <p id="gpa-help">GANO gönderim sırasında belgeden okunur. Okunamazsa hoca kontrol eder. En fazla 10 MB ve 40 sayfa, şifresiz PDF.</p>
-                    {demo && <div className="demo-files">
-                      <p>Ortak demoda yalnızca aşağıdaki kurgu belgeler kabul edilir. Birini indirip aşağıdan yükle.</p>
-                      <a href="/api/deneme-transkript?belge=a" download>Transkript A ↓</a>
-                      <a href="/api/deneme-transkript?belge=b" download>Transkript B ↓</a>
-                      <a href="/api/deneme-transkript?belge=c" download>İnceleme örneği ↓</a>
-                    </div>}
+                    <p id="gpa-help">{demo ? "GANO sunucuda okunur ve ortak panelde görünür. PDF saklanmaz. Kişisel bilgilerini gizleyip GANO satırını metin olarak bırak." : "GANO gönderim sırasında belgeden okunur. Okunamazsa hoca kontrol eder."} En fazla 10 MB ve 40 sayfa, şifresiz PDF.</p>
                     <input id="transcript" name="transcript" type="file" accept="application/pdf,.pdf" aria-describedby="gpa-help" required />
                   </div>
                 </fieldset>

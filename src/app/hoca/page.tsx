@@ -15,7 +15,7 @@ export default async function TeacherPage() {
     <p>Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap.</p>
     {demoEnabled() && <form action="/api/auth/demo" method="post">
       <input type="hidden" name="teacher" value="1" />
-      <button className="button" name="role" value="organizer">Değerlendirme demosunu aç ↗</button>
+      <button className="button" name="role" value="organizer">Değerlendirme panelini aç ↗</button>
     </form>}
     <AuthForm endpoint="/api/auth/sign-in/email" submit="Hoca paneline gir" destination="/hoca" fields={[
       { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
@@ -32,7 +32,7 @@ export default async function TeacherPage() {
     .groupBy(events.id).orderBy(desc(count(applications.id)), desc(events.year), events.title);
   return <Shell signedIn>
     <header className="dashboard-banner">
-      <p className="kicker">Hoca paneli · {actor.name}</p>
+      <p className="kicker">Hoca paneli · {demoEnabled() ? "Organizatör" : actor.name}</p>
       <h1 className="page-title">Başvurular</h1>
       <p>Öğrencilik belgesini incele, ölçütleri puanla ve kategoriye göre asil ve yedek listesini kontrol et.</p>
     </header>

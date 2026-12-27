@@ -1,3 +1,4 @@
+import { courseForm } from "../admissions/window";
 import { and, asc, desc, eq, lte } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
@@ -44,6 +45,6 @@ export async function loadEventPage(slug: string) {
       .where(and(eq(announcements.eventId, event.id), eq(announcements.public, true), lte(announcements.publishAt, now)))
       .orderBy(desc(announcements.publishAt)).limit(20),
   ]);
-  const applicationOpen = phases.some(({ kind, startsAt, endsAt }) => kind === "application" && startsAt <= now && endsAt > now);
+  const applicationOpen = !event.selectionFinalizedAt && phases.some(({ kind, startsAt, endsAt }) => kind === "application" && startsAt <= now && (endsAt > now || courseForm(event)));
   return { event, theme, phases, program, partners, faqs, jam, publishedGames, awards, notices, applicationOpen } as const;
 }

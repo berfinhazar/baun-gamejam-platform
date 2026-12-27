@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { courseForm } from "../src/modules/admissions/window";
 import { demoEnabled } from "../src/modules/identity/demo";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -11,6 +12,11 @@ it("ortak hesapları yalnızca ayrılmış demo veritabanında açar", () => {
   }
   vi.stubEnv("DATABASE_URL", "postgres://localhost/gamejam_demo?sslmode=require");
   expect(demoEnabled()).toBe(true);
+  const event = { id: "c0de0000-0000-4000-8000-000000000100", slug: "demo-basvuru" };
+  expect(courseForm(event)).toBe(true);
+  expect(courseForm({ ...event, id: "other" })).toBe(false);
+  expect(courseForm({ ...event, slug: "other" })).toBe(false);
   vi.stubEnv("APP_ENV", "production");
+  expect(courseForm(event)).toBe(false);
   expect(demoEnabled()).toBe(false);
 });

@@ -31,7 +31,7 @@ export async function sendCode(_: string, form: FormData) {
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
     const code = await queueStudentCode(input.data.eventId, input.data.email);
-    if (demoEnabled()) return code ? `Doğrulama kodun · ${code}` : "Deneme adresi @students.gamejam.example.test ile bitmeli.";
+    if (demoEnabled()) return code ? `Doğrulama kodun · ${code}` : "Takma adını ve başvuru dönemini kontrol et.";
     return "Adres uygunsa doğrulama kodu e-posta kuyruğuna alındı.";
   } catch {
     return "Kod şu anda oluşturulamadı.";
@@ -50,7 +50,8 @@ export async function apply(_: string, form: FormData) {
     revalidatePath("/hoca");
     revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
     const result = gpa === null ? "GANO net okunamadı. Belge incelemeye alındı." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
-    return (demoEnabled() ? "Deneme başvurusu kaydedildi. " : "Başvuru kaydedildi. ") + result;
+    if (demoEnabled()) return "Başvuru kaydedildi. Transkriptten okunan GANO " + gpa?.replace(".", ",") + " / 4. PDF saklanmadı.";
+    return "Başvuru kaydedildi. " + result;
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";
   }

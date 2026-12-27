@@ -106,9 +106,6 @@
 }
 .apply-layout .form :is(input,textarea)::placeholder { color: #ab9ebc; opacity: .9; font-weight: 400; }
 .apply-file p { font-size: .9rem; color: var(--world-muted); margin: .4rem 0; }
-.demo-files { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.demo-files p { flex-basis: 100%; }
-.demo-files a { display: inline-flex; align-items: center; min-height: 44px; color: var(--world-hot); text-decoration: underline; text-underline-offset: .25rem; }
 .apply-file input { width: 100%; }
 .program-search { min-width: 0; display: grid; gap: .45rem; }
 .program-search small, .program-search li span { color: var(--world-muted); font-size: .83rem; }

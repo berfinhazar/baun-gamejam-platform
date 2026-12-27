@@ -69,6 +69,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     + case when ${previous} and ${hasRejectionPriority} then ${selection?.rule.rejectionBonus ?? 0}::integer else 0 end`.mapWith(Number);
   const [candidates, deliveries] = await Promise.all([
     db.select({
+      discarded: sql<boolean>`exists (select 1 from files f where f.id = ${applications.transcriptId} and f.storage_key like 'discarded/%')`,
       evidence: verification, id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
       department: departments.name, faculty: faculties.name, category: eventCategories.label, gpa: applications.gpa, extracted: applications.extractedGpa, transcriptId: applications.transcriptId, classYear: applications.classYear,
       average: summary.score, reviews: summary.reviews, total, previousRejection: previous, submittedAt: applications.submittedAt,
@@ -232,7 +233,8 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         <p>Belge · {candidate.evidence === "verified" ? "Doğrulandı" : candidate.evidence === "additional_evidence" ? "Ek belge istendi" : "İnceleme bekliyor"} · {candidate.average == null ? "Puan bekliyor" : "Puanlandı"}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&
           ` · Davet e-postası: ${deliveries.find(({ applicationId }) => applicationId === candidate.id)?.status}`}</p>
         <CandidateAnswers applicationId={candidate.id} eventId={id} />
-        <Link className="underline" href={`/api/transkript/${candidate.id}`}>Transkripti indir</Link>
+        {candidate.discarded ? <p>PDF saklanmadı. Öğrencilik onayı için asıl belgeyi ayrıca incele.</p>
+          : <Link className="underline" href={`/api/transkript/${candidate.id}`}>Transkripti indir</Link>}
         {!locked && ["submitted", "under_review", "waitlisted"].includes(candidate.status) && <div className="grid-cards">
           <ActionForm action={reviewEvidence} label="Öğrencilik incelemesini kaydet">
             <input type="hidden" name="eventId" value={id} /><input type="hidden" name="applicationId" value={candidate.id} />
