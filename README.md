@@ -89,6 +89,12 @@ Başvuru dosyaları için özel S3 bucket, erişim anahtarları ve ClamAV gereki
 docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml --profile admissions up -d --build
 ```
 
+Gönderici için SMTP erişimi bulunan ve kullanmaya yetkili olduğun bir hesap veya işlem e-postası hizmeti yeterlidir. Gönderici ve öğrenci alan adları ayrı ayarlardır. Üretimde öğrenci alan adını üniversiteyle doğrulayıp etkinleştir. Ortak ders veritabanına gerçek SMTP bağlama.
+
+1. Yalnız sunucudaki `.env.production` dosyasında `SMTP_FROM` değerine onaylı göndericiyi, `SMTP_URL` değerine sağlayıcının bağlantı bilgilerini gir. Biçim `smtps://kullanici:uygulama-parolasi@smtp.example.org:465` veya STARTTLS için `smtp://kullanici:uygulama-parolasi@smtp.example.org:587`. Kullanıcı ve parola bileşenlerini URL için ayrı ayrı kodla.
+2. Yukarıdaki `admissions` profiliyle e-posta işçisini başlat. Web ve işçi aynı veritabanını ve `APP_DATA_KEY` değerini kullanmalıdır.
+3. İzinli bir öğrenci hesabıyla 15 dakikalık kodu, başvuru alındı iletisini ve kabul akışını ayrı ayrı denetle. SMTP kabulü gelen kutusuna ulaşıldığını kanıtlamaz. İşçi başarısız gönderimi artan aralıklarla en fazla altı kez dener.
+
 Yerelde, erişilebilir S3 ve ClamAV servisleri ile SMTP ayarları yapıldıktan sonra `npm run worker:email` çalıştırılır. Üretimde ClamAV imzalarının inmesi tamamlanana kadar yüklemeler işleme alınmaz. SMTP işi PostgreSQL outbox üzerinden yeniden denenir. Sunucuya teslim sonucu belirsiz kalırsa SMTP tekrarında çift e-posta ihtimali vardır. Mac üzerinde sertifika PDF'leri için `CERTIFICATE_FONT_PATH` geçerli bir TrueType font yoluna ayarlanabilir. VPS imajı DejaVu ile gelir.
 
 Organizasyon araçları eğitim planı, QR/manuel yoklama, dengeli takım ön izlemesi ve yayını, yarışma teması ve süre uzatımı, duyuru, sponsor, bütçe, teslim, jüri ve sertifika ekranlarına bağlanır. HTML5 oynatıcı, ayrı oyun origin'ine güvenle yerleştirilmiş ve yayın kaydına bağlanmış giriş dosyalarını açar. Oyun paketi yükleme ve arşiv açma hattı henüz bağlı değildir.
