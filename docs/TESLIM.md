@@ -5,7 +5,7 @@
 ## Sunum sırası
 
 1. Ana sayfadan Başvuru bağlantısını aç. Değerlendirme kutusunda etkinliğin ölçütlerini ve varsa bonusları incele.
-2. Yalnızca demo ortamında, bir takma ad gir ve doğrulama kodunu göster. Ekrandaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, PDF saklanmaz.
+2. Kişisel e-posta adresine doğrulama kodu iste. Gelen kutundaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, PDF saklanmaz.
 3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Değerlendirme panelini açıp etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
 4. Panelde istatistikleri filtrele, CSV indir veya yazdırma ekranından PDF kaydet. Diğer rolleri incelemek için çıkış yapıp giriş sayfasına dön.
 5. Arşivdeki oyunları ayrı oyun adresinden aç.
@@ -17,7 +17,7 @@
 - `render.yaml` web, statik oyun sitesi ve PostgreSQL tanımlar. Oluşan oyun adresi farklıysa web servisinde `GAMES_ORIGIN` değerini güncelle ve yeniden dağıt.
 - `scripts/start-demo.mjs` her açılışta migrasyonları ve sentetik verileri uygular. Veritabanının adı `gamejam_demo` olmalıdır. `/api/health` veritabanına erişebildiğinde 200 döner.
 - Yerel demo için ayrı bir boş `gamejam_demo` veritabanı oluştur. `DATABASE_URL` bu veritabanına yönelmelidir. `APP_ENV=test`, `DEMO_ACCESS=true`, rastgele bir `DEMO_PASSWORD` (12–128 karakter), `BETTER_AUTH_SECRET` ve `APP_DATA_KEY` tanımla. README’deki migrasyon, seed ve yerel sunucu komutlarını çalıştır.
-- Ortak roller yönetici erişimi içerir. Gerçek kişisel veri, üretim anahtarları veya gerçek e-posta hizmeti kullanma. Sunumdan sonra demoyu kapat. Üretimde ayrı bir veritabanı ve `APP_ENV=production` kullan.
+- Ortak roller yönetici erişimi içerir. Gerçek kişisel veri, üretim anahtarları veya genel e-posta işçisini kullanma. Yalnızca doğrulama için ayrı bir SMTP hesabı kullan. Sunumdan sonra demoyu kapat. Üretimde ayrı bir veritabanı ve `APP_ENV=production` kullan.
 
 ## Kontrol kapsamı
 
@@ -27,7 +27,7 @@ Rol taraması bağlantıları ve görünür kontrolleri inceler. Veri değiştir
 
 ## Başvuru incelemesi
 
-Üretimde tek kullanımlık kod üniversite e-postasına gönderilir ve 15 dakika geçerlidir. Demo yalnızca sentetik adresleri kabul eder. Bu kod, adres kontrolü içindir. Öğrencilik kanıtı için organizatörün güncel transkripti ayrıca incelemesi gerekir.
+Üretimde tek kullanımlık kod üniversite e-postasına gönderilir ve 15 dakika geçerlidir. Ayrı ders ortamında kişisel adres kullanılabilir. Adresin kendisi yerine etkinliğe özgü takma kimlik saklanır. Bu kod, adres kontrolü içindir. Öğrencilik kanıtı için organizatörün güncel transkripti ayrıca incelemesi gerekir.
 
 Form gönderiminden sonra yerel sınıflandırıcı motivasyon, deneyim ve araç yanıtlarını inceler. Türkçe kurgu cümleler üzerinde karakter üçlülerinin kosinüs benzerliğiyle en yakın örneği bulur. Belirsiz eşleşmelerde çıkarım yapmaz. Metinleri doğrulamak için kaynak yanıtları açın. Yanlış ve eksik eşleşmeler mümkündür. Modelin başarımı gerçek öğrenci verileriyle ölçülmedi. Belge gerçekliğini veya öğrenci statüsünü doğrulamaz. İsteğe bağlı `LOCAL_REVIEW_AI=true` seçeneği aynı makinedeki Ollama modelini alıntı çıkarmak için kullanır. Bu seçenek kapalıyken harici model gerekmez.
 
@@ -36,3 +36,13 @@ Form gönderiminden sonra yerel sınıflandırıcı motivasyon, deneyim ve araç
 ## Tarayıcı testi
 
 Yerel web ve oyun sunucuları açıkken `LOCAL_DEMO_TEST=true npm run test:e2e -- tests/e2e/teacher.spec.ts --workers=1` ile iki oyun ve başvuru akışı sınanır. Bu komut yerel demo veritabanına bir kurgu başvuru ekler. Seçimi kesinleştirmez.
+
+## Ders ortamında e-posta doğrulaması
+
+Sunucunun gizli ortam değişkenlerinde `COURSE_SMTP_FROM` onaylı göndericiyi, `COURSE_SMTP_URL` ise SMTP bağlantısını belirtir. URL biçimi README'deki SMTP ayarıyla aynıdır. Sunucuyu yeniden başlat. Genel bildirim işçisini ortak veritabanına bağlama. Kod gönderimi SMTP sunucusu iletiyi kabul ettiğinde başarılı sayılır. Kod ekranda gösterilmez. Kişisel adresin doğrulanması öğrenci statüsünü kanıtlamaz.
+
+Tarayıcı testinde dışarıya ileti aktarmayan, yerel bir Mailpit sunucusu kullan. Sadece test için `COURSE_SMTP_URL` değerini bu sunucunun TLS etkin SMTP portuna yönlendir. Test sürecinde `MAILPIT_URL=http://127.0.0.1:8025` ayarla. Test, rastgele bir .test alıcısına gelen kodu yerel posta kutusundan okur.
+
+### macOS üzerinde Gmail
+
+İki adımlı doğrulamayı açıp Google hesabında uygulama şifresi oluştur. Proje dizininde `node scripts/connect-gmail.mjs` çalıştır. Gizli giriş penceresindeki uygulama şifresi Gmail ile doğrulanınca bağlantı ayarları proje dışında, yalnızca kullanıcı tarafından okunabilir düz metin dosyasında saklanır. Yeni bir bağlantı önceki ayarları değiştirir. Yerel sunucuyu başlatırken Node'a `--env-file="$HOME/Library/Application Support/BAUN-GameJam/course.env"` ekle. Erişimi kaldırmak için Google hesabından uygulama şifresini iptal et.

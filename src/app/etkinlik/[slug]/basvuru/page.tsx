@@ -43,14 +43,14 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. Kimlik ve iletişim alanlarına gerçek bilgilerini yazma.</p>}
+          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin ortak panelde görünmez. Diğer alanlarda kişisel bilgilerini kullanma.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">
               <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification"><span aria-hidden="true">01</span>{demo ? "Başvuru kodu" : "E-posta doğrulaması"}</h2>
-                <p>{demo ? "Tek kullanımlık kod burada görünür. Kodu ikinci adımda gir. Geçerlilik süresi 15 dakika." : "Adresin sana ait olduğunu doğrulamak için e-postana gelen kodu 15 dakika içinde forma gir."}</p>
-                <ActionForm action={sendCode} label={demo ? "Doğrulama kodunu göster" : "E-postama kod gönder"} pendingMessage="Tek kullanımlık kodun hazırlanıyor…">
+                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-posta doğrulaması</h2>
+                <p>{demo && "Kişisel e-postanı da kullanabilirsin. "}E-postana gelen tek kullanımlık kodu 15 dakika içinde ikinci adıma gir.</p>
+                <ActionForm action={sendCode} label="E-postama kod gönder" pendingMessage="Kodun gönderiliyor…">
                   <input type="hidden" name="eventId" value={event.id} />
                   <EmailInput demo={demo} />
                 </ActionForm>

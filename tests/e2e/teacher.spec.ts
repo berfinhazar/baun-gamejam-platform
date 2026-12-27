@@ -29,9 +29,23 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   const main = page.locator(".apply-main");
   await expect(main.locator('[name="fullName"]')).toHaveValue("");
   await expect(main.locator('[name="studentNumber"]')).toHaveValue("");
-  await page.getByPlaceholder("Bir takma ad gir").fill("test" + serial);
-  await page.getByRole("button", { name: "Doğrulama kodunu göster" }).click();
-  const text = await page.locator(".apply-sidebar .action-feedback").innerText();
+  const address = "test" + serial + "@example.test";
+  const inbox = process.env.MAILPIT_URL;
+  if (!inbox) {
+    await page.getByPlaceholder("E-posta adresini gir").fill(address);
+    await expect(page.locator(".apply-sidebar")).not.toContainText("Takma ad");
+    test.skip(true, "Tam gönderim testi için yerel Mailpit gerekli.");
+    return;
+  }
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(inbox)) throw Error("Yerel posta kutusu gerekli");
+  await page.getByPlaceholder("E-posta adresini gir").fill(address);
+  await page.getByRole("button", { name: "E-postama kod gönder" }).click();
+  const feedback = page.locator(".apply-sidebar .action-feedback");
+  await expect(feedback).toContainText("Kod e-postana gönderildi");
+  await expect(feedback).not.toContainText(/[A-F0-9]{12}/);
+  const result = await page.request.get(inbox + "/api/v1/search?query=" + encodeURIComponent("to:" + address));
+  const [message] = (await result.json()).messages;
+  const text = (await (await page.request.get(inbox + "/api/v1/message/" + message.ID)).json()).Text;
   const code = text.match(/[A-F0-9]{12}/)?.[0];
   if (!code) throw Error("Kod alınamadı");
   const values = { code, fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2",
@@ -66,6 +80,7 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   await page.locator("section.card").filter({hasText:"GameJam III"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
   await expect(article).toContainText("Bilgisayar Mühendisliği · Mühendislik Fakültesi");
+  await expect(article).not.toContainText(address);
   await expect(article).toContainText("PDF okuması · 2,84");
   await expect(article.getByText("Transkripti indir")).toHaveCount(0);
   await expect(article).toContainText("PDF saklanmadı");

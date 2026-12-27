@@ -27,14 +27,13 @@ async function limit(operation: string, email: string) {
 
 export async function sendCode(_: string, form: FormData) {
   const input = z.object({ eventId: z.uuid(), email: address }).safeParse(Object.fromEntries(form));
-  if (!input.success) return "Üniversite e-postasını kontrol et.";
+  if (!input.success) return "E-posta adresini kontrol et.";
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
-    const code = await queueStudentCode(input.data.eventId, input.data.email);
-    if (demoEnabled()) return code ? `Doğrulama kodun · ${code}` : "Takma adını ve başvuru dönemini kontrol et.";
-    return "Adres uygunsa doğrulama kodu e-posta kuyruğuna alındı.";
-  } catch {
-    return "Kod şu anda oluşturulamadı.";
+    const status = await queueStudentCode(input.data.eventId, input.data.email);
+    return status === "sent" ? "Kod e-postana gönderildi. Gelen kutunu ve spam klasörünü kontrol et." : "Doğrulama kodu e-posta kuyruğuna alındı.";
+  } catch (error) {
+    return error instanceof DomainError ? error.message : "Kod şu anda gönderilemedi.";
   }
 }
 

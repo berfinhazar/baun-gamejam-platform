@@ -2,7 +2,7 @@
 
 ## Sunumda gösterilecek akış
 
-1. `/kayit` sayfasında takma adla kod al. Kimlik ve iletişim alanlarında kurgu bilgiler kullan.
+1. `/kayit` sayfasında e-posta ile kod al. Diğer alanlarda kurgu bilgiler kullan.
 2. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. Sadece dönem ortalaması olan veya çelişkili genel ortalamalar içeren belgeler ortak ortamda kaydedilmez.
 3. `/hoca` üzerinden okunan GANO değerini karşılaştır. Ders ortamında PDF kalıcı depoya yazılmaz. Dosyanın boyutu, özeti ve GANO veritabanında kalır. Öğrencilik kontrolü için asıl belgeyi ayrıca incele.
 4. Onay veya puan eksikse asil ve yedek önizlemesindeki engeli göster. Ortak demo verilerini korumak için sunum sırasında kesinleştirmeyi kullanma.

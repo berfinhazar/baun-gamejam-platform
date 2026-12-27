@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { and, asc, count, eq, lte, or } from "drizzle-orm";
-import nodemailer from "nodemailer";
+import { createSmtpTransport } from "../modules/delivery/smtp";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { getDb } from "../db/client";
@@ -10,14 +10,7 @@ import { unseal } from "../modules/delivery/secrets";
 
 const { SMTP_URL, SMTP_FROM } = process.env;
 if (!SMTP_URL || !SMTP_FROM) throw new Error("SMTP_URL ve SMTP_FROM gerekli.");
-const smtp = new URL(SMTP_URL);
-if (!["smtp:", "smtps:"].includes(smtp.protocol)) throw new Error("SMTP adresi geçersiz.");
-const transport = nodemailer.createTransport({
-  host: smtp.hostname, port: Number(smtp.port || (smtp.protocol === "smtps:" ? 465 : 587)),
-  secure: smtp.protocol === "smtps:", requireTLS: smtp.protocol === "smtp:",
-  ...(smtp.username ? { auth: { user: decodeURIComponent(smtp.username), pass: decodeURIComponent(smtp.password) } } : {}),
-  connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
-});
+const transport = createSmtpTransport(SMTP_URL);
 const db = getDb();
 const payload = z.object({ subject: z.string().max(300), ciphertext: z.string() });
 let stopping = false;

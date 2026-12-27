@@ -227,7 +227,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
           {hasRejectionPriority && candidate.previousRejection && <span>Geçmiş ret +{selection?.rule.rejectionBonus}</span>}
         </p>}
         <p>{candidate.department} · {candidate.faculty}</p>
-        <p>{candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GANO {candidate.gpa === null ? "İnceleme bekliyor" : Number(candidate.gpa).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
+        <p>{candidate.email.endsWith("@students.gamejam.example.test") ? "Adres gizli" : candidate.email} · {candidate.category} · Sınıf {candidate.classYear} · GANO {candidate.gpa === null ? "İnceleme bekliyor" : Number(candidate.gpa).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
         <p>PDF okuması · {candidate.extracted === null ? "Otomatik değer yok. Belgeden kontrol et." : Number(candidate.extracted).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</p>
         <p>Karar · {({submitted:"Başvuru alındı", under_review:"İnceleniyor", accepted:"Asil", waitlisted:"Yedek", rejected:"Reddedildi"} as Record<string,string>)[candidate.status] ?? candidate.status}</p>
         <p>Belge · {candidate.evidence === "verified" ? "Doğrulandı" : candidate.evidence === "additional_evidence" ? "Ek belge istendi" : "İnceleme bekliyor"} · {candidate.average == null ? "Puan bekliyor" : "Puanlandı"}{deliveries.find(({ applicationId }) => applicationId === candidate.id) &&

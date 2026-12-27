@@ -25,3 +25,9 @@ export function unseal(value: string, purpose: string) {
 export function studentHash(value: string) {
   return createHmac("sha256", key()).update("student_number\0").update(value).digest("hex");
 }
+
+// Shared course accounts must never see the delivery address.
+export function courseAlias(eventId: string, email: string) {
+  const id = createHmac("sha256", key()).update("course_email\0").update(eventId).update("\0").update(email).digest("hex");
+  return id.slice(0, 40) + "@students.gamejam.example.test";
+}

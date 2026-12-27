@@ -4,7 +4,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import { applicationAnswers, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
-import { seal, studentHash } from "../delivery/secrets";
+import { createSmtpTransport } from "../delivery/smtp";
+import { courseAlias, seal, studentHash } from "../delivery/secrets";
 import { deletePrivateFile, putPrivatePdf, scanPrivateFile, verifyPdf } from "../delivery/storage";
 import { baseApplicationKeys, DomainError } from "../events/service";
 import { fieldsInput, formOptions, openForm, customAnswer } from "./form";
@@ -16,34 +17,53 @@ function digest(eventId: string, email: string, code: string) {
 
 export async function queueStudentCode(eventId: string, email: string) {
   const db = getDb();
-  if (demoEnabled() && !email.endsWith("@students.gamejam.example.test")) return;
+  const course = demoEnabled();
+  if (!await openForm(db, eventId)) throw new DomainError("Başvuru dönemi kapalı.");
+  const code = randomBytes(6).toString("hex").toUpperCase();
+  const hash = digest(eventId, email, code);
+  const text = `Game Jam başvuru kodun: ${code}\n\nKod 15 dakika geçerlidir. Bu işlemi sen başlatmadıysan mesajı yok say.`;
+  const expiresAt = new Date(Date.now() + 900_000);
+  if (course) {
+    const { COURSE_SMTP_URL, COURSE_SMTP_FROM } = process.env;
+    if (!COURSE_SMTP_URL || !COURSE_SMTP_FROM) throw new DomainError("E-posta gönderimi henüz yapılandırılmadı.");
+    // Never connect the shared database's general notification queue to a real mailbox.
+    const alias = courseAlias(eventId, email);
+    await db.insert(authTokens).values({ email: alias, tokenHash: hash, purpose: "applicant_access", expiresAt });
+    try {
+      const result = await createSmtpTransport(COURSE_SMTP_URL).sendMail({
+        from: COURSE_SMTP_FROM, to: { name: "", address: email }, subject: "Game Jam başvuru kodu", text,
+      });
+      if (!result.accepted.length) throw new Error();
+    } catch {
+      await db.delete(authTokens).where(eq(authTokens.tokenHash, hash));
+      throw new DomainError("Kod gönderilemedi. Adresini kontrol edip tekrar dene.");
+    }
+    return "sent";
+  }
   const domain = email.slice(email.lastIndexOf("@") + 1);
   const [allowed] = await db.select({ id: studentEmailDomains.id }).from(studentEmailDomains)
     .where(and(eq(studentEmailDomains.domain, domain), eq(studentEmailDomains.active, true)));
-  if (!allowed || !await openForm(db, eventId)) return;
-  const code = randomBytes(6).toString("hex").toUpperCase();
-  const hash = digest(eventId, email, code);
-  const ciphertext = seal(`Başvuru doğrulama kodun: ${code}\nKod 15 dakika geçerlidir.`, "outbox");
+  if (!allowed) throw new DomainError("Etkinlikte kabul edilen üniversite e-posta adresini kullan.");
+  const ciphertext = seal(text, "outbox");
   await db.transaction(async (tx) => {
-    await tx.insert(authTokens).values({ email, tokenHash: hash, purpose: "applicant_access", expiresAt: new Date(Date.now() + 900_000) });
-    if (demoEnabled()) return;
+    await tx.insert(authTokens).values({ email, tokenHash: hash, purpose: "applicant_access", expiresAt });
     await tx.insert(outboxMessages).values({
       eventId, recipient: email, kind: "application.verify", dedupeKey: hash, state: "pending",
       payload: { subject: "BAÜN Game Jam başvuru kodu", ciphertext },
     });
   });
-  if (demoEnabled()) return code;
+  return "queued";
 }
 
 export async function submitApplication(input: z.infer<typeof fieldsInput>, transcript: File, custom: FormData) {
   const db = getDb();
+  const demo = demoEnabled();
+  const email = demo ? courseAlias(input.eventId, input.email) : input.email;
   const tokenHash = digest(input.eventId, input.email, input.code);
   const validToken = (now: Date) => and(eq(authTokens.tokenHash, tokenHash), eq(authTokens.purpose, "applicant_access"),
-    eq(authTokens.email, input.email), isNull(authTokens.consumedAt), gt(authTokens.expiresAt, now));
+    eq(authTokens.email, email), isNull(authTokens.consumedAt), gt(authTokens.expiresAt, now));
   const [token] = await db.select({ id: authTokens.id }).from(authTokens).where(validToken(new Date()));
   if (!token || !await openForm(db, input.eventId)) throw new DomainError("Kod geçersiz veya başvuru süresi dolmuş.");
-  const demo = demoEnabled();
-  if (demo && !input.email.endsWith("@students.gamejam.example.test")) throw new DomainError("Başvuru kodunu aldığın takma adı kullan.");
   const bytes = await verifyPdf(transcript);
   if (!bytes) throw new DomainError("En fazla 10 MiB geçerli bir PDF yükle.");
   if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
@@ -74,7 +94,7 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       }).onConflictDoUpdate({ target: studentIdentities.studentNumberHash, set: { studentNumberHash } }).returning({ id: studentIdentities.id });
 
       const [old] = await tx.select().from(applications).where(and(eq(applications.eventId, input.eventId), eq(applications.studentId, identity.id))).for("update");
-      if (old && (old.email !== input.email || !["submitted", "under_review"].includes(old.status))) {
+      if (old && (old.email !== email || !["submitted", "under_review"].includes(old.status))) {
         throw new DomainError("Bu başvuru yeniden gönderilemez.");
       }
 
@@ -91,7 +111,7 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       }).returning({ id: files.id });
       const values = {
         eventId: input.eventId, formVersionId: form.id, categoryId: input.categoryId, studentId: identity.id,
-        email: input.email, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
+        email, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
         classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now, updatedAt: now,
         status: "submitted" as const,
       };
