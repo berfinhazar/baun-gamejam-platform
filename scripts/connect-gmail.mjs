@@ -7,8 +7,8 @@ import nodemailer from "nodemailer";
 
 function prompt(label, hidden = false) {
   // Never put credentials in process arguments, terminal history or logs.
-  const script = `text returned of (display dialog "${label}" with title "Game Jam · Gmail bağlantısı" default answer ""${hidden ? " with hidden answer" : ""})`;
-  return execFileSync("/usr/bin/osascript", ["-e", script], {encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim();
+  const script = `text returned of (display dialog "${label}" default answer ""${hidden ? " with hidden answer" : ""} with title "Game Jam · Gmail bağlantısı")`;
+  return execFileSync("/usr/bin/osascript", ["-e", "use scripting additions", "-e", "activate", "-e", script], {encoding:"utf8", stdio:["ignore","pipe","ignore"]}).trim();
 }
 
 let failure = "Giriş iptal edildi veya pencere açılamadı.";
