@@ -23,7 +23,7 @@ let folder: string;
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), "gamejam-"));
   for (const [key, value] of Object.entries({ BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "platform-secret-0123456789-0123456789",
-    APP_DATA_KEY: "1".repeat(64), APP_ENV: "test", STORAGE_DIR: folder })) vi.stubEnv(key, value);
+    APP_DATA_KEY: "1".repeat(64), APP_ENV: "test", DEMO_ACCESS: "", STORAGE_DIR: folder })) vi.stubEnv(key, value);
   close = await openTestDb();
 });
 beforeEach(() => signIn(null));

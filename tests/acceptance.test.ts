@@ -28,6 +28,7 @@ beforeAll(async () => {
   vi.stubEnv("BETTER_AUTH_SECRET", "acceptance-secret-0123456789-0123456789");
   vi.stubEnv("APP_DATA_KEY", "1".repeat(64));
   vi.stubEnv("APP_ENV", "test");
+  vi.stubEnv("DEMO_ACCESS", "");
   vi.stubEnv("STORAGE_DIR", storageRoot);
   close = await openTestDb();
 });
