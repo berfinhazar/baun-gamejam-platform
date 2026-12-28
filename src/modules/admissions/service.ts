@@ -3,7 +3,7 @@ import { extractGpa } from "./transcript";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applicationAnswers, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
+import { applicationAnswers, aiAssessments, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
 import { createSmtpTransport } from "../delivery/smtp";
 import { courseAlias, seal, studentHash } from "../delivery/secrets";
 import { deletePrivateFile, putPrivatePdf, scanPrivateFile, verifyPdf } from "../delivery/storage";
@@ -112,13 +112,16 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       const values = {
         eventId: input.eventId, formVersionId: form.id, categoryId: input.categoryId, studentId: identity.id,
         email, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
-        classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now, updatedAt: now,
+        classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now,
+        aiConsentAt: custom.get("aiConsent") === "on" ? now : null, updatedAt: now,
         status: "submitted" as const,
       };
       const [application] = old
         ? await tx.update(applications).set(values).where(eq(applications.id, old.id)).returning({ id: applications.id })
         : await tx.insert(applications).values(values).returning({ id: applications.id });
       if (old) await tx.update(candidateReviews).set({ completedAt: null }).where(eq(candidateReviews.applicationId, old.id));
+      // The old score describes answers that no longer exist. A job still running loses its row and cannot save.
+      if (old) await tx.delete(aiAssessments).where(eq(aiAssessments.applicationId, old.id));
       if (old) await tx.delete(applicationAnswers).where(eq(applicationAnswers.applicationId, old.id));
       if (customValues.length) await tx.insert(applicationAnswers).values(customValues.map((value) => ({
         ...value, eventId: input.eventId, applicationId: application.id,

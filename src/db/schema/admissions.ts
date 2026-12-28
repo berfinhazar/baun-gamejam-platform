@@ -93,6 +93,7 @@ export const applications = pgTable("applications", {
   gpa: numeric("gpa", { precision: 12, scale: 4 }),
   extractedGpa: numeric("extracted_gpa", { precision: 12, scale: 4 }),
   transcriptId: uuid("transcript_id").notNull(),
+  aiConsentAt: timestamp("ai_consent_at", { withTimezone: true }),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }).notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -245,6 +246,64 @@ export const candidateScores = pgTable("candidate_scores", {
     foreignColumns: [selectionCriteria.eventId, selectionCriteria.id],
   }),
   unique("candidate_scores_review_id_criterion_id_uq").on(table.reviewId, table.criterionId),
+]);
+
+/** Advisory only. Accepting a candidate always needs a separate organizer decision. */
+export const aiAssessments = pgTable("ai_assessments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  eventId: uuid("event_id").references(() => events.id).notNull(),
+  applicationId: uuid("application_id").notNull(),
+  ruleVersionId: uuid("rule_version_id").notNull(),
+  requestedBy: uuid("requested_by").references(() => users.id).notNull(),
+  state: text("state", { enum: ["queued", "processing", "done", "failed"] }).default("queued").notNull(),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  model: text("model"),
+  score: numeric("score", { precision: 12, scale: 4 }),
+  summary: text("summary"),
+  flags: jsonb("flags").$type<string[]>().default([]).notNull(),
+  githubState: text("github_state", { enum: ["none", "read", "unavailable"] }),
+  errorCode: text("error_code"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (table) => [
+  foreignKey({
+    name: "ai_assessments_application_id_scope_fk",
+    columns: [table.eventId, table.applicationId],
+    foreignColumns: [applications.eventId, applications.id],
+  }),
+  foreignKey({
+    name: "ai_assessments_rule_version_id_scope_fk",
+    columns: [table.eventId, table.ruleVersionId],
+    foreignColumns: [selectionRuleVersions.eventId, selectionRuleVersions.id],
+  }),
+  unique("ai_assessments_scope_uq").on(table.eventId, table.id),
+  unique("ai_assessments_application_rule_uq").on(table.applicationId, table.ruleVersionId),
+  index("ai_assessments_event_id_state_idx").on(table.eventId, table.state),
+  check("ai_assessments_1_ck", sql`${table.state} IN ('queued', 'processing', 'done', 'failed')`),
+  check("ai_assessments_2_ck", sql`${table.score} BETWEEN 0 AND 100`),
+  check("ai_assessments_3_ck", sql`${table.state} <> 'done' OR ${table.score} IS NOT NULL`),
+]);
+
+export const aiAssessmentScores = pgTable("ai_assessment_scores", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  eventId: uuid("event_id").references(() => events.id).notNull(),
+  assessmentId: uuid("assessment_id").notNull(),
+  criterionId: uuid("criterion_id").notNull(),
+  score: numeric("score", { precision: 12, scale: 4 }).notNull(),
+  reason: text("reason").notNull(),
+  quote: text("quote"),
+}, (table) => [
+  foreignKey({
+    name: "ai_assessment_scores_assessment_id_scope_fk",
+    columns: [table.eventId, table.assessmentId],
+    foreignColumns: [aiAssessments.eventId, aiAssessments.id],
+  }).onDelete("cascade"),
+  foreignKey({
+    name: "ai_assessment_scores_criterion_id_scope_fk",
+    columns: [table.eventId, table.criterionId],
+    foreignColumns: [selectionCriteria.eventId, selectionCriteria.id],
+  }),
+  unique("ai_assessment_scores_assessment_criterion_uq").on(table.assessmentId, table.criterionId),
 ]);
 
 export const selectionDecisions = pgTable("selection_decisions", {

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { seedDemo } from "../src/db/seed";
+import { seedDemoSelection } from "../src/db/demo-selection";
 import { accounts, users } from "../src/db/schema";
 import { hashPassword } from "../src/modules/identity/password";
 import { sql } from "drizzle-orm";
@@ -19,6 +20,7 @@ try {
   }
 
   await seedDemo(db);
+  await seedDemoSelection(db);
   if (password) {
     const profiles = await db.select({ id: users.id }).from(users)
       .where(sql`${users.email} in (
