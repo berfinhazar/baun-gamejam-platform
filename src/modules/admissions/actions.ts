@@ -1,6 +1,5 @@
 "use server";
 
-import { demoEnabled } from "../identity/demo";
 import { after } from "next/server";
 import { scoreEvent } from "./ai-scoring";
 import { inspectAnswers } from "./assistant";
@@ -32,7 +31,7 @@ export async function sendCode(_: string, form: FormData) {
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
     const status = await queueStudentCode(input.data.eventId, input.data.email);
-    return status === "sent" ? "Kod e-postana gönderildi. Gelen kutunu ve spam klasörünü kontrol et." : "Doğrulama kodu e-posta kuyruğuna alındı.";
+    return status === "sent" ? "Kod e-postana gönderildi. Gelmediyse spam klasörüne bak." : "Doğrulama kodu e-posta kuyruğuna alındı.";
   } catch (error) {
     return error instanceof DomainError ? error.message : "Kod şu anda gönderilemedi.";
   }
@@ -51,10 +50,8 @@ export async function apply(_: string, form: FormData) {
     after(() => scoreEvent(input.data.eventId).catch(() => console.error("Yeni başvuru hemen puanlanamadı.")));
     revalidatePath("/hoca");
     revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
-    const result = gpa === null ? "Not ortalamanı hoca belgenden kontrol edecek." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
-    if (demoEnabled()) return "Başvuru kaydedildi. " + (gpa === null ? "Not ortalamanı hoca ayrıca kontrol edecek."
-      : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4.");
-    return "Başvuru kaydedildi. " + result;
+    const read = gpa === null ? "Not ortalamanı hoca belgenden kontrol edecek." : `Transkriptten okunan GANO ${gpa.replace(".", ",")} / 4.`;
+    return `Başvurun kaydedildi. ${read} Sonuç e-postana gelecek, şimdilik giriş yapman gerekmez.`;
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";
   }

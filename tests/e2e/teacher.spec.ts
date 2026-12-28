@@ -33,14 +33,14 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   const inbox = process.env.MAILPIT_URL;
   if (!inbox) {
     await page.getByPlaceholder("E-posta adresini gir").fill(address);
-    await expect(page.locator(".apply-sidebar")).not.toContainText("Takma ad");
+    await expect(page.locator(".apply-verify")).not.toContainText("Takma ad");
     test.skip(true, "Tam gönderim testi için yerel Mailpit gerekli.");
     return;
   }
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(inbox)) throw Error("Yerel posta kutusu gerekli");
   await page.getByPlaceholder("E-posta adresini gir").fill(address);
-  await page.getByRole("button", { name: "E-postama kod gönder" }).click();
-  const feedback = page.locator(".apply-sidebar .action-feedback");
+  await page.getByRole("button", { name: "Kod gönder" }).click();
+  const feedback = page.locator(".apply-verify .action-feedback");
   await expect(feedback).toContainText("Kod e-postana gönderildi");
   await expect(feedback).not.toContainText(/[A-F0-9]{12}/);
   const result = await page.request.get(inbox + "/api/v1/search?query=" + encodeURIComponent("to:" + address));
@@ -48,7 +48,8 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   const text = (await (await page.request.get(inbox + "/api/v1/message/" + message.ID)).json()).Text;
   const code = text.match(/[A-F0-9]{12}/)?.[0];
   if (!code) throw Error("Kod alınamadı");
-  const values = { code, fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2",
+  await page.getByLabel("E-postana gelen kod").fill(code);
+  const values = { fullName:name, phone:"0000000000", studentNumber:serial, classYear:"2",
     "custom.tools":"Godot ve Blender", "custom.experience":"Bulmaca oyunu yaptım.", "custom.motivation":"Bir ekipte oyun tasarlamayı öğrenmek istiyorum." };
   for (const [key, value] of Object.entries(values)) await main.locator('[name="' + key + '"]').fill(value);
   const search = main.getByRole("combobox", { name: "Fakülte ve bölüm" });
