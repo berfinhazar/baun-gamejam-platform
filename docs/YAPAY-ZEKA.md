@@ -1,0 +1,41 @@
+# Yapay zekâ ile ön puanlama ve hoca onayı
+
+## Akış
+
+1. Aday formda ön puanlamaya isteğe bağlı onay verir. Onay zamanı `applications.ai_consent_at` alanında durur.
+2. Hoca `/hoca` üzerinden sıralı listeyi açar ve puanlamayı başlatır. İşler `ai_assessments` tablosuna yazılır, istek beklemeden döner, dörder başvuru paralel puanlanır.
+3. Liste kategori bazında iyiden kötüye sıralanır. Hoca kendi puanını kaydettiyse o adayda yapay zekâ önerisinin yerine hocanın puanı kullanılır. Sınıf ve geçmiş ret bonusları iki durumda da eklenir.
+4. Hoca adayları işaretler, gerekçe yazar ve onaylar. Karar, davet, denetim kaydı ve kabul e-postası tek transaction içinde yazılır. Bir aday uygun değilse hiçbir karar kaydedilmez.
+5. E-postayı `src/worker/email.ts` gönderir. Durum listede görünür. Kalıcı olarak başarısız gönderim aynı ekrandan yeniden sıraya alınır.
+
+Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. `queueAssessments` ve `drainAssessments` yalnızca `ai_assessments` ve `ai_assessment_scores` tablolarına yazar.
+
+## OpenAI'ye giden ve gitmeyen veri
+
+| Gider | Gitmez |
+|---|---|
+| Motivasyon, deneyim ve araç yanıtları (maskelenmiş, en fazla 3000 karakter) | Ad, öğrenci numarası, e-posta, telefon |
+| GANO ve başvuru kategorisi | Transkript dosyası ve metni |
+| Adayın sahip olduğu en yeni 10 açık GitHub deposunun adı, açıklaması, dili, yıldızı ve son güncelleme ayı | GitHub kullanıcı adı ve bağlantısı, portfolyo bağlantısı, bölüm, sınıf |
+
+- `privacy.ts` yanıtların içindeki adayın adını, bağlantıları, e-posta ve telefon biçimlerini siler. Aday başka birinin adını ya da farklı bir kişisel bilgiyi serbest metne yazarsa bu bilgi maskelenmez. Form bu yüzden uyarı gösterir.
+- İstek `store: false` ile yapılır. OpenAI belgelerine göre API verisi varsayılan olarak eğitimde kullanılmaz, kötüye kullanım kayıtları 30 güne kadar saklanabilir ([veri denetimleri](https://developers.openai.com/api/docs/guides/your-data)).
+- Onay vermeyen adayın verisi gönderilmez. Listede "elle puanla" notuyla görünür.
+- Gerçek öğrencilerle kullanmadan önce yurt dışına aktarım ve aydınlatma metni üniversitenin KVKK sorumlusuyla netleştirilmelidir.
+
+## Güvenlik kararları
+
+- Aday metni talimat değil veri olarak gönderilir. Modele seslenen metin listede uyarı olarak görünür. Bu önlem riski azaltır, sıfırlamaz. Son karar bu yüzden hocadadır.
+- Yanıt şemaya zorlanır. Ağırlıklı toplam sunucuda hesaplanır. Aralık dışındaki puan reddedilir. Başvuruda birebir geçmeyen alıntı gösterilmez.
+- Anahtar yalnızca sunucudaki `OPENAI_API_KEY` değişkenindedir. Hata iletileri kullanıcıya veya loga aktarılmaz, yalnızca hata türü saklanır.
+- `AI_DAILY_LIMIT` etkinlik başına 24 saatlik yeni puanlama sınırıdır (varsayılan 300).
+- OpenAI kesilirse başvurular "puanlanamadı" olarak kalır ve elle puanlama çalışmaya devam eder. GitHub okunamazsa modele bunu eksi puan nedeni yapmaması söylenir.
+- Aday başvurusunu yenilerse eski öneri silinir.
+
+## Ayarlar ve maliyet
+
+`OPENAI_MODEL` boşsa `gpt-6-luna` kullanılır. 28 Aralık 2026 fiyatı 1 milyon token için 0,10 dolar girdi, 0,50 dolar çıktıdır ([model sayfası](https://developers.openai.com/api/docs/models/gpt-6-luna)). `GITHUB_TOKEN` izin gerektirmez, onsuz GitHub saatte 60 isteğe izin verir.
+
+## Test kapsamı ve sınırlar
+
+`tests/ai-scoring.test.ts` maskelemeyi, onaysız adayı, sıralamayı, yetkisiz erişimi, toplu onayın bütünlüğünü, bakiye hatasını ve GitHub kesintisini sahte OpenAI yanıtlarıyla sınar. Modelin gerçek puan kalitesi ölçülmedi. Portfolyo bağlantıları otomatik açılmaz, hoca inceler. Transkriptten yalnızca GANO okunur, ders notları değerlendirilmez.
