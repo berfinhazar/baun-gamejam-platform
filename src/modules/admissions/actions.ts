@@ -10,7 +10,7 @@ import { getDb } from "../../db/client";
 import { DomainError } from "../events/service";
 import { getActor } from "../identity/access";
 import { authSettings } from "../identity/auth";
-import { consumeSignInAttempt } from "../identity/rate-limit";
+import { clientAddress, consumeSignInAttempt } from "../identity/rate-limit";
 import { fieldsInput } from "./form";
 import { decideApplication, recordEvidence, respondToInvitation } from "./review";
 import { queueStudentCode, submitApplication } from "./service";
@@ -19,7 +19,7 @@ const address = z.string().trim().toLowerCase().email().max(254);
 
 async function limit(operation: string, email: string) {
   const request = await headers();
-  const ip = process.env.TRUST_CADDY_PROXY === "true" ? request.get("x-real-ip") ?? "unknown" : "local";
+  const ip = clientAddress(request);
   const secret = authSettings().secret;
   return await consumeSignInAttempt(getDb(), secret, operation, ip, 30)
     && await consumeSignInAttempt(getDb(), secret, `${operation}.address`, email, 5);

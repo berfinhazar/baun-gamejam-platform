@@ -27,6 +27,9 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       CLAMD_HOST: ${CLAMD_HOST:-clamav}
       CLAMD_PORT: ${CLAMD_PORT:-3310}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -50,6 +53,8 @@ services:
       APP_DATA_KEY: ${APP_DATA_KEY:-}
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BETTER_AUTH_URL: https://${WEB_HOST:?required}
     depends_on:
       migrate:
         condition: service_completed_successfully

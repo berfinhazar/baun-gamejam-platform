@@ -12,13 +12,12 @@ import { applications, eventRoles, events } from "../../db/schema";
 export default async function TeacherPage() {
   const actor = await getActor(await headers());
   if (!actor) return <Shell><AccessFrame title="Hoca girişi" label="Başvuru değerlendirme">
-    <p>Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap.</p>
-    {demoEnabled() && <form action="/api/auth/demo" method="post">
-      <input type="hidden" name="teacher" value="1" />
-      <button className="button" name="role" value="organizer">Değerlendirme panelini aç ↗</button>
-    </form>}
+    <p>{demoEnabled() ? "Başvuruları incelemek için sana iletilen kullanıcı adı ve parolayla giriş yap."
+      : "Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap."}</p>
     <AuthForm endpoint="/api/auth/sign-in/email" submit="Hoca paneline gir" destination="/hoca" fields={[
-      { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
+      demoEnabled()
+        ? { name: "email", label: "Kullanıcı adı", type: "text", autoComplete: "username", maxLength: 254 }
+        : { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
       { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
     ]} />
     <Link href="/giris" className="world-text-link">Katılımcı girişi ↗</Link>

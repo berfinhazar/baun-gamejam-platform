@@ -50,6 +50,7 @@ erDiagram
         uuid student_id FK
         uuid user_id FK
         text email
+        text delivery_ciphertext
         text full_name
         text phone
         uuid department_id FK
