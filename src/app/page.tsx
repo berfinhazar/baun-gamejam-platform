@@ -2,6 +2,7 @@ import { demoEnabled } from "../modules/identity/demo";
 
 import Link from "next/link";
 import { ProjectRail } from "../components/project-rail";
+import ApplyPage from "./etkinlik/[slug]/basvuru/page";
 import { SiteNav } from "../components/site-nav";
 import { WorldPortal } from "../components/world-portal";
 import { WorldPath } from "../components/world-path";
@@ -124,6 +125,27 @@ export default async function HomePage() {
                   </Link>
                 </li>
               </ProjectRail>
+            )}
+          </div>
+        </section>
+
+        <section className="site home-apply" id="basvuru" aria-labelledby="apply-title">
+          <div className="world-width world-section">
+            <div className="world-section-head">
+              <div>
+                <p className="world-kicker">
+                  <span /> BAŞVURU
+                </p>
+                <h2 id="apply-title">Yola çık.</h2>
+              </div>
+            </div>
+            {event && applicationOpen ? (
+              <ApplyPage params={Promise.resolve({ slug: event.slug })} embedded />
+            ) : (
+              <p className="world-description">
+                Şu anda açık başvuru dönemi yok. Önceden davet aldıysan{" "}
+                <Link href="/giris" className="world-text-link">hesabına giriş yapabilirsin</Link>.
+              </p>
             )}
           </div>
         </section>

@@ -31,7 +31,7 @@ const publicItems: Item[] = [
   { href: "/#program", label: "Program", note: "Eğitim, ekip ve yarışma", section: "program", region: "camp" },
   { href: "/#oyunlar", label: "Oyunlar", note: "Yayımlanan oyunlar", section: "oyunlar", region: "crystal" },
   { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", region: "ruins" },
-  { href: "/kayit", label: "Başvuru", note: "Kampa katılmak için", region: "camp" },
+  { href: "/kayit", label: "Başvuru", note: "Kampa katılmak için", section: "basvuru", region: "camp" },
 ];
 const memberItems: Item[] = [
   { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", region: "ruins" },
@@ -128,14 +128,15 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
   }, []);
 
   const current = (item: Item) => {
-    if (item.section) return home && item.section === section ? "location" as const : undefined;
+    if (home) return item.section && item.section === section ? "location" as const : undefined;
+    if (item.section === "basvuru" && path.endsWith("/basvuru")) return "page" as const;
     return path === item.href || path.startsWith(`${item.href}/`) ? "page" as const : undefined;
   };
   const links = (withNotes: boolean) => items.map((item) => (
-    <li key={item.href} data-region={item.region}>
+    <li key={item.label} data-region={item.region}>
       <Link
         prefetch={false}
-        href={item.href}
+        href={home && item.section ? `/#${item.section}` : item.href}
         data-section={item.section}
         aria-current={current(item)}
         onClick={() => menu.current?.close()}
