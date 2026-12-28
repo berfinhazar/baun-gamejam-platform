@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { SiteNav } from "../../../../../components/site-nav";
 import Link from "next/link";
 import { WorldMotion } from "../../../../../components/world-motion";
 import "../../../../world.css";
@@ -43,11 +44,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
   return <div className="game-world site">
     <a className="skip-link" href="#oyun-icerigi">İçeriğe geç</a>
-    <header className="world-nav">
-      <Link href="/" className="world-brand"><span className="world-mark" aria-hidden="true" /> BAÜN<span>GAME JAM</span></Link>
-      <nav aria-label="Oyun gezinmesi"><Link href="/#oyunlar">Oyun vitrini</Link><Link href="/arsiv">Arşiv</Link></nav>
-      <Link href="/giris" className="world-login">Giriş yap ↗</Link>
-    </header>
+    <SiteNav />
     <main id="oyun-icerigi" tabIndex={-1}>
       <section data-scroll-scene className="world-scroll world-detail-scroll">
         <div className="world-scene">
