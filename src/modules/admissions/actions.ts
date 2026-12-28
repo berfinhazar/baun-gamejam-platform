@@ -1,7 +1,7 @@
 "use server";
 
-import { demoEnabled } from "../identity/demo";
 import { after } from "next/server";
+import { scoreEvent } from "./ai-scoring";
 import { inspectAnswers } from "./assistant";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -10,7 +10,7 @@ import { getDb } from "../../db/client";
 import { DomainError } from "../events/service";
 import { getActor } from "../identity/access";
 import { authSettings } from "../identity/auth";
-import { consumeSignInAttempt } from "../identity/rate-limit";
+import { clientAddress, consumeSignInAttempt } from "../identity/rate-limit";
 import { fieldsInput } from "./form";
 import { decideApplication, recordEvidence, respondToInvitation } from "./review";
 import { queueStudentCode, submitApplication } from "./service";
@@ -19,7 +19,7 @@ const address = z.string().trim().toLowerCase().email().max(254);
 
 async function limit(operation: string, email: string) {
   const request = await headers();
-  const ip = process.env.TRUST_CADDY_PROXY === "true" ? request.get("x-real-ip") ?? "unknown" : "local";
+  const ip = clientAddress(request);
   const secret = authSettings().secret;
   return await consumeSignInAttempt(getDb(), secret, operation, ip, 30)
     && await consumeSignInAttempt(getDb(), secret, `${operation}.address`, email, 5);
@@ -31,7 +31,7 @@ export async function sendCode(_: string, form: FormData) {
   try {
     if (!await limit("application-code", input.data.email)) return "Çok fazla istek. Daha sonra tekrar dene.";
     const status = await queueStudentCode(input.data.eventId, input.data.email);
-    return status === "sent" ? "Kod e-postana gönderildi. Gelen kutunu ve spam klasörünü kontrol et." : "Doğrulama kodu e-posta kuyruğuna alındı.";
+    return status === "sent" ? "Kod e-postana gönderildi. Gelmediyse spam klasörüne bak." : "Doğrulama kodu e-posta kuyruğuna alındı.";
   } catch (error) {
     return error instanceof DomainError ? error.message : "Kod şu anda gönderilemedi.";
   }
@@ -46,11 +46,12 @@ export async function apply(_: string, form: FormData) {
     const { gpa } = await submitApplication(input.data, file, form);
     const answers = ["motivation", "experience", "tools"].map(key => ({ key, value: form.get("custom." + key) }));
     after(async () => { await inspectAnswers(answers); });
+    // The applicant's answer does not wait for the model. A failure here is retried by the background sweep.
+    after(() => scoreEvent(input.data.eventId).catch(() => console.error("Yeni başvuru hemen puanlanamadı.")));
     revalidatePath("/hoca");
     revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
-    const result = gpa === null ? "GANO net okunamadı. Belge incelemeye alındı." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
-    if (demoEnabled()) return "Başvuru kaydedildi. Transkriptten okunan GANO " + gpa?.replace(".", ",") + " / 4. PDF saklanmadı.";
-    return "Başvuru kaydedildi. " + result;
+    const read = gpa === null ? "Not ortalamanı hoca belgenden kontrol edecek." : `Transkriptten okunan GANO ${gpa.replace(".", ",")} / 4.`;
+    return `Başvurun kaydedildi. ${read} Sonuç e-postana gelecek, şimdilik giriş yapman gerekmez.`;
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";
   }

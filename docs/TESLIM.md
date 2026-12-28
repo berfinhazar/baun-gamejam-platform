@@ -1,23 +1,25 @@
 # Sunum ve demo
 
+[Yapay zekâ ile ön puanlama ve hoca onayı](YAPAY-ZEKA.md)
+
 [Transkript doğrulama, test sonuçları ve canlı değişiklik çalışması](TRANSKRIPT.md)
 
 ## Sunum sırası
 
 1. Ana sayfadan Başvuru bağlantısını aç. Değerlendirme kutusunda etkinliğin ölçütlerini ve varsa bonusları incele.
 2. Kişisel e-posta adresine doğrulama kodu iste. Gelen kutundaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, PDF saklanmaz.
-3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Değerlendirme panelini açıp etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
+3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Formda hazır gelen örnek hesapla giriş yap. Yerelde `TEACHER_PASSWORD` tanımlı değilse kullanıcı adı `hoca`, parola `DEMO_PASSWORD` değeridir. Etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
 4. Panelde istatistikleri filtrele, CSV indir veya yazdırma ekranından PDF kaydet. Diğer rolleri incelemek için çıkış yapıp giriş sayfasına dön.
 5. Arşivdeki oyunları ayrı oyun adresinden aç.
 
 ## Ayrı demo kurulumu
 
-[Render kurulumunu başlat](https://render.com/deploy?repo=https://github.com/berfinhazar/baun-gamejam-platform). Bu bağlantı kurulum ekranını açar. Yayın sonrası paylaşılacak adres web servisinin HTTPS adresidir.
+Adım adım kurulum [CANLI-YAYIN.md](CANLI-YAYIN.md) belgesindedir.
 
 - `render.yaml` web, statik oyun sitesi ve PostgreSQL tanımlar. Oluşan oyun adresi farklıysa web servisinde `GAMES_ORIGIN` değerini güncelle ve yeniden dağıt.
 - `scripts/start-demo.mjs` her açılışta migrasyonları ve sentetik verileri uygular. Veritabanının adı `gamejam_demo` olmalıdır. `/api/health` veritabanına erişebildiğinde 200 döner.
 - Yerel demo için ayrı bir boş `gamejam_demo` veritabanı oluştur. `DATABASE_URL` bu veritabanına yönelmelidir. `APP_ENV=test`, `DEMO_ACCESS=true`, rastgele bir `DEMO_PASSWORD` (12–128 karakter), `BETTER_AUTH_SECRET` ve `APP_DATA_KEY` tanımla. README’deki migrasyon, seed ve yerel sunucu komutlarını çalıştır.
-- Ortak roller yönetici erişimi içerir. Gerçek kişisel veri, üretim anahtarları veya genel e-posta işçisini kullanma. Yalnızca doğrulama için ayrı bir SMTP hesabı kullan. Sunumdan sonra demoyu kapat. Üretimde ayrı bir veritabanı ve `APP_ENV=production` kullan.
+- Tek tıkla giriş yalnızca başvuru sahibi, katılımcı, eğitmen, asistan ve jüri rollerini açar. Organizatör ve yönetici parola ister. Gerçek öğrenci verisi veya üretim anahtarı kullanma. Yalnızca doğrulama için ayrı bir SMTP hesabı kullan. Sunumdan sonra demoyu kapat. Üretimde ayrı bir veritabanı ve `APP_ENV=production` kullan.
 
 ## Kontrol kapsamı
 
@@ -39,7 +41,9 @@ Yerel web ve oyun sunucuları açıkken `LOCAL_DEMO_TEST=true npm run test:e2e -
 
 ## Ders ortamında e-posta doğrulaması
 
-Sunucunun gizli ortam değişkenlerinde `COURSE_SMTP_FROM` onaylı göndericiyi, `COURSE_SMTP_URL` ise SMTP bağlantısını belirtir. URL biçimi README'deki SMTP ayarıyla aynıdır. Sunucuyu yeniden başlat. Genel bildirim işçisini ortak veritabanına bağlama. Kod gönderimi SMTP sunucusu iletiyi kabul ettiğinde başarılı sayılır. Kod ekranda gösterilmez. Kişisel adresin doğrulanması öğrenci statüsünü kanıtlamaz.
+Sunucunun gizli ortam değişkenlerinde `COURSE_SMTP_FROM` onaylı göndericiyi, `COURSE_SMTP_URL` ise SMTP bağlantısını belirtir. URL biçimi README'deki SMTP ayarıyla aynıdır. SMTP yerine `BREVO_API_KEY` tanımlanırsa iletiler HTTPS ile gider. Sunucuyu yeniden başlat. Kod gönderimi sağlayıcı iletiyi kabul ettiğinde başarılı sayılır. Kod ekranda gösterilmez. Kişisel adresin doğrulanması öğrenci statüsünü kanıtlamaz.
+
+Başvuru alındı, kabul ve sonuç iletilerini web süreci içindeki kuyruk işçisi gönderir. Formdan başvuran kişinin adresi şifreli saklanır ve yalnızca gönderim anında açılır. Kurgu adayların kutusu olmadığından iletileri `COURSE_MAIL_INBOX` adresine, ilk satırda adayın adıyla gider. Bu değer yoksa gönderilmiş sayılmaz. Demo ziyaretçilerinin yazdığı duyurular e-postayla gönderilmez.
 
 Tarayıcı testinde dışarıya ileti aktarmayan, yerel bir Mailpit sunucusu kullan. Sadece test için `COURSE_SMTP_URL` değerini bu sunucunun TLS etkin SMTP portuna yönlendir. Test sürecinde `MAILPIT_URL=http://127.0.0.1:8025` ayarla. Test, rastgele bir .test alıcısına gelen kodu yerel posta kutusundan okur.
 

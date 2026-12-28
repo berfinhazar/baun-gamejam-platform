@@ -2,15 +2,16 @@
 
 import { startTransition, useActionState, type ReactNode } from "react";
 
-export function ActionForm({ action, label, children, confirm, pendingMessage }: {
+export function ActionForm({ action, label, children, confirm, pendingMessage, id }: {
   action: (state: string, data: FormData) => Promise<string>;
   label: string;
   children?: ReactNode;
   confirm?: string;
   pendingMessage?: string;
+  id?: string;
 }) {
   const [message, dispatch, pending] = useActionState(action, "");
-  return <form className="form" action={dispatch} aria-busy={pending} onSubmit={(event) => {
+  return <form className="form" id={id} action={dispatch} aria-busy={pending} onSubmit={(event) => {
     if (confirm && !window.confirm(confirm)) { event.preventDefault(); return; }
     if (event.currentTarget.closest(".apply-layout")) {
       event.preventDefault();

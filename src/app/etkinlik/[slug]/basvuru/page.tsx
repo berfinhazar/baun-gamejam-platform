@@ -1,3 +1,4 @@
+import { TranscriptInput } from "../../../../components/transcript-input";
 import { ProgramSearch } from "../../../../components/program-search";
 import { ApplicationProgress } from "../../../../components/application-progress";
 import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
@@ -48,71 +49,78 @@ export default async function ApplyPage({ params, embedded = false }: { params: 
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin ortak panelde görünmez. Diğer alanlarda kişisel bilgilerini kullanma.</p>}
+          <p className="apply-intro"><strong>Hesap açman gerekmez.</strong> Sonuç e-postana gelir. Kabul edilirsen hesabını o e-postadaki bağlantıyla açarsın.</p>
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
-          <ApplicationEmail><div className="apply-columns">
-            <aside className="apply-sidebar">
-              <section className="apply-panel" aria-labelledby="apply-verification">
-                <h2 id="apply-verification"><span aria-hidden="true">01</span>E-posta doğrulaması</h2>
-                <p>{demo && "Kişisel e-postanı da kullanabilirsin. "}E-postana gelen tek kullanımlık kodu 15 dakika içinde ikinci adıma gir.</p>
-                <ActionForm action={sendCode} label="E-postama kod gönder" pendingMessage="Kodun gönderiliyor…">
-                  <input type="hidden" name="eventId" value={event.id} />
-                  <EmailInput demo={demo} />
-                </ActionForm>
-              </section>
-              <details className="apply-panel apply-guide">
-                <summary>Başvurular nasıl değerlendirilir?</summary>
-                <p>Organizatör önce öğrencilik durumunu doğrular. Asil ve yedek kararları, yayımlanan ölçütler ve kategori kontenjanı üzerinden gerekçelendirilir.</p>
-                {!!selection?.criteria.length && <ul className="list">{selection.criteria.map((item) =>
-                  <li key={item.id}>{item.label} <small>Ağırlık %{Number(item.weight)}</small></li>)}</ul>}
-                {Array.isArray(selection?.rule.classPriorityYears) && selection.rule.classPriorityYears.length > 0 &&
-                  <p>Sınıf bonusu · {selection.rule.classPriorityYears.join(", ")}. sınıflara +{selection.rule.classBonus} puan</p>}
-                {selection?.rule.previousRejectionPriority && <p>Önceki yıllarda ret alan adaylara +{selection.rule.rejectionBonus} puan eklenir.</p>}
-              </details>
-            </aside>
+          <ApplicationEmail>
+            <section className="apply-panel apply-verify" aria-labelledby="apply-verification">
+              <h2 id="apply-verification"><span aria-hidden="true">1</span>E-postanı doğrula</h2>
+              <ActionForm action={sendCode} label="Kod gönder" pendingMessage="Kodun gönderiliyor…">
+                <input type="hidden" name="eventId" value={event.id} />
+                <EmailInput demo={demo} />
+              </ActionForm>
+              <div className="form"><label>E-postana gelen kod
+                <input form="basvuru-formu" name="code" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false}
+                  pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakter" title="E-postandaki 12 karakterli kod" required />
+                <small>Kod 15 dakika geçerlidir.</small>
+              </label></div>
+            </section>
 
             <section className="apply-panel apply-main" aria-labelledby="apply-details">
-              <h2 id="apply-details"><span aria-hidden="true">02</span>Başvuru formu</h2>
-              <ActionForm action={apply} label={demo ? "Başvuruyu kaydet" : "Başvuruyu gönder"} pendingMessage="Son kontrol… Başvurun kaydediliyor.">
+              <h2 id="apply-details"><span aria-hidden="true">2</span>Formu doldur</h2>
+              {demo && <p className="apply-notice">Bu bir ders projesidir, başvurun Teknokent’e iletilmez. Paneli örnek hesapla herkes açabilir, bu yüzden forma gerçek kişisel bilgilerini yazma. E-postan şifrelenerek saklanır ve panelde görünmez.</p>}
+              <ActionForm id="basvuru-formu" action={apply} label={demo ? "Başvuruyu kaydet" : "Başvuruyu gönder"} pendingMessage="Son kontrol… Başvurun kaydediliyor.">
                 <input type="hidden" name="eventId" value={event.id} />
-                <ApplicationProgress />
                 <fieldset className="apply-fields">
-                  <legend>Kimlik ve iletişim</legend>
+                  <legend>Sen</legend>
                   <label className="apply-full">Ad soyad<input name="fullName" placeholder="Adını ve soyadını gir" autoComplete={demo ? "off" : "name"} required /></label>
                   <EmailInput demo={demo} mirror />
-                  <label>Doğrulama kodu<input name="code" autoComplete="one-time-code" pattern="[A-Z0-9]{12}" maxLength={12} placeholder="12 karakterli kodu gir" required /></label>
                   <label>Öğrenci numarası<input name="studentNumber" placeholder="Okul numaranı gir" pattern="[0-9]{4,24}" inputMode="numeric" required /></label>
                   <label>Telefon<input type="tel" name="phone" placeholder="05xx xxx xx xx" autoComplete={demo ? "off" : "tel"} required /></label>
                 </fieldset>
                 <fieldset className="apply-fields">
-                  <legend>Öğrenim bilgileri</legend>
+                  <legend>Okulun</legend>
                   <ProgramSearch programs={options.programs} />
                   <label>Sınıf<input type="number" name="classYear" placeholder="Sınıfını gir" min={1} max={20} required /></label>
-                  <label className="apply-full">Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
+                  <label>Başvuru kategorisi<select name="categoryId" defaultValue="" required><option value="" disabled>Seçim yap</option>
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
                   <div className="apply-full apply-file">
-                    <label htmlFor="transcript">Transkript · PDF yükle</label>
-                    <p id="gpa-help">{demo ? "GANO sunucuda okunur ve ortak panelde görünür. PDF saklanmaz. Kişisel bilgilerini gizleyip GANO satırını metin olarak bırak." : "GANO gönderim sırasında belgeden okunur. Okunamazsa hoca kontrol eder."} En fazla 10 MB ve 40 sayfa, şifresiz PDF.</p>
-                    <input id="transcript" name="transcript" type="file" accept="application/pdf,.pdf" aria-describedby="gpa-help" required />
+                    <label htmlFor="transcript">Transkriptini yükle (PDF)</label>
+                    <TranscriptInput />
                   </div>
                 </fieldset>
                 {!!extra.length && <fieldset className="apply-fields">
-                  <legend>Ek bilgiler</legend>
-                  <small className="apply-full">Yerel yapay zekâ, motivasyon, deneyim ve araç yanıtlarından değerlendiren ekibe alıntılar gösterir. Kararı ekip verir. Bu alanlara kişisel bilgi yazma.</small>
+                  <legend>Oyun geliştirme</legend>
                   {extra.map(({ key, label, fieldType, required }) => (
                     <label className={fieldType === "long_text" ? "apply-full" : undefined} key={key}>
-                      {label}{!required && <small>İsteğe bağlı</small>}
-                      {fieldType === "long_text" ? <textarea name={`custom.${key}`} placeholder={label + " gir"} required={required} maxLength={6000} rows={4} />
-                        : <input name={`custom.${key}`} placeholder={label + " gir"} required={required} type={fieldType === "url" || fieldType === "email" ? fieldType
+                      <span>{label}{!required && <small> · İsteğe bağlı</small>}</span>
+                      {fieldType === "long_text" ? <textarea name={`custom.${key}`} required={required} maxLength={6000} rows={4} />
+                        : <input name={`custom.${key}`} placeholder={fieldType === "url" ? "https://" : undefined} required={required} type={fieldType === "url" || fieldType === "email" ? fieldType
                           : fieldType === "phone" ? "tel" : fieldType === "integer" || fieldType === "decimal" ? "number" : "text"}
                           step={fieldType === "decimal" ? "any" : undefined} />}
                     </label>
                   ))}
                 </fieldset>}
+                <div className="apply-consent">
+                  <label className="check"><input type="checkbox" name="aiConsent" aria-describedby="ai-help" />
+                    <span>Başvurumun yapay zekâ ile ön puanlanmasına onay veriyorum.<small> · İsteğe bağlı</small></span></label>
+                  <small id="ai-help">Yanıtların, GANO değerin, kategorin ve GitHub’daki herkese açık depoların özeti yurt dışındaki OpenAI servisine gönderilir. Adın, numaran, iletişim bilgilerin, bölümün ve transkriptin gönderilmez. Kararı hoca verir. Onay vermezsen elle puanlanırsın, bu aleyhine kullanılmaz.</small>
+                </div>
+                <ApplicationProgress />
               </ActionForm>
             </section>
-          </div></ApplicationEmail>
+            <details className="apply-guide">
+              <summary>Başvurular nasıl değerlendirilir?</summary>
+              <p>Organizatör önce öğrencilik durumunu doğrular. Asil ve yedek kararları, yayımlanan ölçütler ve kategori kontenjanı üzerinden gerekçelendirilir.</p>
+              {!!selection?.criteria.length && <ul className="list">{selection.criteria.map((item) =>
+                <li key={item.id}>{item.label} <small>Ağırlık %{Number(item.weight)}</small></li>)}</ul>}
+              {Array.isArray(selection?.rule.classPriorityYears) && selection.rule.classPriorityYears.length > 0 &&
+                <p>Sınıf bonusu · {selection.rule.classPriorityYears.join(", ")}. sınıflara +{selection.rule.classBonus} puan</p>}
+              {selection?.rule.previousRejectionPriority && <p>Önceki yıllarda ret alan adaylara +{selection.rule.rejectionBonus} puan eklenir.</p>}
+              <p>{demo ? "Transkriptinden yalnızca not ortalaman okunur ve değerlendiren ekibe gösterilir. PDF dosyası saklanmaz."
+                : "Transkriptinden not ortalaman okunur. Dosyayı yalnızca değerlendiren ekip açabilir."} Dosya yapay zekâya gönderilmez.</p>
+            </details>
+          </ApplicationEmail>
         </>}
     </div>
   </Frame>;

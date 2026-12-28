@@ -9,15 +9,17 @@ export function ApplicationProgress() {
     const form = host.current?.closest("form");
     if (!form) return;
     const update = () => {
-      const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(":required"));
+      const fields = Array.from(form.elements).filter((field): field is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+        field.matches(":required"));
       setScore({ ready: fields.filter(field => field.validity.valid).length, total: fields.length });
     };
     update();
-    form.addEventListener("input", update);
-    form.addEventListener("change", update);
+    // The code field belongs to this form but sits in the first step, outside its markup.
+    document.addEventListener("input", update);
+    document.addEventListener("change", update);
     return () => {
-      form.removeEventListener("input", update);
-      form.removeEventListener("change", update);
+      document.removeEventListener("input", update);
+      document.removeEventListener("change", update);
     };
   }, []);
   const complete = score.total > 0 && score.ready === score.total;

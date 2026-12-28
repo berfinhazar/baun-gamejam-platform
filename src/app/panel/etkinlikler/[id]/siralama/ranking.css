@@ -1,0 +1,54 @@
+.rank-stats { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 1.4rem 0 0; }
+.rank-stats dt { color: var(--world-muted); font-size: .85rem; }
+.rank-stats dd { margin: 0; font-size: 1.7rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.rank-open { margin-top: 1rem; border-color: var(--world-purple); }
+.rank-groups { gap: 2.5rem; margin-top: 2rem; scroll-margin-top: 2rem; }
+.rank-groups h2 { font-size: 1.4rem; margin-bottom: .8rem; }
+.rank-groups h2 small { color: var(--world-muted); font-size: .9rem; font-weight: 500; margin-inline-start: .5rem; }
+.rank-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--world-border); }
+.rank-list > li { border-bottom: 1px solid var(--world-border); padding: .55rem .5rem; }
+.rank-list > li:has(input:checked) { background: #e8b9680f; }
+.rank-list > li:is([data-status="rejected"], [data-status="withdrawn"]) .rank-row { opacity: .72; }
+.rank-list > li[data-cut] { border-bottom: 2px solid var(--world-hot); }
+.rank-list > li[data-cut]::after { content: "Kontenjan sınırı"; display: block; text-align: right; color: var(--world-hot); font-size: .8rem; }
+.rank-list > li[data-cut]:last-child::after { content: none; }
+.rank-row { display: grid; grid-template-columns: 2.75rem 2.25rem minmax(0, 1fr) minmax(8.5rem, auto); gap: .3rem .75rem; align-items: center; }
+.rank-check { display: grid; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.rank-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--world-hot); }
+.rank-number { font-weight: 700; color: var(--world-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rank-person, .rank-score { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.rank-row small { color: var(--world-muted); font-size: .85rem; }
+.rank-score { text-align: right; }
+.rank-score strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.rank-tags { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+.rank-tags:empty { display: none; }
+.rank-tags span { border: 1px solid var(--world-border); padding: .15rem .5rem; font-size: .82rem; border-radius: 2px; }
+.rank-tags [data-tone="accepted"] { color: #9ff5c9; border-color: #9ff5c966; }
+.rank-tags [data-tone="warn"], .pick-warning { color: var(--error); }
+.rank-list details { margin-inline-start: 6.5rem; }
+.rank-list summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--world-purple); font-size: .9rem; }
+.rank-list details[open] { padding-bottom: 1rem; }
+.rank-reasons { display: grid; gap: .8rem; margin: 1rem 0; }
+.rank-reasons dt { font-weight: 650; }
+.rank-reasons dt strong { color: var(--world-hot); margin-inline-start: .4rem; }
+.rank-reasons dd { margin: .15rem 0 0; max-width: 70ch; }
+.rank-reasons q { display: block; color: var(--world-muted); margin-top: .2rem; quotes: "“" "”"; }
+.rank-list details > :is(small, a) { display: block; margin-top: .6rem; }
+.site .form.pick-bar {
+  position: sticky; bottom: 0; z-index: 5; margin-top: 1.5rem; padding: .9rem 1.1rem;
+  grid-template-columns: minmax(15rem, 1.4fr) minmax(12rem, 1fr) minmax(12rem, 1.4fr) auto; align-items: end;
+  background: #181d22; border: 1px solid var(--world-hot); border-radius: 4px;
+}
+.pick-count { display: grid; gap: .25rem; }
+.pick-count span { color: var(--world-muted); font-size: .85rem; }
+.site .pick-count .button { min-height: 44px; padding: .4rem .8rem; font-size: .85rem; }
+.pick-bar > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 900px) { .site .form.pick-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pick-count { grid-column: 1 / -1; } }
+@media (max-width: 720px) {
+  .rank-row { grid-template-columns: 2.75rem 1.6rem minmax(0, 1fr); }
+  .rank-score { grid-column: 3; text-align: left; grid-template-columns: auto 1fr; align-items: baseline; gap: .5rem; }
+  .rank-tags { grid-column: 3; }
+  .rank-list details { margin-inline-start: 5.85rem; }
+  /* A tall sticky bar would cover the list on a phone. */
+  .site .form.pick-bar { position: static; grid-template-columns: minmax(0, 1fr); }
+}

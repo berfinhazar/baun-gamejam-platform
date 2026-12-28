@@ -17,6 +17,7 @@
     "db:seed": "node --import tsx scripts/seed.ts",
     "db:diagram": "node --import tsx scripts/diagram.ts",
     "worker:email": "node --import tsx src/worker/email.ts",
+    "ai:evaluate": "node --import tsx scripts/evaluate-scoring.ts",
     "lint": "eslint src scripts tests",
     "test:e2e": "playwright test"
   },
@@ -28,6 +29,7 @@
     "@react-three/fiber": "9.8.2",
     "@tailwindcss/postcss": "4.3.5",
     "better-auth": "1.7.30",
+    "dejavu-fonts-ttf": "2.37.3",
     "dotenv": "17.4.2",
     "drizzle-orm": "0.45.4",
     "gsap": "3.15.1",

@@ -1,8 +1,7 @@
 import { and, eq, gt, or } from "drizzle-orm";
 import { eventPhases, events } from "../../db/schema";
-import { demoEnabled } from "../identity/demo";
+import { courseId, demoEnabled } from "../identity/demo";
 
-const courseId = "c0de0000-0000-4000-8000-000000000100";
 const courseSlug = "demo-basvuru";
 
 export function courseForm(event: { id: string; slug: string }) {
