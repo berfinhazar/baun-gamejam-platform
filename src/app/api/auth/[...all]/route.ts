@@ -1,10 +1,12 @@
 import { demoEnabled, demoRoles } from "../../../../modules/identity/demo";
+import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
 import { authSettings, getAuth } from "../../../../modules/identity/auth";
 import { setAccountActive } from "../../../../modules/identity/account-admin";
 import { consumePasswordToken } from "../../../../modules/identity/credentials";
 import { getActor } from "../../../../modules/identity/access";
+import { queuePasswordReset } from "../../../../modules/identity/recovery";
 import { consumeSignInAttempt } from "../../../../modules/identity/rate-limit";
 
 export const runtime = "nodejs";
@@ -12,7 +14,8 @@ export const runtime = "nodejs";
 const signIn = "/api/auth/sign-in/email";
 const signOut = "/api/auth/sign-out";
 const recovery = "/api/auth/complete-password";
-const allowed = new Set(["/api/auth/demo", signIn, signOut, recovery, "/api/auth/account-status", "/api/auth/update-user", "/api/auth/change-password", "/api/auth/revoke-other-sessions"]);
+const forgotten = "/api/auth/forgot-password";
+const allowed = new Set(["/api/auth/demo", signIn, signOut, recovery, forgotten, "/api/auth/account-status", "/api/auth/update-user", "/api/auth/change-password", "/api/auth/revoke-other-sessions"]);
 
 function withoutSessionToken(response: Response) {
   if (!response.ok) return response;
@@ -68,6 +71,17 @@ export async function POST(request: Request) {
       body: JSON.stringify({ ...payload.data, rememberMe: false }),
     }));
     return response.ok ? withoutSessionToken(response) : Response.json({ message: "E-posta veya parola geçersiz." }, { status: 401 });
+  }
+
+  if (path === forgotten) {
+    const payload = credentials.pick({ email: true }).safeParse(await request.json().catch(() => null));
+    if (!payload.success) return Response.json({ message: "Geçerli bir e-posta adresi gir." }, { status: 400 });
+    // Yanıt hesabın varlığını ele vermez. İş, yanıt süresini etkilememesi için sonrasında yapılır.
+    const { email } = payload.data;
+    if (await consumeSignInAttempt(db, settings.secret, "forgot-password", email, 3)) {
+      after(() => queuePasswordReset(db, email, settings.origin).catch(() => console.error("Sıfırlama isteği kuyruğa alınamadı.")));
+    }
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
 
   if (path === recovery) {

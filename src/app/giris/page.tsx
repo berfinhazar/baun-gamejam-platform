@@ -16,6 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
           { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
         ]} />
+        <Link className="underline" href="/sifremi-unuttum">Parolamı unuttum</Link>
         {(await searchParams).demo === "failed" && <p role="alert">Oturum açılamadı. Lütfen tekrar dene.</p>}
         <Link className="button button-secondary" href="/hoca">Hoca girişi · Başvuruları incele ↗</Link>
         <DemoAccess />
