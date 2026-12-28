@@ -18,6 +18,8 @@ const roleRoutes = {
 
 async function open(page: Page, route: string) {
   const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+  // /kayit önce yükleniyor ekranını gösterir, sonra forma yönlenir.
+  await expect(page.locator(".apply-loading")).toHaveCount(0);
   await page.locator("main").first().waitFor({ state: "visible" });
   return response?.status() ?? 0;
 }

@@ -6,8 +6,8 @@
 
 | Grup | Sonuç | Yeniden çalıştırma |
 |---|---|---|
-| Birim ve entegrasyon, PGlite | 20 dosya, 84 test geçti | `npm test` |
-| Aynı testler, PostgreSQL 16 | 84 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
+| Birim ve entegrasyon, PGlite | 20 dosya, 86 test geçti | `npm test` |
+| Aynı testler, PostgreSQL 16 | 86 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
 | Tarayıcı: form, oyun yükleme, jüri, güvenlik başlıkları | 4 test geçti | `npm run test:e2e -- organizer-tools` |
 | Tarayıcı: giriş, aday süzgeci, navbar | 7 test geçti | `npm run test:e2e -- navbar candidate-filters auth-hydration` |
 | Tarayıcı: sekiz rolün bütün bağlantıları | Kırık bağlantı, sunucu hatası ve boş sayfa bulunmadı | `npm run test:e2e -- smoke-crawl` |
