@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import * as schema from "../src/db/schema";
-import { demoApplicantCount, demoApplicants, seedDemoApplicants } from "../src/db/demo-applicants";
+import { demoApplicantCount, demoApplicants, demoTranscriptFile, seedDemoApplicants } from "../src/db/demo-applicants";
 import { seedDemo } from "../src/db/seed";
 import { createMailer, type Mail } from "../src/modules/delivery/mailer";
 import { requeueWithoutMailbox, sendNext } from "../src/modules/delivery/outbox";
@@ -46,7 +47,12 @@ it("70 kurgu adayı bir kez ekler ve hepsini puanlamaya hazır bırakır", async
   const rows = await db.select().from(schema.applications).where(eq(schema.applications.eventId, eventId));
   expect(rows).toHaveLength(70);
   expect(rows.every(row => row.email.endsWith(".example.test") && row.id.startsWith("c0de0000-"))).toBe(true);
-  expect(new Set(demoApplicants().map(person => person.name)).size).toBe(70);
+  for (const value of [
+    (person: ReturnType<typeof demoApplicants>[number]) => person.name, person => person.studentNumber, person => person.email,
+    person => person.answers.experience, person => person.answers.motivation,
+  ] as ((person: ReturnType<typeof demoApplicants>[number]) => string)[]) {
+    expect(new Set(demoApplicants().map(value)).size).toBe(70);
+  }
   expect(demoApplicants().every(person => !person.github || person.github.startsWith("https://github.com/demo--"))).toBe(true);
   const preview = await previewSelection("c0de0000-0000-4000-8000-000000000002", eventId);
   expect(preview.count).toBe(70);
@@ -114,4 +120,11 @@ it("örnek hesabı yalnızca yönetici parolasından farklıysa gösterir", () =
   expect(teacherAccount()).toBeNull();
   vi.stubEnv("SHOW_TEACHER_ACCOUNT", "true").stubEnv("APP_ENV", "production");
   expect(teacherAccount()).toBeNull();
+});
+
+it("örnek transkripti aynı baytlarla yeniden üretir", async () => {
+  const [file] = await db.select().from(schema.files).where(eq(schema.files.storageKey, "demo-transcripts/aday/10005.pdf"));
+  const bytes = await demoTranscriptFile(10_005);
+  expect(createHash("sha256").update(bytes!).digest("hex")).toBe(file.sha256);
+  expect(await demoTranscriptFile(10_071)).toBeNull();
 });
