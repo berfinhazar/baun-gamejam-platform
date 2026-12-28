@@ -26,7 +26,7 @@ export default async function Classroom({ params }: { params: Promise<{ id: stri
   const staff = roles.includes("organizer") || assigned.some(({ role }) => roles.includes(role));
   if (!participant && !staff) notFound();
   const [materials, questions, [feedback]] = await Promise.all([
-    db.select({ id: trainingMaterials.id, label: trainingMaterials.label, url: trainingMaterials.url }).from(trainingMaterials).where(eq(trainingMaterials.sessionId, id)).limit(100),
+    db.select({ id: trainingMaterials.id, label: trainingMaterials.label, url: trainingMaterials.url, fileId: trainingMaterials.fileId }).from(trainingMaterials).where(eq(trainingMaterials.sessionId, id)).limit(100),
     db.select().from(trainingQuestions).where(eq(trainingQuestions.sessionId, id)).orderBy(desc(trainingQuestions.createdAt)).limit(30),
     db.select().from(trainingFeedback).where(and(eq(trainingFeedback.sessionId, id), eq(trainingFeedback.authorId, actor.userId))).limit(1),
   ]);
@@ -40,10 +40,11 @@ export default async function Classroom({ params }: { params: Promise<{ id: stri
     <p>{session.startsAt.toLocaleString("tr", { timeZone: record.timezone })} · {session.location}</p><p>{session.description}</p>
     <div className="grid-cards">
       <section className="card"><h2>Materyaller</h2>
-        {materials.length ? <ul className="list">{materials.map(({ id: key, label, url }) => url && safe.safeParse(url).success &&
-          <li key={key}><a className="underline" href={url} rel="noreferrer">{label}</a></li>)}</ul> : <p>Henüz materyal paylaşılmadı.</p>}
-        {staff && <ActionForm action={classroomAction} label="Bağlantı paylaş">{scope("material")}
-          <label>Başlık<input name="label" maxLength={180} required /></label><label>HTTPS bağlantısı<input type="url" name="url" required /></label>
+        {materials.length ? <ul className="list">{materials.map(({ id: key, label, url, fileId }) => fileId ? <li key={key}><a className="underline" href={`/api/dosya/${fileId}`}>{label}</a><small>Dosya</small></li>
+          : url && safe.safeParse(url).success && <li key={key}><a className="underline" href={url} rel="noreferrer">{label}</a><small>Bağlantı</small></li>)}</ul> : <p>Henüz materyal paylaşılmadı.</p>}
+        {staff && <ActionForm action={classroomAction} label="Materyali paylaş">{scope("material")}
+          <label>Başlık<input name="label" maxLength={180} required /></label><label>Bağlantı<input type="url" name="url" placeholder="https://" /></label>
+          <label>veya dosya (PDF, PPTX, ZIP, MP4, görsel, en fazla 10 MB)<input type="file" name="file" accept=".pdf,.pptx,.zip,.mp4,image/jpeg,image/png,image/webp" /></label>
         </ActionForm>}
       </section>
       <section className="card"><h2>Soru ve yanıtlar</h2>

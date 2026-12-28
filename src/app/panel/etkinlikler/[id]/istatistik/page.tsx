@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { EventNav } from "../../../../../components/event-nav";
 import { Shell } from "../../../../../components/shell";
 import { getActor } from "../../../../../modules/identity/access";
 import { eventReport, sections } from "../../../../../modules/operations/statistics";
@@ -29,11 +30,13 @@ export default async function StatisticsPage({ params, searchParams }: {
         <p className="kicker">{event.year} · {event.title}</p>
         <h1>İstatistikler</h1>
         <div className="actions">
-          <Link className="button button-secondary" href={base}>Etkinliğe dön</Link>
+          <a className="button button-secondary" href={`/api/rapor/${id}?${filters}&bicim=xlsx`}>Excel indir</a>
+          <a className="button button-secondary" href={`/api/rapor/${id}?${filters}&bicim=pdf`}>PDF indir</a>
           <a className="button button-secondary" href={`/api/rapor/${id}?${filters}`}>CSV indir</a>
           <PrintButton />
         </div>
       </header>
+      <EventNav id={id} current="/istatistik" />
       <form className={`form ${styles.filters}`} action={`${base}/istatistik`} key={filters.toString()}>
         <label>Rapor bölümü
           <select name="bolum" defaultValue={group}>

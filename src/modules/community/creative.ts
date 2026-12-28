@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "../../db/client";
 import { auditEntries, creativeFields, creativeInputs, eventRuleVersions, events } from "../../db/schema";
+import { fromLocal } from "../events/time";
 import { getActor } from "../identity/access";
 import { counts, labels, privileges, validators } from "./rules";
 
@@ -24,9 +25,11 @@ export async function creativeAction(_: string, form: FormData) {
     if (!event) return "Etkinlik açık değil.";
     const fields = await tx.select().from(creativeFields).where(eq(creativeFields.eventId, eventId));
     if (configure) {
-      if (fields.length) return "Alanlar zaten tanımlı.";
+      const [used] = await tx.select({ id: creativeInputs.id }).from(creativeInputs).where(eq(creativeInputs.eventId, eventId)).limit(1);
+      const [event] = await tx.select({ timezone: events.timezone }).from(events).where(eq(events.id, eventId));
       const config = counts.safeParse(Object.fromEntries(form));
-      const deadline = new Date(String(form.get("deadline")) + ":00+03:00");
+      const raw = String(form.get("deadline"));
+      const deadline = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw) ? fromLocal(raw, event.timezone) : new Date(Number.NaN);
       if (!config.success || !(deadline > new Date())) return "En az bir alan ve ileri bir tarih seç.";
       const [rule] = await tx.select().from(eventRuleVersions)
         .where(and(eq(eventRuleVersions.eventId, eventId), isNotNull(eventRuleVersions.publishedAt)))
@@ -36,6 +39,14 @@ export async function creativeAction(_: string, form: FormData) {
       const rows = kinds.flatMap(kind => Array.from({ length: config.data[kind] }, (_, i) => ({
         eventId, ruleVersionId: rule.id, kind, deadline, required: true, label: labels[kind] + " " + (i + 1),
       })));
+      if (used) {
+        // Katılımcı yanıt verdikten sonra alanlar değişmez, yalnızca süre uzatılabilir.
+        if (fields.some((field) => field.deadline >= deadline)) return "Yanıt gelmiş alanlarda yalnızca süre uzatılabilir.";
+        await tx.update(creativeFields).set({ deadline }).where(eq(creativeFields.eventId, eventId));
+        await tx.insert(auditEntries).values({ eventId, actorId: userId, resourceId: eventId, resourceType: "creative", action: "creative.extend" });
+        return "Yanıt gelmiş alanlar korundu, süre uzatıldı.";
+      }
+      await tx.delete(creativeFields).where(eq(creativeFields.eventId, eventId));
       await tx.insert(creativeFields).values(rows.map((row, position) => ({ ...row, position })));
     } else {
       const updates = [];

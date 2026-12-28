@@ -15,6 +15,10 @@ export const templates = {
   "attendance.warning": { label: "Devamsızlık uyarısı", subject: "{{etkinlik}} devam durumun", body: "Devam oranın %{{oran}}. Etkinlik koşulu %{{esik}}. Eksik yoklama olduğunu düşünüyorsan organizatöre yaz.", fields: ["etkinlik", "oran", "esik"] },
 } as const;
 
+export const reminderKinds = {
+  application: "Başvuru kapanışı", invitation: "Katılım onayı süresi", training: "Eğitim başlangıcı", submission: "Oyun teslimi", jury: "Jüri değerlendirmesi",
+} as const;
+
 export type TemplateKey = keyof typeof templates;
 
 export function isTemplateKey(value: unknown): value is TemplateKey {

@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { and, eq, gt, inArray, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
@@ -131,5 +132,12 @@ async function removeExpired(now = new Date()) {
 export async function runScheduledJobs() {
   for (const [name, job] of Object.entries({ publishAnnouncements, sendReminders, warnAbsentees, applyRetention, removeExpired })) {
     try { await job(); } catch { console.error(`Zamanlanmış iş tamamlanamadı: ${name}`); }
+  }
+}
+
+export async function startScheduler(signal?: AbortSignal) {
+  while (!signal?.aborted) {
+    await runScheduledJobs();
+    await sleep(60_000, undefined, { signal, ref: false }).catch(() => {});
   }
 }

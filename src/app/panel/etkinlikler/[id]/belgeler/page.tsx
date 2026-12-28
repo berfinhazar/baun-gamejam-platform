@@ -1,20 +1,14 @@
 import { desc, eq } from "drizzle-orm";
-import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
-import { z } from "zod";
 import { Shell } from "../../../../../components/shell";
 import { ActionForm } from "../../../../../components/action-form";
 import { getDb } from "../../../../../db/client";
 import { certificates, certificateTemplates } from "../../../../../db/schema";
-import { getActor } from "../../../../../modules/identity/access";
-import { canAccess } from "../../../../../modules/identity/policy";
+import { EventNav } from "../../../../../components/event-nav";
+import { organizerPage } from "../../../../../modules/events/guard";
 import { manageCertificate } from "../../../../../modules/certificates/actions";
 
 export default async function EventCertificates({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor(await headers());
-  if (!actor) redirect("/giris");
-  const { id } = await params;
-  if (!z.uuid().safeParse(id).success || !canAccess(actor, { kind: "event", eventId: id })) notFound();
+  const { id } = await organizerPage(params);
   const db = getDb();
   const [templates, issued] = await Promise.all([
     db.select().from(certificateTemplates).where(eq(certificateTemplates.eventId, id)).orderBy(desc(certificateTemplates.version)).limit(60),
@@ -23,15 +17,15 @@ export default async function EventCertificates({ params }: { params: Promise<{ 
   function scope(operation: string) {
     return <><input name="eventId" type="hidden" value={id} /><input name="operation" type="hidden" value={operation} /></>;
   }
-  return <Shell signedIn><h1 className="page-title">Sertifikalar</h1><div className="grid-cards">
+  return <Shell signedIn><h1 className="page-title">Sertifikalar</h1><EventNav id={id} current="/belgeler" /><div className="grid-cards">
     <section className="card"><h2>Şablon oluştur</h2><ActionForm action={manageCertificate} label="Şablonu kaydet">{scope("template")}
       <label>Başlık<input name="label" required /></label>
-      <label>Tür<select name="kind"><option value="participant">Katılımcı</option><option value="instructor">Eğitmen</option><option value="assistant">Yardımcı eğitmen</option><option value="juror">Jüri</option></select></label>
-      <label>Katılımcı devam eşiği (%)<input name="attendance" type="number" min={0} max={100} step=".01" required /></label>
+      <label>Tür<select name="kind"><option value="participant">Katılımcı</option><option value="instructor">Eğitmen</option><option value="assistant">Yardımcı eğitmen</option><option value="juror">Jüri</option><option value="award">Ödül (ilk üç takım)</option></select></label>
+      <label>Katılımcı devam eşiği (%)<input name="attendance" type="number" min={0} max={100} step=".01" defaultValue={70} required /></label>
     </ActionForm></section>
-    {!!templates.length && <section className="card"><h2>Belge düzenle</h2><ActionForm action={manageCertificate} label="Belgeyi düzenle">{scope("issue")}
+    {!!templates.length && <section className="card"><h2>Belge ver</h2><ActionForm action={manageCertificate} label="Belgeleri düzenle">{scope("issue")}
       <label>Şablon<select name="templateId" required>{templates.map((item) => <option key={item.id} value={item.id}>{item.label} · v{item.version}</option>)}</select></label>
-      <label>Hesap e-postası<input name="email" type="email" required /></label>
+      <label>Hesap e-postası (boşsa uygun herkes)<input name="email" type="email" /></label>
     </ActionForm></section>}
     {!!issued.length && <section className="card"><h2>Düzenlenen belgeler</h2><ul className="list">{issued.map((item) => <li key={item.id}>
       {item.displayName} · {item.verificationCode}

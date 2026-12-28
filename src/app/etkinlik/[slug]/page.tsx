@@ -1,11 +1,19 @@
 import { EditionDetails } from "../../../components/edition-details";
 import { third, jamTitle, jamVenue, applicationDeadline } from "../../../modules/events/editions";
 import { demoEnabled } from "../../../modules/identity/demo";
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import Link from "next/link";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Shell } from "../../../components/shell";
 import { loadEventPage } from "../../../modules/events/public";
+import { getDb } from "../../../db/client";
+import { events } from "../../../db/schema";
+import { sectionOrder, type PageSection } from "../../../modules/events/sections";
+import { getActor } from "../../../modules/identity/access";
+import { canAccess } from "../../../modules/identity/policy";
 import { themeStyle } from "../../../theme/theme";
 import "../../world.css";
 
@@ -20,8 +28,29 @@ const snapshot = z.object({
   sponsors: z.array(z.object({ name: z.string() })).default([]),
 });
 
-export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
-  const page = await loadEventPage((await params).slug);
+const phaseNames = { application: "Başvuru", training: "Eğitim", jam: "Yarışma", results: "Sonuç" };
+
+/** Tema görselleri files tablosundaki kimlikle gelir. Kimlik biçiminde olmayan değer adrese yazılmaz. */
+function artwork(key: string | null | undefined) {
+  return z.uuid().safeParse(key).success ? `/api/dosya/${key}` : undefined;
+}
+
+function cover(key: string | null | undefined): CSSProperties | undefined {
+  const url = artwork(key);
+  return url ? { backgroundImage: `linear-gradient(90deg, #100c1be8, #100c1baf 56%, #100c1b55), url("${url}")` } : undefined;
+}
+
+async function mayPreview(slug: string) {
+  const actor = await getActor(await headers());
+  if (!actor) return false;
+  const [event] = await getDb().select({ id: events.id }).from(events).where(eq(events.slug, slug));
+  return Boolean(event) && canAccess(actor, { kind: "event", eventId: event.id });
+}
+
+export default async function EventPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ onizleme?: string }> }) {
+  const { slug } = await params;
+  const preview = (await searchParams).onizleme === "1" && await mayPreview(slug);
+  const page = await loadEventPage(slug, preview);
   if (!page) notFound();
   const { event } = page;
   const historical = demoEnabled() && event.slug === "demo-basvuru";
@@ -31,7 +60,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     if (!data.success) notFound();
     const item = data.data;
     return <Shell style={themeStyle(page.archived.palette, page.archived.fontKey)}>
-      <section className="event-mast event-mast--archive"><p className="event-mast-label">Etkinlik arşivi · {item.year}</p><h1>{item.title}</h1><p>{item.location}</p><p>{item.description}</p></section>
+      <section className="event-mast event-mast--archive" style={cover(page.archived.coverKey)}><p className="event-mast-label">Etkinlik arşivi · {item.year}</p><h1>{item.title}</h1><p>{item.location}</p><p>{item.description}</p></section>
       {item.jamTheme && <section className="card"><h2>Yarışma teması</h2><p>{item.jamTheme}</p></section>}
       <div className="grid-cards event-sections">
         {!!item.games.length && <section className="card"><h2>Oyunlar</h2><ul className="list">{item.games.map((game) =>
@@ -47,8 +76,33 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     </Shell>;
   }
 
+  const now = new Date();
+  const logo = artwork(page.theme?.logoKey);
+  const background = artwork(page.theme?.backgroundKey);
+  const sections: Record<PageSection, ReactNode> = {
+    rules: !historical && event.rules && <section className="card"><h2>Kurallar</h2><p className="whitespace-pre-wrap">{event.rules}</p></section>,
+    theme: !historical && page.jam && <section className="card"><h2>Yarışma teması</h2><p>{page.jam.theme}</p><p>Teslim · {time.format(page.jam.deadline)}</p></section>,
+    program: !!page.program.length && <section className="card"><h2>Eğitim programı</h2>
+      <ul className="list">{page.program.map((item) => <li key={item.id}>{item.title}<small>{time.format(item.startsAt)} · {item.location}</small></li>)}</ul></section>,
+    people: !!page.people.length && <section className="card"><h2>Eğitmenler ve jüri</h2>
+      <ul className="list">{page.people.map((person) => <li key={person.id}>{person.name}<small>{person.role}{person.bio && ` · ${person.bio}`}</small></li>)}</ul></section>,
+    sponsors: !!page.partners.length && <section className="card"><h2>Sponsorlar</h2><ul className="list">{page.partners.map((item) => <li key={item.id}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {artwork(item.logoId) && <img className="event-logo" src={artwork(item.logoId)} alt="" loading="lazy" />}
+      {item.url ? <a className="underline" href={item.url} rel="noreferrer">{item.name}</a> : item.name}</li>)}</ul></section>,
+    notices: !!page.notices.length && <section className="card"><h2>Duyurular</h2><ul className="list">{page.notices.map((notice) =>
+      <li key={notice.id}><strong>{notice.title}</strong><p className="whitespace-pre-wrap">{notice.body}</p></li>)}</ul></section>,
+    faqs: !!page.faqs.length && <section className="card"><h2>Sık sorulan sorular</h2>{page.faqs.map((item) => <details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</section>,
+    games: !!page.publishedGames.length && <section className="card"><h2>Yayınlanan oyunlar</h2><ul className="list">{page.publishedGames.map((game) => <li key={game.id}><Link className="underline" href={`/etkinlik/${event.slug}/oyun/${game.slug}`}>{game.title}</Link><small>{game.genre}</small></li>)}</ul></section>,
+    awards: !!page.awards.length && <section className="card"><h2>Ödüller</h2><ul className="list">{page.awards.map((entry) => <li key={entry.id}>{entry.category} · {entry.rank}. {entry.game}</li>)}</ul></section>,
+  };
+
   return <Shell style={themeStyle(page.theme?.palette, page.theme?.fontKey ?? "space-grotesk")}>
-    <section className="event-mast">
+    {preview && <p className="review-hints" role="status">Ön izleme. Bu sayfayı yalnızca organizatörler görür. Kaydedilen son tema ve düzen gösteriliyor.</p>}
+    <section className="event-mast" style={cover(page.theme?.coverKey)}>
+      {/* Logo yüklenirken yeniden kodlanmış WebP dosyasıdır; ek boyutlandırma gerekmez. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {logo && <img className="event-logo" src={logo} alt={`${event.title} logosu`} />}
       <p className="event-mast-label">{historical ? third.dates + " · " + jamVenue : event.year + " · " + event.location}</p>
       <h1>{historical ? jamTitle : event.title}</h1>
       <p>{historical ? third.summary : event.description}</p>
@@ -56,18 +110,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       {page.applicationOpen && <div className="form"><Link className="world-cta" href={historical ? "/kayit" : `/etkinlik/${event.slug}/basvuru`}>{historical ? "Başvuru formu" : "Başvur"} ↗</Link></div>}
     </section>
     {historical && <EditionDetails edition={third} />}
-    <div className="grid-cards event-sections">
-      {!historical && event.rules && <section className="card"><h2>Kurallar</h2><p className="whitespace-pre-wrap">{event.rules}</p></section>}
-      {!historical && page.jam && <section className="card"><h2>Yarışma teması</h2><p>{page.jam.theme}</p><p>Teslim · {time.format(page.jam.deadline)}</p></section>}
-      {!!page.program.length && <section className="card"><h2>Eğitim programı</h2>
-        <ul className="list">{page.program.map((item) => <li key={item.id}>{item.title}<small>{time.format(item.startsAt)} · {item.location}</small></li>)}</ul>
-      </section>}
-      {!!page.partners.length && <section className="card"><h2>Sponsorlar</h2><ul className="list">{page.partners.map((item) => <li key={item.id}>{item.name}</li>)}</ul></section>}
-      {!!page.notices.length && <section className="card"><h2>Duyurular</h2><ul className="list">{page.notices.map((notice) =>
-        <li key={notice.id}><strong>{notice.title}</strong><p className="whitespace-pre-wrap">{notice.body}</p></li>)}</ul></section>}
-      {!!page.faqs.length && <section className="card"><h2>Sık sorulan sorular</h2>{page.faqs.map((item) => <details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</section>}
-      {!!page.publishedGames.length && <section className="card"><h2>Yayınlanan oyunlar</h2><ul className="list">{page.publishedGames.map((game) => <li key={game.id}><Link className="underline" href={`/etkinlik/${event.slug}/oyun/${game.slug}`}>{game.title}</Link><small>{game.genre}</small></li>)}</ul></section>}
-      {!!page.awards.length && <section className="card"><h2>Ödüller</h2><ul className="list">{page.awards.map((entry) => <li key={entry.id}>{entry.category} · {entry.rank}. {entry.game}</li>)}</ul></section>}
+    {!historical && !!page.phases.length && <section className="card"><h2>Takvim</h2><ul className="list">{[...page.phases].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).map((phase) =>
+      <li key={phase.id}>{phaseNames[phase.kind]}{phase.startsAt <= now && phase.endsAt > now && <> <span className="status-pill" data-state="in_progress">Şimdi</span></>}<small>{time.format(phase.startsAt)} – {time.format(phase.endsAt)}</small></li>)}</ul></section>}
+    <div className="event-body" data-background={background ? true : undefined} style={background ? { "--event-background": `url("${background}")` } as CSSProperties : undefined}>
+      <div className="grid-cards event-sections">{sectionOrder(page.theme?.layout).map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}</div>
     </div>
   </Shell>;
 }

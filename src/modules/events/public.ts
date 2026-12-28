@@ -2,32 +2,40 @@ import { courseForm } from "../admissions/window";
 import { and, asc, desc, eq, lte } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
-  announcements, archivePublications, awardCategories, awardResults, eventFaqs, eventPhases, events, eventThemePublications,
+  announcements, archivePublications, awardCategories, awardResults, eventFaqs, eventPeople, eventPhases, events, eventThemePublications,
   gamePublications, games, jamSettings, sponsors, submissions, themeVersions, trainingSessions,
 } from "../../db/schema";
 
-export async function loadEventPage(slug: string) {
+/** `preview` yalnızca sayfayı açan kişinin organizatör yetkisi denetlendikten sonra true gönderilir. */
+export async function loadEventPage(slug: string, preview = false) {
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.slug, slug));
-  if (!event || event.status === "draft") return null;
+  if (!event || (event.status === "draft" && !preview)) return null;
   const now = new Date();
   if (event.status === "archived") {
     const [archived] = await db.select({
-      snapshot: archivePublications.snapshot, palette: themeVersions.palette, fontKey: themeVersions.fontKey,
+      snapshot: archivePublications.snapshot, palette: themeVersions.palette, fontKey: themeVersions.fontKey, layout: themeVersions.homepageLayout,
+      logoKey: themeVersions.logoKey, coverKey: themeVersions.coverKey, backgroundKey: themeVersions.backgroundKey,
     }).from(archivePublications).innerJoin(themeVersions, eq(themeVersions.id, archivePublications.themeVersionId))
       .where(and(eq(archivePublications.eventId, event.id), lte(archivePublications.publishedAt, now)));
     if (!archived) return null;
     return { event, archived } as const;
   }
 
-  const [[theme], phases, program, partners, faqs, [jam], publishedGames, awards, notices] = await Promise.all([
-    db.select({ palette: themeVersions.palette, fontKey: themeVersions.fontKey }).from(eventThemePublications)
+  const [[published], [draft], people, phases, program, partners, faqs, [jam], publishedGames, awards, notices] = await Promise.all([
+    db.select({ palette: themeVersions.palette, fontKey: themeVersions.fontKey, layout: themeVersions.homepageLayout,
+      logoKey: themeVersions.logoKey, coverKey: themeVersions.coverKey, backgroundKey: themeVersions.backgroundKey }).from(eventThemePublications)
       .innerJoin(themeVersions, eq(themeVersions.id, eventThemePublications.themeVersionId))
       .where(and(eq(eventThemePublications.eventId, event.id), lte(eventThemePublications.publishedAt, now), lte(themeVersions.publishedAt, now))),
+    preview ? db.select({ palette: themeVersions.palette, fontKey: themeVersions.fontKey, layout: themeVersions.homepageLayout,
+      logoKey: themeVersions.logoKey, coverKey: themeVersions.coverKey, backgroundKey: themeVersions.backgroundKey }).from(themeVersions)
+      .where(eq(themeVersions.eventId, event.id)).orderBy(desc(themeVersions.version)).limit(1) : [],
+    db.select({ id: eventPeople.id, name: eventPeople.publicName, role: eventPeople.roleLabel, bio: eventPeople.bio }).from(eventPeople)
+      .where(eq(eventPeople.eventId, event.id)).orderBy(asc(eventPeople.position)).limit(60),
     db.select().from(eventPhases).where(and(eq(eventPhases.eventId, event.id), eq(eventPhases.visible, true))),
     db.select({ id: trainingSessions.id, title: trainingSessions.title, startsAt: trainingSessions.startsAt, location: trainingSessions.location })
       .from(trainingSessions).where(eq(trainingSessions.eventId, event.id)).orderBy(asc(trainingSessions.startsAt)).limit(100),
-    db.select({ id: sponsors.id, name: sponsors.name }).from(sponsors).where(eq(sponsors.eventId, event.id)).limit(100),
+    db.select({ id: sponsors.id, name: sponsors.name, url: sponsors.url, logoId: sponsors.logoId }).from(sponsors).where(eq(sponsors.eventId, event.id)).limit(100),
     db.select({ id: eventFaqs.id, question: eventFaqs.question, answer: eventFaqs.answer }).from(eventFaqs)
       .where(eq(eventFaqs.eventId, event.id)).orderBy(asc(eventFaqs.position)).limit(100),
     db.select({ theme: jamSettings.theme, deadline: jamSettings.deadline }).from(jamSettings)
@@ -46,5 +54,5 @@ export async function loadEventPage(slug: string) {
       .orderBy(desc(announcements.publishAt)).limit(20),
   ]);
   const applicationOpen = !event.selectionFinalizedAt && phases.some(({ kind, startsAt, endsAt }) => kind === "application" && startsAt <= now && (endsAt > now || courseForm(event)));
-  return { event, theme, phases, program, partners, faqs, jam, publishedGames, awards, notices, applicationOpen } as const;
+  return { event, people, theme: draft ?? published, phases, program, partners, faqs, jam, publishedGames, awards, notices, applicationOpen } as const;
 }

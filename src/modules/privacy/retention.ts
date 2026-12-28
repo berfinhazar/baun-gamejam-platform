@@ -44,7 +44,7 @@ async function dropTranscripts(eventId: string) {
 
 async function anonymizeApplicants(eventId: string) {
   return getDb().transaction(async (tx) => {
-    const rows = await tx.update(applications).set({ fullName: "Silinmiş kayıt", phone: "-",
+    const rows = await tx.update(applications).set({ fullName: "Silinmiş kayıt", phone: "-", deliveryCiphertext: null,
       email: sql`'silindi-' || ${applications.id} || '@anonim.invalid'` })
       .where(and(eq(applications.eventId, eventId), not(like(applications.email, "silindi-%@anonim.invalid"))))
       .returning({ id: applications.id, studentId: applications.studentId });

@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Shell } from "../../../components/shell";
+import { DateField } from "../../../components/date-field";
 import { ActionForm } from "../../../components/action-form";
 import { getDb } from "../../../db/client";
 import { creativeFields, creativeInputs, eventRoles, events, teamGenerations, teamMembers, teams, users } from "../../../db/schema";
@@ -32,13 +33,14 @@ async function Ideas({ eventId, userId, participant, moderator }: {
   const db = getDb();
   const fields = await db.select().from(creativeFields).where(eq(creativeFields.eventId, eventId)).orderBy(creativeFields.position);
   const scope = <input name="eventId" type="hidden" value={eventId} />;
-  if (!fields.length) return moderator ? <ActionForm action={creativeAction} label="Alanları aç" confirm="Alan sayıları ve son tarih sabitlenecek. Onaylıyor musun?">
+  const setup = <ActionForm action={creativeAction} label={fields.length ? "Alanları güncelle" : "Alanları aç"} confirm="Yanıt geldikten sonra alan sayıları değişmez, yalnızca süre uzatılabilir. Onaylıyor musun?">
     {scope}<input name="mode" type="hidden" value="configure" />
     {Object.entries(labels).map(([key, label]) => <label key={key}>{label} sayısı
-      <input type="number" name={key} min={0} max={8} required defaultValue={key === "sentence" ? 1 : 2} />
+      <input type="number" name={key} min={0} max={8} required defaultValue={fields.length ? fields.filter(({ kind }) => kind === key).length : key === "sentence" ? 1 : 2} />
     </label>)}
-    <label>Son tarih (Türkiye saati)<input type="datetime-local" name="deadline" required /></label>
-  </ActionForm> : <p>Organizatör henüz alanları açmadı.</p>;
+    <DateField name="deadline" label="Son tarih" value={fields[0]?.deadline} />
+  </ActionForm>;
+  if (!fields.length) return moderator ? setup : <p>Organizatör henüz alanları açmadı.</p>;
 
   const roster = db.select({ id: users.id, name: users.name }).from(users)
     .innerJoin(eventRoles, eq(users.id, eventRoles.userId)).where(and(eq(eventRoles.eventId, eventId),
@@ -68,6 +70,7 @@ async function Ideas({ eventId, userId, participant, moderator }: {
     </label>;
   });
   return <>
+    {moderator && <details><summary>Alanları ve süreyi düzenle</summary>{setup}</details>}
     {moderator && <details><summary>Eksik alan takibi · {people.length} katılımcı</summary>
       {people.map(p => {
         const missing = fields.filter(f => f.required && !progress.some(a => a.user === p.id && a.field === f.id));

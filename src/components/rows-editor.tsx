@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 type Value = string | number | boolean;
 export type Column = {
-  key: string; label: string; type?: "text" | "number" | "checkbox" | "select";
+  key: string; label: string; type?: "text" | "number" | "checkbox" | "select" | "textarea" | "datetime-local";
   options?: { value: string; label: string }[]; min?: number; max?: number; pattern?: string; title?: string; required?: boolean;
 };
 
@@ -34,7 +34,8 @@ export function RowsEditor({ name, legend, columns, initial, blank, addLabel, mi
           <label htmlFor={field}>{column.label}</label>
           {column.type === "select" ? <select id={field} value={String(value)} onChange={(event) => change(key, column, event.target.value)}>
             {column.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select> : column.type === "checkbox" ? <input id={field} type="checkbox" checked={Boolean(value)} onChange={(event) => change(key, column, event.target.checked)} />
+          </select> : column.type === "textarea" ? <textarea id={field} value={String(value ?? "")} rows={3} required={column.required !== false}
+            onChange={(event) => change(key, column, event.target.value)} /> : column.type === "checkbox" ? <input id={field} type="checkbox" checked={Boolean(value)} onChange={(event) => change(key, column, event.target.checked)} />
             : <input id={field} type={column.type ?? "text"} value={String(value ?? "")} min={column.min} max={column.max} pattern={column.pattern}
               title={column.title} required={column.required !== false} onChange={(event) => change(key, column, event.target.value)} />}
         </div>;

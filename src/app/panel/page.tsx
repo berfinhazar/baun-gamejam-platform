@@ -1,11 +1,11 @@
-import { eq, isNull, isNotNull, and } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, lte } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Shell } from "../../components/shell";
 import { AuthForm } from "../../components/auth-form";
 import { getDb } from "../../db/client";
-import { events, eventRoles, teamMembers, teams } from "../../db/schema";
+import { events, eventRoles, notifications, teamMembers, teams } from "../../db/schema";
 import { getActor } from "../../modules/identity/access";
 
 const roleNames = {
@@ -26,6 +26,9 @@ export default async function PanelPage() {
     .innerJoin(teams, eq(teams.id, teamMembers.teamId)).where(and(eq(teamMembers.userId, actor.userId),
       isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt)));
 
+  const [{ unread }] = await getDb().select({ unread: count() }).from(notifications)
+    .where(and(eq(notifications.userId, actor.userId), isNull(notifications.readAt), lte(notifications.visibleAt, new Date())));
+
   return (
     <Shell signedIn>
       <header className="dashboard-banner">
@@ -39,6 +42,8 @@ export default async function PanelPage() {
           <h2>Hesabım</h2>
           <nav aria-label="Hesap ve görevler">
             {actor.roles.some(({ role }) => role === "organizer") && <Link href="/hoca">Hoca paneli · Başvurular</Link>}
+            <Link href="/panel/bildirimler">Bildirimler{unread > 0 && <span className="count-badge" aria-label={`${unread} okunmamış`}>{unread}</span>}</Link>
+            {actor.roles.some(({ role }) => ["organizer", "instructor", "assistant"].includes(role)) && <Link href="/panel/destek">Destek talepleri</Link>}
             <Link href="/hesap">Hesap ayarları</Link>
             <Link href="/panel/davetler">Katılım davetleri</Link>
             <Link href="/panel/belgeler">Belgelerim</Link>
@@ -48,6 +53,7 @@ export default async function PanelPage() {
             {actor.systemAdmin && <>
               <Link href="/panel/hesaplar">Hesapları yönet</Link>
               <Link href="/panel/etkinlikler/yeni">Yeni etkinlik</Link>
+              <Link href="/panel/denetim">Sistem denetimi</Link>
             </>}
           </nav>
           <AuthForm endpoint="/api/auth/sign-out" submit="Çıkış yap" destination="/giris" secondary fields={[]} />
