@@ -37,6 +37,29 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
+test("sayfa dururken navbardaki ışık titremez", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 740 });
+  for (const path of ["/giris", "/kayit"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    // Çubuğun alçaldığı eşiğin çevresi
+    for (const top of [25, 28, 32]) {
+      await page.evaluate((y) => window.scrollTo(0, y), top);
+      await page.waitForTimeout(500);
+      const places = await page.evaluate(() => new Promise<string[]>((resolve) => {
+        const seen = new Set<string>();
+        let frames = 0;
+        const look = () => {
+          const { x, y } = document.querySelector(".trail-light")!.getBoundingClientRect();
+          seen.add(`${x.toFixed(1)},${y.toFixed(1)},${window.scrollY}`);
+          if (++frames < 30) requestAnimationFrame(look); else resolve([...seen]);
+        };
+        look();
+      }));
+      expect(places, `${path} ${top}px`).toHaveLength(1);
+    }
+  }
+});
+
 for (const width of [320, 390, 768]) {
   test(`${width} pikselde menü klavyeyle açılır, kapanır ve taşmaz`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
