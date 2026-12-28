@@ -1,10 +1,10 @@
-import { and, desc, eq, isNull, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, lte, sum } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../db/client";
 import {
-  archivePublications, auditEntries, awardCategories, awardResults, gamePublications, games, submissions, eventCategories, eventFaqs, eventPeople, eventPhases, eventRoles, eventRuleVersions,
+  applications, archivePublications, auditEntries, awardCategories, awardResults, gamePublications, games, submissions, eventCategories, eventFaqs, eventPeople, eventPhases, eventRoles, eventRuleVersions,
   events, eventThemePublications, formFields, formVersions, jamSettings, sponsors, systemRoles,
-  themeVersions, trainingSessions, users, storageQuotas,
+  themeVersions, trainingSessions, users, storageQuotas, teamGenerations, teamMembers, teams,
 } from "../../db/schema";
 import { parsePalette } from "../../theme/tokens";
 import { recordFile, type StoredFile } from "../delivery/files";
@@ -223,7 +223,7 @@ export async function archiveEvent(userId: string, eventId: string) {
     const [publication] = await tx.select().from(eventThemePublications).where(eq(eventThemePublications.eventId, eventId));
     if (!publication) throw new DomainError("Etkinliğin yayınlanmış teması bulunmuyor.");
 
-    const [program, partners, [jam], publishedGames, awards] = await Promise.all([
+    const [program, partners, [jam], publishedGames, awards, people, roster, [applied], [taught]] = await Promise.all([
       tx.select({ title: trainingSessions.title, startsAt: trainingSessions.startsAt, location: trainingSessions.location })
         .from(trainingSessions).where(eq(trainingSessions.eventId, eventId)),
       tx.select({ name: sponsors.name, url: sponsors.url }).from(sponsors).where(eq(sponsors.eventId, eventId)),
@@ -236,10 +236,19 @@ export async function archiveEvent(userId: string, eventId: string) {
         .innerJoin(awardCategories, eq(awardResults.awardId, awardCategories.id))
         .innerJoin(gamePublications, eq(gamePublications.gameId, awardResults.gameId)).innerJoin(submissions, eq(submissions.id, gamePublications.submissionId))
         .where(and(eq(awardResults.eventId, eventId), lte(awardResults.publishedAt, new Date()), lte(gamePublications.publishedAt, new Date()))),
+      tx.select({ name: eventPeople.publicName, role: eventPeople.roleLabel }).from(eventPeople).where(eq(eventPeople.eventId, eventId)).orderBy(asc(eventPeople.position)),
+      // Katılımcı adları kişisel veridir. Arşive yalnız takım adı ve üye sayısı girer.
+      tx.select({ name: teams.name, members: count(teamMembers.id) }).from(teams)
+        .innerJoin(teamGenerations, and(eq(teamGenerations.id, teams.generationId), eq(teamGenerations.state, "published")))
+        .leftJoin(teamMembers, and(eq(teamMembers.teamId, teams.id), isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt)))
+        .where(eq(teams.eventId, eventId)).groupBy(teams.id, teams.name).orderBy(asc(teams.name)),
+      tx.select({ total: count() }).from(applications).where(eq(applications.eventId, eventId)),
+      tx.select({ minutes: sum(trainingSessions.actualMinutes) }).from(trainingSessions).where(eq(trainingSessions.eventId, eventId)),
     ]);
     await tx.insert(archivePublications).values({
       eventId, themeVersionId: publication.themeVersionId, publishedBy: userId,
-      snapshot: { title: event.title, year: event.year, description: event.description, location: event.location, program, sponsors: partners, jamTheme: jam?.theme, games: publishedGames, awards },
+      snapshot: { title: event.title, year: event.year, description: event.description, location: event.location, program, sponsors: partners, jamTheme: jam?.theme, games: publishedGames, awards, people, teams: roster,
+        stats: { applications: applied.total, participants: roster.reduce((total, team) => total + team.members, 0), trainingMinutes: Number(taught.minutes ?? 0) } },
     });
     await tx.update(events).set({ status: "archived" }).where(eq(events.id, eventId));
     await tx.insert(auditEntries).values({ actorId: userId, eventId, resourceId: eventId, resourceType: "event", action: "event.archive" });

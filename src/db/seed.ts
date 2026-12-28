@@ -203,6 +203,8 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
           snapshot: {
             ...info, year, jamTheme: "Kaybolan Sinyal",
             games: [demoGame, memoryGame], awards: [],
+            people: [{ name: "Demo organizer", role: "Organizatör" }, { name: "Demo instructor", role: "Eğitmen" }, { name: "Demo jury", role: "Jüri" }],
+            teams: [{ name: "Demo Sinyal Ekibi", members: 1 }],
           },
           publishedAt: afterDays(phaseStart, 27),
         }).onConflictDoNothing();

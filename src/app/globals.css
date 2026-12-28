@@ -561,3 +561,9 @@ body {
   .site .event-nav ul { flex-wrap: nowrap; overflow-x: auto; padding-inline: 1.25rem; scrollbar-width: thin; }
   .site .event-nav a { white-space: nowrap; }
 }
+
+.countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin-block: .5rem; }
+.countdown-part strong { font-size: clamp(1.5rem, 4vw, 2.4rem); font-variant-numeric: tabular-nums; }
+.archive-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin-block: 1.5rem; }
+.archive-photos figure { margin: 0; }
+.archive-photos img, .archive-photos video { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }

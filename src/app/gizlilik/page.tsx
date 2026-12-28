@@ -21,6 +21,12 @@ export default function PrivacyPage() {
       <li>Yaratıcı girdilerin, takımlar açıklanana kadar sana özeldir. Sonra yalnızca takım arkadaşların görür.</li>
       <li>Belge doğrulama sayfası adını göstermez. Yalnızca belgenin geçerli olup olmadığını ve etkinliği gösterir.</li>
     </ul>
+    <h2>Yapay zekâ ile ön puanlama</h2>
+    <ul>
+      <li>Yalnızca başvuru formunda ayrıca onay verirsen çalışır. Onay vermemek başvurunu olumsuz etkilemez, organizatör seni elle puanlar.</li>
+      <li>OpenAI hizmetine motivasyon, deneyim ve araç yanıtların, not ortalaman, kategorin ve herkese açık GitHub depolarının özeti gönderilir. Adın, öğrenci numaran, iletişim bilgilerin ve transkriptin gönderilmez.</li>
+      <li>Puan bir öneridir. Kabul ve ret kararını her zaman organizatör verir.</li>
+    </ul>
     <h2>Nasıl korunur</h2>
     <ul>
       <li>Parolalar Argon2id özetiyle, öğrenci numarası ve gönderilecek e-postalar AES-256-GCM ile şifreli saklanır.</li>

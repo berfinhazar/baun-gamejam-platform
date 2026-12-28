@@ -32,7 +32,7 @@
 .apply-fields label, .apply-sidebar .form label { font-size: .88rem; }
 .apply-fields label small { font-size: .78rem; font-weight: 400; }
 .apply-full { grid-column: 1 / -1; }
-.apply-file { border: 1px dashed #89769d; background: #100c1b; padding: .85rem; border-radius: .35rem; }
+.apply-file { border: 1px dashed #89769d; background: var(--field, #100c1b); padding: .85rem; border-radius: .35rem; }
 .apply-layout .form input:not([type="file"]), .apply-layout .form select, .apply-layout .form textarea { border-radius: .32rem; min-width: 0; font-size: 1rem; }
 .apply-layout .form input[type="file"] { max-width: 100%; border: 0; padding: .3rem 0 0; background: transparent; }
 .apply-layout .form input::file-selector-button { border: 1px solid var(--line); min-height: 44px; color: var(--world-purple); background: var(--background); padding: .5rem .7rem; margin-inline-end: .55rem; border-radius: .3rem; cursor: pointer; }

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
 import { events, files, mediaAssets, mediaPosts } from "../../../../db/schema";
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const [row] = await getDb().select({ post: mediaPosts, file: files }).from(mediaAssets)
     .innerJoin(mediaPosts, eq(mediaPosts.id, mediaAssets.postId)).innerJoin(files, eq(files.id, mediaAssets.fileId))
     .innerJoin(events, eq(events.id, mediaAssets.eventId))
-    .where(and(eq(events.status, "published"), eq(mediaAssets.id, id.data), eq(files.scanState, "clean")));
+    .where(and(or(eq(events.status, "published"), and(eq(events.status, "archived"), eq(mediaPosts.visibility, "public"), eq(mediaPosts.state, "published"))), eq(mediaAssets.id, id.data), eq(files.scanState, "clean")));
   if (!row || !visible(await getActor(request.headers), row.post) ||
       !row.file.storageKey.startsWith("media/" + row.post.eventId + "/") ||
       !["video/mp4", "image/webp"].includes(row.file.mimeType)) return missing;

@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { Countdown } from "../../../../components/countdown";
 import { ActionForm } from "../../../../components/action-form";
 import { DateField } from "../../../../components/date-field";
 import { Shell } from "../../../../components/shell";
@@ -26,7 +27,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   if (!record || !await hasResourceAccess(actor, "team", record.team.eventId, id)) notFound();
   const { team, timezone } = record;
   const now = new Date();
-  const [roster, tasks, logs, support, versions, [jam], [locked]] = await Promise.all([
+  const [roster, tasks, logs, support, versions, [jam], [locked], [reveal]] = await Promise.all([
     db.select({ id: users.id, name: users.name, role: teamMembers.roleLabel }).from(teamMembers).innerJoin(users, eq(users.id, teamMembers.userId))
       .where(and(eq(teamMembers.teamId, id), isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt))).orderBy(users.name),
     db.select().from(teamTasks).where(eq(teamTasks.teamId, id)).orderBy(asc(teamTasks.dueAt), teamTasks.id).limit(100),
@@ -38,12 +39,15 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     db.select({ theme: jamSettings.theme, rules: jamSettings.rules, deadline: jamSettings.deadline }).from(jamSettings)
       .where(and(eq(jamSettings.eventId, team.eventId), lte(jamSettings.revealAt, now))),
     db.select({ id: jurySelections.id }).from(jurySelections).innerJoin(games, eq(games.id, jurySelections.gameId)).where(eq(games.teamId, id)).limit(1),
+    db.select({ at: jamSettings.revealAt }).from(jamSettings).where(and(eq(jamSettings.eventId, team.eventId), gt(jamSettings.revealAt, now))),
   ]);
   const messages = support.length ? await db.select({ id: supportMessages.id, requestId: supportMessages.requestId, body: supportMessages.body,
     at: supportMessages.createdAt, author: users.name }).from(supportMessages).innerJoin(users, eq(users.id, supportMessages.authorId))
     .where(inArray(supportMessages.requestId, support.map((entry) => entry.id))).orderBy(asc(supportMessages.createdAt)).limit(300) : [];
   const time = new Intl.DateTimeFormat("tr-TR", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
   const nameOf = new Map(roster.map((item) => [item.id, item.name]));
+  const milestone = jam ? jam.deadline > now && { until: jam.deadline, label: "Teslime kalan süre" }
+    : reveal && { until: reveal.at, label: "Temanın açıklanmasına kalan süre" };
   const open = record.status === "published" && jam && jam.deadline > now && !locked;
 
   function hidden(task: string) {
@@ -58,7 +62,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={`/api/dosya/${team.logoId}`} alt="" width={88} height={88} /> : <span className="team-badge" aria-hidden="true">{team.name.slice(0, 1).toLocaleUpperCase("tr")}</span>}
       <div><p className="kicker">Takım çalışma alanı</p><h1 className="page-title">{team.name}</h1>
-        <p>{jam ? <>Tema: <strong>{jam.theme}</strong> · Son teslim {time.format(jam.deadline)}</> : "Yarışma teması henüz açıklanmadı."}</p></div>
+        <p>{jam ? <>Tema: <strong>{jam.theme}</strong> · Son teslim {time.format(jam.deadline)}</> : "Yarışma teması henüz açıklanmadı."}</p>
+        {milestone && <Countdown {...milestone} now={now} />}</div>
     </header>
     <nav className="event-nav" aria-label="Takım bölümleri"><ul>
       {[["gorevler", "Görevler"], ["teslim", "Oyun teslimi"], ["destek", "Destek"], ["gunluk", "Günlük"], ["profil", "Profil"]].map(([anchor, label]) =>

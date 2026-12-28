@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "BAÜN Oyun Geliştirme Kampı ve Game Jam",
+  description: "Balıkesir Üniversitesi oyun geliştirme kampı ve Game Jam: başvuru, eğitim programı, takımlar, oyunlar ve arşiv.",
 };
 
 // Çerez okuması sayfaları dinamik yapar. CSP nonce'u da her istekte yeni HTML gerektirir.

@@ -1,9 +1,9 @@
 import { courseForm } from "../admissions/window";
-import { and, asc, desc, eq, lte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
   announcements, archivePublications, awardCategories, awardResults, eventFaqs, eventPeople, eventPhases, events, eventThemePublications,
-  gamePublications, games, jamSettings, sponsors, submissions, themeVersions, trainingSessions,
+  files, gamePublications, games, jamSettings, mediaAssets, mediaPosts, sponsors, submissions, themeVersions, trainingSessions,
 } from "../../db/schema";
 
 /** `preview` yalnızca sayfayı açan kişinin organizatör yetkisi denetlendikten sonra true gönderilir. */
@@ -19,7 +19,13 @@ export async function loadEventPage(slug: string, preview = false) {
     }).from(archivePublications).innerJoin(themeVersions, eq(themeVersions.id, archivePublications.themeVersionId))
       .where(and(eq(archivePublications.eventId, event.id), lte(archivePublications.publishedAt, now)));
     if (!archived) return null;
-    return { event, archived } as const;
+    // Medya anlık okunur: arşivden sonra gizlenen gönderi sayfadan da düşer. Yalnızca herkese açık gönderiler gelir.
+    const media = await db.select({ id: mediaAssets.id, caption: mediaPosts.caption, mime: files.mimeType }).from(mediaAssets)
+      .innerJoin(mediaPosts, eq(mediaPosts.id, mediaAssets.postId)).innerJoin(files, eq(files.id, mediaAssets.fileId))
+      .where(and(eq(mediaPosts.eventId, event.id), eq(mediaPosts.visibility, "public"), eq(mediaPosts.state, "published"),
+        eq(files.scanState, "clean"), inArray(files.mimeType, ["image/webp", "video/mp4"])))
+      .orderBy(asc(mediaPosts.createdAt), asc(mediaAssets.position)).limit(24);
+    return { event, archived, media } as const;
   }
 
   const [[published], [draft], people, phases, program, partners, faqs, [jam], publishedGames, awards, notices] = await Promise.all([

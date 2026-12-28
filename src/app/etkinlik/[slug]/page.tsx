@@ -3,10 +3,12 @@ import { third, jamTitle, jamVenue, applicationDeadline } from "../../../modules
 import { demoEnabled } from "../../../modules/identity/demo";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Countdown } from "../../../components/countdown";
 import { Shell } from "../../../components/shell";
 import { loadEventPage } from "../../../modules/events/public";
 import { getDb } from "../../../db/client";
@@ -26,6 +28,9 @@ const snapshot = z.object({
   awards: z.array(z.object({ rank: z.number(), game: z.string(), category: z.string() })).default([]),
   program: z.array(z.object({ title: z.string(), startsAt: z.iso.datetime(), location: z.string() })).default([]),
   sponsors: z.array(z.object({ name: z.string() })).default([]),
+  people: z.array(z.object({ name: z.string(), role: z.string() })).default([]),
+  teams: z.array(z.object({ name: z.string(), members: z.number() })).default([]),
+  stats: z.object({ applications: z.number(), participants: z.number(), trainingMinutes: z.number() }).optional(),
 });
 
 const phaseNames = { application: "Başvuru", training: "Eğitim", jam: "Yarışma", results: "Sonuç" };
@@ -71,12 +76,29 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <li key={i}>{session.title}<small>{time.format(new Date(session.startsAt))} · {session.location}</small></li>)}</ul></section>}
         {!!item.sponsors.length && <section className="card"><h2>Sponsorlar</h2><ul className="list">{item.sponsors.map((sponsor, i) =>
           <li key={i}>{sponsor.name}</li>)}</ul></section>}
+        {!!item.people.length && <section className="card"><h2>Ekip ve jüri</h2><ul className="list">{item.people.map((person, i) =>
+          <li key={i}>{person.name}<small>{person.role}</small></li>)}</ul></section>}
+        {!!item.teams.length && <section className="card"><h2>Takımlar</h2><ul className="list">{item.teams.map((team, i) =>
+          <li key={i}>{team.name}<small>{team.members} üye</small></li>)}</ul></section>}
+        {item.stats && <section className="card"><h2>Sayılarla etkinlik</h2><ul className="list">
+          <li>{item.stats.applications} başvuru</li><li>{item.stats.participants} katılımcı</li>
+          <li>{(item.stats.trainingMinutes / 60).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} saat eğitim</li></ul></section>}
       </div>
+      {!!page.media.length && <section aria-labelledby="fotograflar"><h2 id="fotograflar">Fotoğraflar ve videolar</h2>
+        <div className="archive-photos">{page.media.map(({ id, caption, mime }) => <figure key={id}>
+          {mime === "video/mp4" ? <video controls preload="metadata" src={`/panel/duvar/medya?id=${id}`} aria-label={caption} />
+            : <Image src={`/panel/duvar/medya?id=${id}`} alt={caption} width={600} height={400} unoptimized loading="lazy" />}
+          <figcaption>{caption}</figcaption></figure>)}</div></section>}
       <Link className="button button-secondary" href="/arsiv">Arşive dön</Link>
     </Shell>;
   }
 
   const now = new Date();
+  const running = page.phases.find(({ kind, startsAt, endsAt }) => kind === "application" && startsAt <= now && endsAt > now);
+  const jamStart = page.phases.find(({ kind, startsAt }) => kind === "jam" && startsAt > now);
+  const milestone = page.jam && page.jam.deadline > now ? { until: page.jam.deadline, label: "Oyun teslimine kalan süre" }
+    : page.applicationOpen && running ? { until: running.endsAt, label: "Başvurunun kapanmasına kalan süre" }
+      : jamStart ? { until: jamStart.startsAt, label: "Yarışmanın başlamasına kalan süre" } : null;
   const logo = artwork(page.theme?.logoKey);
   const background = artwork(page.theme?.backgroundKey);
   const sections: Record<PageSection, ReactNode> = {
@@ -107,6 +129,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       <h1>{historical ? jamTitle : event.title}</h1>
       <p>{historical ? third.summary : event.description}</p>
       {historical && <p>Son başvuru {applicationDeadline} · Başvurular kapandı</p>}
+      {!historical && milestone && <Countdown {...milestone} now={now} />}
       {page.applicationOpen && <div className="form"><Link className="world-cta" href={historical ? "/kayit" : `/etkinlik/${event.slug}/basvuru`}>{historical ? "Başvuru formu" : "Başvur"} ↗</Link></div>}
     </section>
     {historical && <EditionDetails edition={third} />}
