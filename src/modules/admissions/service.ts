@@ -66,7 +66,6 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
   if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
 
   const gpa = await extractGpa(bytes);
-  if (demo && gpa === null) throw new DomainError("GANO okunamadı. Genel ortalamanın metin olarak yer aldığı şifresiz PDF yükle.");
   const storageKey = demo ? `discarded/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
   if (!demo) await putPrivatePdf(storageKey, bytes);
   try {

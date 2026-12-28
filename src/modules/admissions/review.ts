@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, lte, or } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applications, auditEntries, authTokens, eventCategories, eventRoles, eventRuleVersions, events, invitations, outboxMessages, selectionDecisions, studentVerifications, users } from "../../db/schema";
+import { aiAssessments, applications, auditEntries, authTokens, eventCategories, eventRoles, eventRuleVersions, events, invitations, outboxMessages, selectionDecisions, studentVerifications, users } from "../../db/schema";
 import { seal } from "../delivery/secrets";
 import { DomainError, lockOrganizer } from "../events/service";
 import { latestRule, rankedCandidates } from "./ranked-list";
@@ -24,6 +24,8 @@ export async function recordEvidence(actorId: string, eventId: string, applicati
       }
       await tx.update(applications).set({ gpa: grade, updatedAt: new Date() }).where(eq(applications.id, applicationId));
       if (application.gpa === null || Number(application.gpa) !== Number(grade)) {
+        // The old suggestion used another average. The background sweep scores the applicant again.
+        await tx.delete(aiAssessments).where(eq(aiAssessments.applicationId, applicationId));
         await tx.insert(auditEntries).values({ eventId, actorId, action: "evidence.gpa.corrected",
           resourceType: "transcript", resourceId: transcriptId });
       }

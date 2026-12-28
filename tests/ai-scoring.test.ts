@@ -182,10 +182,17 @@ it("yeni başvuruyu hoca başlatmadan puanlar, hatayı bekleyip yeniden dener, k
   await vi.waitFor(async () => expect((await ranked()).find(row => row.id === fresh)?.aiState).toBe("done"));
   expect(request).toHaveBeenCalledTimes(1);
   expect((await ranked()).find(row => row.id === fresh)?.aiScore).toBeCloseTo(80);
-  const [row] = await db.select().from(schema.aiAssessments).where(eq(schema.aiAssessments.applicationId, fresh));
-  expect(row.requestedBy).toBeNull();
   expect(await db.select().from(schema.selectionDecisions)).toHaveLength(decisions.length);
 
+  // A corrected average makes the old suggestion stale.
+  const [current] = await db.select().from(schema.applications).where(eq(schema.applications.id, fresh));
+  await recordEvidence(await user("organizer"), eventId, fresh, true, "GANO düzeltildi", current.transcriptId, "2,5");
+  expect((await ranked()).find(item => item.id === fresh)?.aiScore).toBeNull();
+  await scoreEvent(eventId);
+  expect(JSON.parse(JSON.parse(String(request.mock.calls.at(-1)![1].body)).input[0].content).application.gpa).toBe(2.5);
+
+  const [row] = await db.select().from(schema.aiAssessments).where(eq(schema.aiAssessments.applicationId, fresh));
+  expect(row.requestedBy).toBeNull();
   const fail = (errorCode: string, attempts: number, minutes: number) => db.update(schema.aiAssessments)
     .set({ state: "failed", score: null, errorCode, attempts, completedAt: new Date(Date.now() - minutes * 60_000) }).where(eq(schema.aiAssessments.id, row.id));
   const retried = async () => { request.mockClear(); await scoreEvent(eventId); return request.mock.calls.length; };
