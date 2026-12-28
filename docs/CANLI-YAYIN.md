@@ -45,6 +45,8 @@ Bu hesabı siteyi açan herkes kullanabilir: başvuruları görebilir ve listeyi
 2. `/kayit` sayfasından kendi adresine kod iste ve bir deneme başvurusu gönder.
 3. `/hoca` girişinde 70 kurgu başvuruyu ve kendi başvurunu gör.
 
+Kurgu adaylar, öğrenci numaraları ve notlar uydurmadır. Transkriptleri gerçek belgenin düzenini izler, fakat her sayfasında kurgu olduğu yazar ve mühür, barkod ya da doğrulama kodu taşımaz.
+
 Kod gelmezse Render'daki Logs bölümüne bak. `HTTP_401` anahtarın veya IP engelinin, `HTTP_400` gönderici adresinin yanlış olduğunu gösterir.
 
 ## 5. Teslimden önce sıfırlama
