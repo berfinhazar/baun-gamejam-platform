@@ -1,6 +1,6 @@
 # Faz 1 · Veritabanı ER diyagramı
 
-103 uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.
+105 uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.
 
 ```mermaid
 erDiagram
@@ -18,6 +18,32 @@ erDiagram
         timestamp refresh_token_expires_at
         timestamp created_at
         timestamp updated_at
+    }
+    ai_assessment_scores {
+        uuid id PK
+        uuid event_id FK
+        uuid assessment_id FK
+        uuid criterion_id FK
+        numeric score
+        text reason
+        text quote
+    }
+    ai_assessments {
+        uuid id PK
+        uuid event_id FK
+        uuid application_id FK
+        uuid rule_version_id FK
+        uuid requested_by FK
+        text state
+        timestamp lease_until
+        text model
+        numeric score
+        text summary
+        jsonb flags
+        text github_state
+        text error_code
+        timestamp created_at
+        timestamp completed_at
     }
     announcement_roles {
         uuid id PK
@@ -50,6 +76,7 @@ erDiagram
         uuid student_id FK
         uuid user_id FK
         text email
+        text delivery_ciphertext
         text full_name
         text phone
         uuid department_id FK
@@ -57,6 +84,7 @@ erDiagram
         numeric gpa
         numeric extracted_gpa
         uuid transcript_id FK
+        timestamp ai_consent_at
         timestamp email_verified_at
         timestamp submitted_at
         timestamp updated_at
@@ -925,6 +953,13 @@ erDiagram
         integer capacity
     }
     users ||--o{ accounts : "user_id -> id"
+    events ||--o{ ai_assessment_scores : "event_id -> id"
+    ai_assessments ||--o{ ai_assessment_scores : "event_id,assessment_id -> event_id,id"
+    selection_criteria ||--o{ ai_assessment_scores : "event_id,criterion_id -> event_id,id"
+    events ||--o{ ai_assessments : "event_id -> id"
+    users ||--o{ ai_assessments : "requested_by -> id"
+    applications ||--o{ ai_assessments : "event_id,application_id -> event_id,id"
+    selection_rule_versions ||--o{ ai_assessments : "event_id,rule_version_id -> event_id,id"
     events ||--o{ announcement_roles : "event_id -> id"
     announcements ||--o{ announcement_roles : "event_id,announcement_id -> event_id,id"
     events ||--o{ announcements : "event_id -> id"

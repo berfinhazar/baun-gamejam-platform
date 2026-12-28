@@ -86,6 +86,8 @@ export const applications = pgTable("applications", {
   studentId: uuid("student_id").references(() => studentIdentities.id).notNull(),
   userId: uuid("user_id").references(() => users.id),
   email: text("email").notNull(),
+  // Shared course accounts see only the alias in email. The real address stays sealed here.
+  deliveryCiphertext: text("delivery_ciphertext"),
   fullName: text("full_name").notNull(),
   phone: text("phone").notNull(),
   departmentId: uuid("department_id").references(() => departments.id).notNull(),

@@ -76,7 +76,9 @@ test("Boş başvuru, kod, hoca incelemesi ve liste önizlemesi", async ({ page }
   await expect(main.locator(".action-feedback")).toContainText("kaydedildi");
   await page.goto("/giris");
   await page.getByRole("link", { name: /Hoca girişi/ }).click();
-  await page.getByRole("button", { name: /Değerlendirme panelini aç/ }).click();
+  await page.getByLabel("Kullanıcı adı", { exact: true }).fill("hoca");
+  await page.getByLabel("Parola", { exact: true }).fill(process.env.DEMO_PASSWORD!);
+  await page.getByRole("button", { name: "Hoca paneline gir" }).click();
   await page.locator("section.card").filter({hasText:"GameJam III"}).getByRole("link",{name:/Başvuruları incele/}).click();
   const article = page.locator("article").filter({hasText:name});
   await expect(article).toContainText("Bilgisayar Mühendisliği · Mühendislik Fakültesi");
