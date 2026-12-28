@@ -1,11 +1,11 @@
 import { and, eq, inArray, like, lt, not, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applicationAnswers, applications, auditEntries, candidateReviews, eventPhases, files, outboxMessages, retentionPolicies, storageQuotas, studentIdentities } from "../../db/schema";
+import { aiAssessments, applicationAnswers, applications, auditEntries, candidateReviews, eventPhases, files, outboxMessages, retentionPolicies, storageQuotas, studentIdentities } from "../../db/schema";
 import { deletePrivateFile } from "../delivery/storage";
 
 export const retentionCategories = {
   transcripts: { label: "Transkript dosyaları", days: 180, effect: "Dosya depodan kalıcı olarak silinir." },
-  applicants: { label: "Başvuru sahibi bilgileri", days: 365, effect: "Ad, e-posta, telefon, form yanıtları ve özel notlar silinir. Sayısal istatistikler kalır." },
+  applicants: { label: "Başvuru sahibi bilgileri", days: 365, effect: "Ad, e-posta, telefon, form yanıtları, yapay zekâ değerlendirmeleri ve özel notlar silinir. Sayısal istatistikler kalır." },
   messages: { label: "E-posta kuyruğu", days: 90, effect: "Gönderilmiş ve başarısız iletilerin alıcısı ve içeriği silinir." },
 } as const;
 
@@ -44,13 +44,15 @@ async function dropTranscripts(eventId: string) {
 
 async function anonymizeApplicants(eventId: string) {
   return getDb().transaction(async (tx) => {
-    const rows = await tx.update(applications).set({ fullName: "Silinmiş kayıt", phone: "-", deliveryCiphertext: null,
+    const rows = await tx.update(applications).set({ fullName: "Silinmiş kayıt", phone: "-", deliveryCiphertext: null, aiConsentAt: null,
       email: sql`'silindi-' || ${applications.id} || '@anonim.invalid'` })
       .where(and(eq(applications.eventId, eventId), not(like(applications.email, "silindi-%@anonim.invalid"))))
       .returning({ id: applications.id, studentId: applications.studentId });
     if (!rows.length) return 0;
     const ids = rows.map(({ id }) => id);
     await tx.delete(applicationAnswers).where(inArray(applicationAnswers.applicationId, ids));
+    // Yapay zekâ özeti ve alıntıları adayın kendi metninden gelir.
+    await tx.delete(aiAssessments).where(inArray(aiAssessments.applicationId, ids));
     await tx.update(candidateReviews).set({ privateNote: null }).where(inArray(candidateReviews.applicationId, ids));
     // Numaranın kendisi silinir. Geri döndürülemeyen anahtarlı özet, önceki ret önceliği için kalır.
     await tx.update(studentIdentities).set({ studentNumberCiphertext: "" }).where(and(inArray(studentIdentities.id, rows.map(({ studentId }) => studentId)),
