@@ -1,76 +1,78 @@
 "use server";
 
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "../../db/client";
-import { auditEntries, awardCategories, devlogPosts, eventRoles, events, gamePublications, games, jamSettings, jurySelections,
-  publicVotes, submissionMembers, submissions, supportRequests, teamMembers, teamTasks, teams, users } from "../../db/schema";
+import { auditEntries, awardCategories, devlogPosts, events, gamePublications, jamSettings, jurySelections,
+  publicVotes, submissions, supportMessages, supportRequests, teamMembers, teamTasks, teams } from "../../db/schema";
+import { pickFile, recordFile, storeImage, withStoredFiles } from "../delivery/files";
+import { localized } from "../events/time";
 import { DomainError, lockOrganizer } from "../events/service";
 import { getActor } from "../identity/access";
 import { authSettings } from "../identity/auth";
 import { consumeSignInAttempt } from "../identity/rate-limit";
+import { lockMember } from "./submit";
+import { notifySupportStaff } from "./support-notices";
 
 const title = z.string().trim().min(1).max(160);
 const content = z.string().trim().min(1).max(6000);
 const safeUrl = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)]).optional();
+const optionalId = z.union([z.literal(""), z.uuid()]).optional();
 const work = z.discriminatedUnion("task", [
-  z.object({ task: z.literal("todo"), title, description: content }),
-  z.object({ task: z.literal("progress"), id: z.uuid(), status: z.enum(["open", "in_progress", "done"]) }),
+  z.object({ task: z.literal("todo"), title, description: content, assignedTo: optionalId, dueAt: z.union([z.literal(""), z.iso.datetime()]).optional() }),
+  z.object({ task: z.literal("progress"), id: z.uuid(), status: z.enum(["open", "in_progress", "done"]), assignedTo: optionalId }),
   z.object({ task: z.literal("devlog"), title, body: content }),
-  z.object({ task: z.literal("support"), subject: title }),
+  z.object({ task: z.literal("support"), subject: title, body: content }),
+  z.object({ task: z.literal("support-reply"), id: z.uuid(), body: content }),
   z.object({ task: z.literal("profile"), name: title, description: content, githubUrl: safeUrl }),
-  z.object({ task: z.literal("submit"), title, description: content, genre: title, engine: title, instructions: content,
-    githubUrl: safeUrl, downloadUrl: safeUrl, videoUrl: safeUrl,
-  }).refine(({ githubUrl, downloadUrl }) => Boolean(githubUrl || downloadUrl)),
 ]);
 
 export async function workOnTeam(_: string, form: FormData) {
   const actor = await getActor(await headers());
   const teamId = z.uuid().safeParse(form.get("teamId"));
-  const input = work.safeParse(Object.fromEntries(form));
-  if (!actor || !teamId.success || !input.success) return "Takım veya form alanları geçersiz.";
+  if (!actor || !teamId.success) return "Takım veya oturum geçersiz.";
+  const [scope] = await getDb().select({ timezone: events.timezone }).from(teams).innerJoin(events, eq(events.id, teams.eventId)).where(eq(teams.id, teamId.data));
+  const input = work.safeParse(localized(form, scope?.timezone));
+  if (!input.success) return "Form alanlarını kontrol et.";
+  const data = input.data;
   try {
-    await getDb().transaction(async (tx) => {
-      const [team] = await tx.select().from(teams).where(eq(teams.id, teamId.data)).for("update");
-      if (!team) throw new DomainError("Takım bulunamadı.");
-      const [member] = await tx.select({ id: teamMembers.id }).from(teamMembers)
-        .innerJoin(eventRoles, and(eq(eventRoles.eventId, teamMembers.eventId), eq(eventRoles.userId, teamMembers.userId)))
-        .innerJoin(events, eq(events.id, teamMembers.eventId))
-        .innerJoin(users, eq(users.id, teamMembers.userId))
-        .where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, actor.userId), eq(eventRoles.role, "participant"),
-          isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt), isNull(eventRoles.revokedAt), eq(events.status, "published"), eq(users.active, true)))
-        .for("update", { of: teamMembers });
-      if (!member) throw new DomainError("Bu takımda etkin üyeliğin yok.");
-      const scope = { teamId: team.id, eventId: team.eventId };
-      const data = input.data;
-      if (data.task === "todo") await tx.insert(teamTasks).values({ ...scope, title: data.title, description: data.description, status: "open" });
-      if (data.task === "progress") await tx.update(teamTasks).set({ status: data.status }).where(and(eq(teamTasks.id, data.id), eq(teamTasks.teamId, team.id)));
-      if (data.task === "devlog") await tx.insert(devlogPosts).values({ ...scope, title: data.title, body: data.body, authorId: actor.userId });
-      if (data.task === "support") await tx.insert(supportRequests).values({ ...scope, subject: data.subject, requesterId: actor.userId, status: "open" });
-      if (data.task === "profile") await tx.update(teams).set({ name: data.name, description: data.description, githubUrl: data.githubUrl || null }).where(eq(teams.id, team.id));
-      if (data.task === "submit") {
-        const [jam] = await tx.select().from(jamSettings).where(eq(jamSettings.eventId, team.eventId)).for("update");
-        if (!jam || jam.revealAt > new Date() || jam.deadline <= new Date()) throw new DomainError("Yarışma teslim süresi açık değil.");
-        let [game] = await tx.select().from(games).where(eq(games.teamId, team.id)).orderBy(games.id).limit(1);
-        if (!game) [game] = await tx.insert(games).values({ ...scope, slug: `oyun-${team.id}`, title: data.title }).returning();
-        const [locked] = await tx.select({ id: jurySelections.id }).from(jurySelections).where(eq(jurySelections.gameId, game.id));
-        if (locked) throw new DomainError("Jüri sürümü kesinleştirilmiş.");
-        const [last] = await tx.select({ version: submissions.version }).from(submissions)
-          .where(eq(submissions.gameId, game.id)).orderBy(desc(submissions.version)).limit(1);
-        const [submission] = await tx.insert(submissions).values({
-          eventId: team.eventId, gameId: game.id, version: (last?.version ?? 0) + 1, authorId: actor.userId,
-          title: data.title, description: data.description, genre: data.genre, engine: data.engine, instructions: data.instructions,
-          githubUrl: data.githubUrl || null, downloadUrl: data.downloadUrl || null, videoUrl: data.videoUrl || null,
-        }).returning();
-        const roster = await tx.select({ userId: users.id, publicName: users.name, contribution: teamMembers.roleLabel })
-          .from(teamMembers).innerJoin(users, eq(users.id, teamMembers.userId))
-          .where(and(eq(teamMembers.teamId, team.id), isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt)));
-        await tx.insert(submissionMembers).values(roster.map((member) => ({
-          ...member, eventId: team.eventId, submissionId: submission.id, contribution: member.contribution ?? "Takım üyesi",
-        })));
-      }
+    const { eventId } = await getDb().transaction((tx) => lockMember(tx, teamId.data, actor.userId));
+    await withStoredFiles(async (keep) => {
+      const file = data.task === "profile" ? pickFile(form.get("logo")) : null;
+      const logo = file && await keep(storeImage(file, eventId, "team", "logo"));
+      await getDb().transaction(async (tx) => {
+        const team = await lockMember(tx, teamId.data, actor.userId);
+        const scope = { teamId: team.id, eventId: team.eventId };
+        const assignee = "assignedTo" in data && data.assignedTo ? data.assignedTo : null;
+        if (assignee) {
+          const [mate] = await tx.select({ id: teamMembers.id }).from(teamMembers).where(and(eq(teamMembers.teamId, team.id),
+            eq(teamMembers.userId, assignee), isNotNull(teamMembers.joinedAt), isNull(teamMembers.leftAt)));
+          if (!mate) throw new DomainError("Görev yalnız takım üyesine atanabilir.");
+        }
+        if (data.task === "todo") {
+          await tx.insert(teamTasks).values({ ...scope, title: data.title, description: data.description, status: "open",
+            assignedTo: assignee, dueAt: data.dueAt ? new Date(data.dueAt) : null });
+        } else if (data.task === "progress") {
+          await tx.update(teamTasks).set({ status: data.status, assignedTo: assignee }).where(and(eq(teamTasks.id, data.id), eq(teamTasks.teamId, team.id)));
+        } else if (data.task === "devlog") {
+          await tx.insert(devlogPosts).values({ ...scope, title: data.title, body: data.body, authorId: actor.userId });
+        } else if (data.task === "support") {
+          const [request] = await tx.insert(supportRequests).values({ ...scope, subject: data.subject, requesterId: actor.userId, status: "open" }).returning();
+          await tx.insert(supportMessages).values({ eventId: team.eventId, requestId: request.id, authorId: actor.userId, body: data.body });
+          await notifySupportStaff(tx, team.eventId, `${team.name} destek istedi: ${data.subject}`);
+        } else if (data.task === "support-reply") {
+          const [request] = await tx.select().from(supportRequests).where(and(eq(supportRequests.id, data.id), eq(supportRequests.teamId, team.id))).for("update");
+          if (!request) throw new DomainError("Destek talebi bulunamadı.");
+          await tx.insert(supportMessages).values({ eventId: team.eventId, requestId: request.id, authorId: actor.userId, body: data.body });
+          if (request.status === "resolved") await tx.update(supportRequests).set({ status: "open" }).where(eq(supportRequests.id, request.id));
+          await notifySupportStaff(tx, team.eventId, `${team.name} destek talebine yazdı: ${request.subject}`, request.responderId);
+        } else {
+          await tx.update(teams).set({ name: data.name, description: data.description, githubUrl: data.githubUrl || null,
+            ...(logo ? { logoId: await recordFile(tx, logo, team.eventId, actor.userId, "event") } : {}) }).where(eq(teams.id, team.id));
+        }
+      });
     });
     revalidatePath(`/panel/takim/${teamId.data}`);
     return "İşlem kaydedildi.";

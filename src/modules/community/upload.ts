@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
-import { scanPrivateFile, storage } from "../delivery/storage";
+import { putObject, scanPrivateFile } from "../delivery/storage";
 
 export async function optimize(bytes: Buffer, mimeType: string) {
   if (mimeType === "video/mp4") {
@@ -18,17 +17,14 @@ export async function optimize(bytes: Buffer, mimeType: string) {
   return webp ? { bytes: webp, mimeType: "image/webp", extension: "webp" } : null;
 }
 
-export async function upload(file: FormDataEntryValue | null, eventId: string) {
+export async function upload(file: FormDataEntryValue | null, eventId: string, folder = "media") {
   if (!(file instanceof File) || !file.size || file.size > 10 * 1024 ** 2) return null;
   const source = Buffer.from(await file.arrayBuffer());
   if (!await scanPrivateFile(source)) return null;
   const media = await optimize(source, file.type);
   if (!media) return null;
-  const storageKey = "media/" + eventId + "/" + randomUUID() + "." + media.extension;
-  const { client, bucket } = storage();
-  await client.send(new PutObjectCommand({
-    Bucket: bucket, Key: storageKey, Body: media.bytes, ContentType: media.mimeType, CacheControl: "private, no-store",
-  }), { abortSignal: AbortSignal.timeout(12000) });
+  const storageKey = folder + "/" + eventId + "/" + randomUUID() + "." + media.extension;
+  await putObject(storageKey, media.bytes, media.mimeType);
   return { storageKey, mimeType: media.mimeType, bytes: BigInt(media.bytes.length), originalName: "jam." + media.extension,
     sha256: createHash("sha256").update(media.bytes).digest("hex") };
 }

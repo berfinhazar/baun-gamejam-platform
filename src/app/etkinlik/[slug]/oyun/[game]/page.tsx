@@ -5,8 +5,9 @@ import { WorldMotion } from "../../../../../components/world-motion";
 import "../../../../world.css";
 import { ActionForm } from "../../../../../components/action-form";
 import { getDb } from "../../../../../db/client";
-import { awardCategories, events, gamePublications, games, submissionMembers, submissions } from "../../../../../db/schema";
+import { awardCategories, events, gamePublications, games, submissionAssets, submissionMembers, submissions, submissionTechnologies } from "../../../../../db/schema";
 import { vote } from "../../../../../modules/jam/actions";
+import { playUrl } from "../../../../../modules/jam/play";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,12 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     .where(and(eq(events.slug, slug), eq(games.slug, game), inArray(events.status, ["published", "archived"]), lte(gamePublications.publishedAt, now)));
   if (!record) notFound();
   const item = record.submissions;
-  const [[...roster], awards] = await Promise.all([
+  const [[...roster], shots, technologies, awards] = await Promise.all([
     db.select({ id: submissionMembers.id, name: submissionMembers.publicName, role: submissionMembers.contribution })
       .from(submissionMembers).where(eq(submissionMembers.submissionId, item.id)),
+    db.select({ id: submissionAssets.fileId }).from(submissionAssets)
+      .where(and(eq(submissionAssets.submissionId, item.id), eq(submissionAssets.kind, "screenshot"))).orderBy(submissionAssets.position),
+    db.select({ name: submissionTechnologies.name }).from(submissionTechnologies).where(eq(submissionTechnologies.submissionId, item.id)).orderBy(submissionTechnologies.name),
     record.events.status === "published" ? db.select().from(awardCategories).where(and(eq(awardCategories.eventId, record.events.id),
       eq(awardCategories.kind, "public_vote"), lte(awardCategories.publicVoteStartsAt, now), gt(awardCategories.publicVoteEndsAt, now))) : [],
   ]);
@@ -34,7 +38,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const path = record.game_publications.gameEntryPath;
   const safePath = path && /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/index\.html$/i.test(path);
   const webOrigin = process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL).origin : null;
-  const playable = safePath && gameOrigin && webOrigin && gameOrigin.origin !== webOrigin && !gameOrigin.username && !gameOrigin.password
+  const playable = item.artifactId ? playUrl(item.id) : safePath && gameOrigin && webOrigin && gameOrigin.origin !== webOrigin && !gameOrigin.username && !gameOrigin.password
     && (gameOrigin.protocol === "https:" || localPreview) ? new URL(path, gameOrigin.origin).href : null;
 
   return <div className="game-world site">
@@ -64,10 +68,18 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
         </section>}
         <div className="grid-cards">
           <section className="card"><h2>Oyun bilgileri</h2>{!playable && <><p>Bu oyun için tarayıcı sürümü kullanılamıyor.</p><p className="whitespace-pre-wrap">{item.instructions}</p></>}
+            {technologies.length > 0 && <p className="muted">Teknolojiler: {technologies.map(({ name }) => name).join(", ")}</p>}
             {links.length > 0 && <div className="form">{links.map(({ label, url }) =>
               <a key={label} className="world-text-link" href={url} rel="noreferrer">{label} ↗</a>)}</div>}
             <Link href={`/etkinlik/${slug}`} className="world-text-link">Etkinlik sayfası ↗</Link>
           </section>
+          {(item.coverId || shots.length > 0) && <section className="card game-gallery"><h2>Görüntüler</h2><div>
+            {[...(item.coverId ? [{ id: item.coverId }] : []), ...shots].map(({ id }, index) =>
+              <a key={id} href={`/api/dosya/${id}`} target="_blank" rel="noopener noreferrer">
+                {/* Yetki denetimli uçtan gelen, önceden küçültülmüş WebP. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/dosya/${id}`} alt={`${item.title} ekran görüntüsü ${index + 1}`} loading="lazy" decoding="async" />
+              </a>)}</div></section>}
           <section className="card"><h2>Takım</h2><ul className="list">{roster.map((entry) =>
             <li key={entry.id}>{entry.name}<small>{entry.role}</small></li>)}</ul></section>
           {awards.map((award) => <section className="card" key={award.id}><h2>{award.name}</h2><ActionForm action={vote} label="Bu oyuna oy ver">

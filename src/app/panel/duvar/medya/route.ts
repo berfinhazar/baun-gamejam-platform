@@ -1,11 +1,10 @@
-import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
 import { events, files, mediaAssets, mediaPosts } from "../../../../db/schema";
 import { getActor } from "../../../../modules/identity/access";
 import { visible } from "../../../../modules/community/rules";
-import { storage } from "../../../../modules/delivery/storage";
+import { streamObject } from "../../../../modules/delivery/storage";
 
 export async function GET(request: Request) {
   const id = z.uuid().safeParse(new URL(request.url).searchParams.get("id"));
@@ -20,14 +19,11 @@ export async function GET(request: Request) {
       !["video/mp4", "image/webp"].includes(row.file.mimeType)) return missing;
   const range = request.headers.get("range");
   if (range && !/^bytes=\d+-\d*$/.test(range)) return new Response(null, { status: 416 });
-  const { client, bucket } = storage();
-  const result = await client.send(new GetObjectCommand({
-    Bucket: bucket, Key: row.file.storageKey, Range: range ?? undefined,
-  })).catch(() => null);
-  if (!result?.Body) return new Response(null, { status: range ? 416 : 503 });
+  const result = await streamObject(row.file.storageKey, range ?? undefined).catch(() => null);
+  if (!result) return new Response(null, { status: range ? 416 : 503 });
   const headers = new Headers({ "Content-Type": row.file.mimeType, "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" });
-  if (result.ContentRange) headers.set("Content-Range", result.ContentRange);
-  if (result.ContentLength) headers.set("Content-Length", String(result.ContentLength));
-  return new Response(result.Body.transformToWebStream(), { status: result.ContentRange ? 206 : 200, headers });
+  if (result.contentRange) headers.set("Content-Range", result.contentRange);
+  if (result.length) headers.set("Content-Length", String(result.length));
+  return new Response(result.body, { status: result.contentRange ? 206 : 200, headers });
 }

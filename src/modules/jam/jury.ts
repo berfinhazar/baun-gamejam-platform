@@ -5,10 +5,11 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "../../db/client";
-import { awardCategories, awardResults, eventRoles, juryAssignments, juryCriteria, juryReviews, juryRubrics, juryScores,
+import { auditEntries, awardCategories, awardResults, eventRoles, events, juryAssignments, juryCriteria, juryReviews, juryRubrics, juryScores,
   jurySelections, publicVotes, users } from "../../db/schema";
 import { DomainError, lockOrganizer } from "../events/service";
 import { getActor } from "../identity/access";
+import { localized } from "../events/time";
 
 const ranges = z.array(z.object({
   label: z.string().min(1).max(100), weight: z.number().int().positive().max(100),
@@ -25,7 +26,9 @@ const operations = z.discriminatedUnion("operation", [
 
 export async function juryAdmin(_: string, form: FormData) {
   const actor = await getActor(await headers());
-  const parsed = operations.safeParse(Object.fromEntries(form));
+  const scope = z.uuid().safeParse(form.get("eventId"));
+  const [zone] = scope.success ? await getDb().select({ timezone: events.timezone }).from(events).where(eq(events.id, scope.data)) : [];
+  const parsed = operations.safeParse(localized(form, zone?.timezone));
   if (!actor || !parsed.success) return "Jüri alanlarını kontrol et.";
   const input = parsed.data;
   try {
@@ -97,6 +100,8 @@ export async function juryAdmin(_: string, form: FormData) {
           return { eventId: input.eventId, awardId: award.id, gameId, totalScore: score.toFixed(4), rank, publishedAt: award.resultsAt };
         }));
       }
+      await tx.insert(auditEntries).values({ eventId: input.eventId, actorId: actor.userId, action: `jury.${input.operation}`,
+        resourceType: "jury", resourceId: input.operation === "results" ? input.awardId : input.operation === "assignment" ? input.selectionId : input.eventId });
     });
     revalidatePath(`/panel/etkinlikler/${input.eventId}/juri`);
     return "Jüri işlemi kaydedildi.";
@@ -136,6 +141,8 @@ export async function scoreGame(_: string, form: FormData) {
       const [review] = await tx.insert(juryReviews).values({ assignmentId: assignment.id, eventId: assignment.eventId, ...values })
         .onConflictDoUpdate({ target: juryReviews.assignmentId, set: values }).returning();
       await tx.delete(juryScores).where(eq(juryScores.reviewId, review.id));
+      if (final) await tx.insert(auditEntries).values({ eventId: assignment.eventId, actorId: actor.userId, action: "jury.review.finalize",
+        resourceType: "jury_review", resourceId: review.id });
       if (scores.length) await tx.insert(juryScores).values(scores.map((score) => ({ ...score, reviewId: review.id, eventId: assignment.eventId })));
     });
     revalidatePath("/panel/juri");
