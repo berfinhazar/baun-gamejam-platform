@@ -19,7 +19,8 @@
     "worker:email": "node --import tsx src/worker/email.ts",
     "ai:evaluate": "node --import tsx scripts/evaluate-scoring.ts",
     "lint": "eslint src scripts tests",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "measure": "node --env-file=.env scripts/measure.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1186.0",
