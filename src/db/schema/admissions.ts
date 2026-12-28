@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { eventCategories, events } from "./events";
 import { users } from "./identity";
 import { files } from "./files";
@@ -259,6 +259,8 @@ export const aiAssessments = pgTable("ai_assessments", {
   /** Null when the system queued the application itself. */
   requestedBy: uuid("requested_by").references(() => users.id),
   attempts: integer("attempts").default(0).notNull(),
+  /** Identical input, model and criteria give the stored scores back instead of a new paid request. */
+  inputHash: text("input_hash"),
   state: text("state", { enum: ["queued", "processing", "done", "failed"] }).default("queued").notNull(),
   leaseUntil: timestamp("lease_until", { withTimezone: true }),
   model: text("model"),
@@ -286,6 +288,14 @@ export const aiAssessments = pgTable("ai_assessments", {
   check("ai_assessments_1_ck", sql`${table.state} IN ('queued', 'processing', 'done', 'failed')`),
   check("ai_assessments_2_ck", sql`${table.score} BETWEEN 0 AND 100`),
   check("ai_assessments_3_ck", sql`${table.state} <> 'done' OR ${table.score} IS NOT NULL`),
+]);
+
+/** Every paid request, counted before it is sent. Deleting assessments does not give the budget back. */
+export const aiUsage = pgTable("ai_usage", {
+  day: date("day").primaryKey(),
+  requests: integer("requests").default(0).notNull(),
+}, (table) => [
+  check("ai_usage_1_ck", sql`${table.requests} >= 0`),
 ]);
 
 export const aiAssessmentScores = pgTable("ai_assessment_scores", {

@@ -165,9 +165,19 @@ it("bakiye bitince kalan istekleri durdurur ve sonradan yeniden dener", async ()
   expect((await ranked()).filter(row => row.aiState === "failed")).toHaveLength(0);
   vi.stubEnv("AI_DAILY_LIMIT", "1");
   const waiting = await addCandidate("Sınır Adayı");
-  expect(await queueAssessments(organizer, eventId)).toBe(0);
-  vi.stubEnv("AI_DAILY_LIMIT", "300");
-  expect((await ranked()).find(row => row.id === waiting)?.aiState).toBeNull();
+  const limited = vi.fn(async (_: string, init: RequestInit) => openAi(String(init.body)));
+  vi.stubGlobal("fetch", limited);
+  await queueAssessments(organizer, eventId);
+  await drainAssessments(eventId);
+  expect(limited).not.toHaveBeenCalled();
+  expect((await ranked()).find(row => row.id === waiting)).toMatchObject({ aiState: "failed", aiError: "LIMIT" });
+  vi.stubEnv("AI_DAILY_LIMIT", "1000");
+  vi.stubEnv("AI_TOTAL_LIMIT", "1");
+  await queueAssessments(organizer, eventId);
+  await drainAssessments(eventId);
+  expect(limited).not.toHaveBeenCalled();
+  vi.stubEnv("AI_TOTAL_LIMIT", "3000");
+  await queueAssessments(organizer, eventId);
 });
 
 it("yeni başvuruyu hoca başlatmadan puanlar, hatayı bekleyip yeniden dener, karar vermez", async () => {
@@ -195,7 +205,7 @@ it("yeni başvuruyu hoca başlatmadan puanlar, hatayı bekleyip yeniden dener, k
   expect(row.requestedBy).toBeNull();
   const fail = (errorCode: string, attempts: number, minutes: number) => db.update(schema.aiAssessments)
     .set({ state: "failed", score: null, errorCode, attempts, completedAt: new Date(Date.now() - minutes * 60_000) }).where(eq(schema.aiAssessments.id, row.id));
-  const retried = async () => { request.mockClear(); await scoreEvent(eventId); return request.mock.calls.length; };
+  const retried = async () => { request.mockClear(); await scoreEvent(eventId); return request.mock.calls.filter(([url]) => url.includes("api.openai.com")).length; };
   await db.delete(schema.aiAssessmentScores).where(eq(schema.aiAssessmentScores.assessmentId, row.id));
   await fail("UNAVAILABLE", 1, 2);
   expect(await retried()).toBe(0);
@@ -203,6 +213,14 @@ it("yeni başvuruyu hoca başlatmadan puanlar, hatayı bekleyip yeniden dener, k
   expect(await retried()).toBe(0);
   await fail("QUOTA", 5, 20);
   expect(await retried()).toBe(1);
+  // New weights reuse the paid scores. Only the total changes.
+  const old = await latestRule(db, eventId);
+  const before = (await ranked()).filter(item => item.aiState === "done" && item.status !== "accepted").length;
+  const [next] = await db.insert(schema.selectionRuleVersions).values({ eventId, version: old!.version + 1, classPriorityYears: [], publishedAt: new Date() }).returning();
+  const previous = await db.select().from(schema.selectionCriteria).where(eq(schema.selectionCriteria.ruleVersionId, old!.id));
+  await db.insert(schema.selectionCriteria).values(previous.map(item => ({ eventId, ruleVersionId: next.id, label: item.label, weight: "25", minScore: item.minScore, maxScore: item.maxScore })));
+  expect(await retried()).toBe(0);
+  expect((await ranked()).filter(item => item.aiState === "done")).toHaveLength(before);
   await db.update(schema.events).set({ selectionFinalizedAt: new Date() }).where(eq(schema.events.id, eventId));
   await addCandidate("Geç Kalan", { verified: false });
   expect(await retried()).toBe(0);

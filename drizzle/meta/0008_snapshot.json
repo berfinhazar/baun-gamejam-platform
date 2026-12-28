@@ -1,5 +1,5 @@
 {
-  "id": "5f3e5204-441f-4a4a-8c09-705a293529a7",
+  "id": "ee93b21f-3d28-48d4-a495-2ced57e38b97",
   "prevId": "16ece850-72c3-44cf-9d97-476d43e7f98a",
   "version": "7",
   "dialect": "postgresql",
@@ -1933,6 +1933,12 @@
           "notNull": true,
           "default": 0
         },
+        "input_hash": {
+          "name": "input_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "state": {
           "name": "state",
           "type": "text",
@@ -2110,6 +2116,37 @@
         "ai_assessments_3_ck": {
           "name": "ai_assessments_3_ck",
           "value": "\"ai_assessments\".\"state\" <> 'done' OR \"ai_assessments\".\"score\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ai_usage": {
+      "name": "ai_usage",
+      "schema": "",
+      "columns": {
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "requests": {
+          "name": "requests",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ai_usage_1_ck": {
+          "name": "ai_usage_1_ck",
+          "value": "\"ai_usage\".\"requests\" >= 0"
         }
       },
       "isRLSEnabled": false

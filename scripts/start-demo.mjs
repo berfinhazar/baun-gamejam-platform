@@ -16,6 +16,9 @@ if (!process.env.BETTER_AUTH_URL?.startsWith("https://")) throw new Error("HTTPS
 process.env.APP_DATA_KEY = createHash("sha256").update(DEMO_DATA_SECRET).digest("hex");
 // The host's image may not include a font with Turkish letters for certificates.
 process.env.CERTIFICATE_FONT_PATH ||= resolve("node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf");
+// Shown on the instructor's sign-in page: short enough to type, different on every installation.
+process.env.TEACHER_PASSWORD ||= "gamejam-" + createHash("sha256").update("teacher\0" + DEMO_DATA_SECRET).digest("hex").slice(0, 6);
+if (process.env.TEACHER_PASSWORD === DEMO_PASSWORD) throw new Error("TEACHER_PASSWORD, DEMO_PASSWORD değerinden farklı olmalıdır.");
 process.env.HOSTNAME = "0.0.0.0";
 if (process.env.DEMO_RESET) execFileSync(process.execPath, ["--import", "tsx", "scripts/reset-demo.ts"], { stdio: "inherit" });
 for (const task of ["db:migrate", "db:seed"]) execFileSync("npm", ["run", task], { stdio: "inherit" });

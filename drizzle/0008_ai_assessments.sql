@@ -16,6 +16,7 @@ CREATE TABLE "ai_assessments" (
 	"rule_version_id" uuid NOT NULL,
 	"requested_by" uuid,
 	"attempts" integer DEFAULT 0 NOT NULL,
+	"input_hash" text,
 	"state" text DEFAULT 'queued' NOT NULL,
 	"lease_until" timestamp with time zone,
 	"model" text,
@@ -31,6 +32,12 @@ CREATE TABLE "ai_assessments" (
 	CONSTRAINT "ai_assessments_1_ck" CHECK ("ai_assessments"."state" IN ('queued', 'processing', 'done', 'failed')),
 	CONSTRAINT "ai_assessments_2_ck" CHECK ("ai_assessments"."score" BETWEEN 0 AND 100),
 	CONSTRAINT "ai_assessments_3_ck" CHECK ("ai_assessments"."state" <> 'done' OR "ai_assessments"."score" IS NOT NULL)
+);
+--> statement-breakpoint
+CREATE TABLE "ai_usage" (
+	"day" date PRIMARY KEY NOT NULL,
+	"requests" integer DEFAULT 0 NOT NULL,
+	CONSTRAINT "ai_usage_1_ck" CHECK ("ai_usage"."requests" >= 0)
 );
 --> statement-breakpoint
 ALTER TABLE "applications" ADD COLUMN "ai_consent_at" timestamp with time zone;--> statement-breakpoint
