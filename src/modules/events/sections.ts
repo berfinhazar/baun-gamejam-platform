@@ -6,8 +6,9 @@ export const pageSections = {
 
 export type PageSection = keyof typeof pageSections;
 
-/** Kayıtlı düzen boşsa bütün bölümler varsayılan sırayla gösterilir. */
+/** Kayıtlı düzen boşsa veya eski bölüm adları içeriyorsa bütün bölümler varsayılan sırayla gösterilir. */
 export function sectionOrder(layout: unknown): PageSection[] {
-  const saved = Array.isArray(layout) ? layout.filter((key): key is PageSection => typeof key === "string" && Object.hasOwn(pageSections, key)) : [];
+  const known = (key: unknown): key is PageSection => typeof key === "string" && Object.hasOwn(pageSections, key);
+  const saved = Array.isArray(layout) && layout.every(known) ? layout : [];
   return saved.length ? saved : Object.keys(pageSections) as PageSection[];
 }
