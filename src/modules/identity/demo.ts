@@ -16,10 +16,24 @@ export const demoRoles = {
 const { organizer: _organizer, administrator: _administrator, ...openRoles } = demoRoles;
 export const quickRoles = openRoles;
 
+export const teacherLogin = "hoca";
+const teacherEmail = "organizer@gamejam.example.test";
+
+/**
+ * The sample account printed under the instructor's sign-in form. Everyone can use it, so its
+ * password is separate from DEMO_PASSWORD, which opens the administrator account.
+ */
+export function teacherAccount() {
+  const { TEACHER_PASSWORD, DEMO_PASSWORD, SHOW_TEACHER_ACCOUNT } = process.env;
+  if (!demoEnabled() || SHOW_TEACHER_ACCOUNT === "false") return null;
+  if (!TEACHER_PASSWORD || TEACHER_PASSWORD === DEMO_PASSWORD) return null;
+  return { login: teacherLogin, password: TEACHER_PASSWORD, email: teacherEmail };
+}
+
 /** Resolves what a person types on the sign-in form to the stored demo account. */
 export function demoLogin(value: string) {
   const login = value.trim().toLowerCase();
-  if (login === "hoca") return "organizer@gamejam.example.test";
+  if (login === teacherLogin) return teacherEmail;
   // Applicants sign in with their own address. Their account only knows the alias.
   return login.includes("@") && !login.endsWith(".example.test") ? courseAlias(courseId, login) : login;
 }

@@ -43,7 +43,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin şifrelenerek saklanır, ortak panelde görünmez ve yalnızca bu başvuruyla ilgili iletiler için kullanılır. Diğer alanlarda kişisel bilgilerini kullanma.</p>}
+          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin şifrelenerek saklanır, ortak panelde görünmez ve yalnızca bu başvuruyla ilgili iletiler için kullanılır. Paneli örnek hesapla herkes açabilir, diğer alanlarda kişisel bilgilerini kullanma.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">

@@ -4,3 +4,9 @@
 .demo-access form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .55rem; }
 .demo-access button { min-height: 44px; border-radius: .6rem; border: 1px solid #aa86e877; background: #a67afa13; color: inherit; cursor: pointer; }
 .demo-access button:is(:hover,:focus-visible) { background: #ffd191; color: #140c20; }
+.sample-account { padding: 1rem 1.15rem; border: 1px solid #ffd19155; border-radius: .6rem; background: #ffd1910d; }
+.sample-account h2 { font-size: 1rem; font-weight: 700; margin: 0 0 .6rem; }
+.sample-account dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.1rem; margin: 0; }
+.sample-account dt { color: var(--muted); }
+.sample-account dd { margin: 0; font: 650 1rem/1.5 ui-monospace, monospace; user-select: all; }
+.sample-account p { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); }
