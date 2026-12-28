@@ -54,6 +54,14 @@
 @keyframes apply-load { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
 @media (prefers-reduced-motion: reduce) { .apply-loading-track::before { animation: none; } }
 
+/* Ana sayfadaki başvuru bölümü */
+.site.home-apply { display: block; min-height: 0; }
+.home-apply .world-section-head { margin-bottom: 1.5rem; }
+.site.home-apply .world-section-head h2 { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; font-weight: 880; margin-top: 1rem; }
+.home-apply .apply-layout { width: 100%; }
+.apply-deadline { margin-bottom: 1.25rem; color: var(--muted); }
+.apply-deadline time { font-weight: 650; color: var(--ink); }
+
 /* Başvuru kapısı */
 .apply-heading {
   isolation: isolate;

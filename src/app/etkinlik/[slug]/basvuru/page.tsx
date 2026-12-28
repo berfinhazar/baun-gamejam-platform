@@ -14,10 +14,12 @@ import { formOptions, openForm } from "../../../../modules/admissions/form";
 import { apply, sendCode } from "../../../../modules/admissions/actions";
 import { baseApplicationKeys } from "../../../../modules/events/service";
 import "./application.css";
+import { Fragment } from "react";
 
 export const dynamic = "force-dynamic";
 
-export default async function ApplyPage({ params }: { params: Promise<{ slug: string }> }) {
+/** `embedded` → ana sayfadaki başvuru bölümü: aynı form, site kabuğu ve sayfa başlığı olmadan. */
+export default async function ApplyPage({ params, embedded = false }: { params: Promise<{ slug: string }>; embedded?: boolean }) {
   const { slug } = await params;
   if (!process.env.DATABASE_URL) notFound();
   const db = getDb();
@@ -30,16 +32,19 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   const ready = Boolean(process.env.APP_DATA_KEY && process.env.S3_REGION && process.env.PRIVATE_BUCKET && process.env.CLAMD_HOST);
   const extra = form?.fields.filter(({ key }) => !baseApplicationKeys.has(key)) ?? [];
 
-  return <Shell>
+  const Frame = embedded ? Fragment : Shell;
+  return <Frame>
     <div className="apply-layout">
-      <header className="apply-heading">
+      {embedded ? !historical && form && <p className="apply-deadline">Son başvuru <time dateTime={form.closesAt.toISOString()}>
+        {form.closesAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" })}
+      </time></p> : <header className="apply-heading">
         <Link className="apply-back" href={historical ? "/arsiv/2026" : `/etkinlik/${slug}`}>← Etkinlik bilgileri</Link>
         <p className="apply-event">{historical ? "Balıkesir Üniversitesi · Oyun Geliştirme Kampı" : event.title}</p>
         <h1>Game Jam <em>başvurusu</em></h1>
         {!historical && form && <p>Son başvuru <time dateTime={form.closesAt.toISOString()}>
           {form.closesAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" })}
         </time></p>}
-      </header>
+      </header>}
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
@@ -110,5 +115,5 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
           </div></ApplicationEmail>
         </>}
     </div>
-  </Shell>;
+  </Frame>;
 }

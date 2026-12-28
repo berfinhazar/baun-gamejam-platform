@@ -13,7 +13,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ambienceEnabled, setRegion, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
+import { ambienceEnabled, setRegion, setScroll, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
 import { trailDepth, trailHeight, trailLine, trailPosition, type TrailStop } from "./trail";
 import "./site-nav.css";
 
@@ -31,7 +31,7 @@ const publicItems: Item[] = [
   { href: "/#program", label: "Program", note: "Eğitim, ekip ve yarışma", section: "program", region: "camp" },
   { href: "/#oyunlar", label: "Oyunlar", note: "Yayımlanan oyunlar", section: "oyunlar", region: "crystal" },
   { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", region: "ruins" },
-  { href: "/kayit", label: "Başvuru", note: "Kampa katılmak için", region: "camp" },
+  { href: "/kayit", label: "Başvuru", note: "Kampa katılmak için", section: "basvuru", region: "camp" },
 ];
 const memberItems: Item[] = [
   { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", region: "ruins" },
@@ -87,9 +87,15 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const stops: TrailStop[] = [];
       let current: string | undefined;
+      let start = 0;
+      let end = max;
       for (const { id, target, link } of sections) {
         const top = target.getBoundingClientRect().top;
-        if (top <= window.innerHeight * 0.45) current = id;
+        const enter = Math.min(max, top + scroll - window.innerHeight * 0.45);
+        if (scroll >= enter) {
+          current = id;
+          start = enter;
+        } else end = Math.min(end, enter);
         const box = link?.getBoundingClientRect();
         if (box?.width) stops.push({ scroll: Math.min(top + scroll - landing, max - 80), x: (box.left + box.width / 2) / width });
       }
@@ -98,6 +104,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       bar.style.setProperty("--trail-y", `${trailDepth(x)}px`);
       bar.toggleAttribute("data-scrolled", scroll > 24);
       setSection(current);
+      setScroll(end > start ? (scroll - start) / (end - start) : 0);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const size = new ResizeObserver(schedule);
@@ -121,14 +128,15 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
   }, []);
 
   const current = (item: Item) => {
-    if (item.section) return home && item.section === section ? "location" as const : undefined;
+    if (home) return item.section && item.section === section ? "location" as const : undefined;
+    if (item.section === "basvuru" && path.endsWith("/basvuru")) return "page" as const;
     return path === item.href || path.startsWith(`${item.href}/`) ? "page" as const : undefined;
   };
   const links = (withNotes: boolean) => items.map((item) => (
-    <li key={item.href} data-region={item.region}>
+    <li key={item.label} data-region={item.region}>
       <Link
         prefetch={false}
-        href={item.href}
+        href={home && item.section ? `/#${item.section}` : item.href}
         data-section={item.section}
         aria-current={current(item)}
         onClick={() => menu.current?.close()}
