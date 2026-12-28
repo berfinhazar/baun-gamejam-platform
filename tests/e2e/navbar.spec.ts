@@ -40,6 +40,8 @@ for (const width of [320, 390, 768]) {
     const box = (await toggle.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThan(width / 2);
+    expect(box.y).toBeGreaterThan(740 / 2);
     await toggle.focus();
     await page.keyboard.press("Enter");
     const menu = page.getByRole("dialog", { name: "Menü" });
@@ -48,6 +50,9 @@ for (const width of [320, 390, 768]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest("dialog"))).toBe(true);
     }
+    // Kapatma düğmesi, menüyü açan düğmenin yerindedir
+    const close = (await menu.getByRole("button", { name: "Kapat" }).boundingBox())!;
+    expect(Math.abs(close.x - box.x) + Math.abs(close.y - box.y)).toBeLessThanOrEqual(2);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(toggle).toBeFocused();
@@ -56,6 +61,13 @@ for (const width of [320, 390, 768]) {
     await menu.getByRole("link", { name: "Oyunlar" }).click();
     await expect(menu).toBeHidden();
     await expect(page.locator(header)).toHaveAttribute("data-region", "crystal");
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const last = page.getByRole("contentinfo").getByRole("link").last();
+    await expect(async () => {
+      const link = (await last.boundingBox())!;
+      expect(link.y + link.height).toBeLessThanOrEqual((await toggle.boundingBox())!.y);
+    }).toPass();
   });
 }
 

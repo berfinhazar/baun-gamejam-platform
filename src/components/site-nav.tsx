@@ -6,7 +6,7 @@
  * - Alt kenar, sahnedeki taş bloklar gibi basamaklıdır. Kaydırdıkça bu kenarda
  *   bir ışık ilerler; ana sayfada her bölümde o bölümün bağlantısının altına gelir.
  * - Bölüm değişince vurgu rengi ve (açıksa) ortam sesi değişir.
- * - Dar ekranda bağlantılar tam ekran haritaya taşınır. Yerel <dialog> odak
+ * - Dar ekranda sağ alttaki düğme, bulunduğu noktadan tam ekran haritaya büyür. Yerel <dialog> odak
  *   tuzağını, Esc ile kapanmayı ve odağın düğmeye dönmesini sağlar.
  */
 
@@ -195,15 +195,17 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
             <span className="trail-mark" aria-hidden="true" />
             BAÜN<span className="trail-brand-sub">GAME JAM</span>
           </Link>
+        </div>
+        <nav aria-label="Mobil gezinme"><ul className="trail-map">{links(true)}</ul></nav>
+        <div className="trail-menu-foot">
+          <Link prefetch={false} href={entry.href} className="trail-menu-entry" onClick={() => menu.current?.close()}>
+            {entry.label} <span aria-hidden="true">↗</span>
+          </Link>
           <button type="button" className="trail-close" onClick={() => menu.current?.close()}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             Kapat
           </button>
         </div>
-        <nav aria-label="Mobil gezinme"><ul className="trail-map">{links(true)}</ul></nav>
-        <Link prefetch={false} href={entry.href} className="trail-menu-entry" onClick={() => menu.current?.close()}>
-          {entry.label} <span aria-hidden="true">↗</span>
-        </Link>
       </dialog>
     </header>
   );
