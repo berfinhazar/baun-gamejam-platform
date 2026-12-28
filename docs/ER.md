@@ -34,6 +34,7 @@ erDiagram
         uuid application_id FK
         uuid rule_version_id FK
         uuid requested_by FK
+        integer attempts
         text state
         timestamp lease_until
         text model
@@ -957,7 +958,7 @@ erDiagram
     ai_assessments ||--o{ ai_assessment_scores : "event_id,assessment_id -> event_id,id"
     selection_criteria ||--o{ ai_assessment_scores : "event_id,criterion_id -> event_id,id"
     events ||--o{ ai_assessments : "event_id -> id"
-    users ||--o{ ai_assessments : "requested_by -> id"
+    users |o--o{ ai_assessments : "requested_by -> id"
     applications ||--o{ ai_assessments : "event_id,application_id -> event_id,id"
     selection_rule_versions ||--o{ ai_assessments : "event_id,rule_version_id -> event_id,id"
     events ||--o{ announcement_roles : "event_id -> id"

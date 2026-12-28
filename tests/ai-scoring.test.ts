@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import * as schema from "../src/db/schema";
 import { seedDemo } from "../src/db/seed";
 import { seedDemoSelection } from "../src/db/demo-selection";
-import { drainAssessments, queueAssessments, scoringInput } from "../src/modules/admissions/ai-scoring";
+import { drainAssessments, queueAssessments, scoreEvent, scoringInput } from "../src/modules/admissions/ai-scoring";
 import { readScores, type ScoringCriterion } from "../src/modules/admissions/openai";
 import { addressesModel, maskPersonal } from "../src/modules/admissions/privacy";
 import { latestRule, rankedCandidates } from "../src/modules/admissions/ranked-list";
@@ -164,6 +164,39 @@ it("bakiye bitince kalan istekleri durdurur ve sonradan yeniden dener", async ()
   await drainAssessments(eventId);
   expect((await ranked()).filter(row => row.aiState === "failed")).toHaveLength(0);
   vi.stubEnv("AI_DAILY_LIMIT", "1");
-  await addCandidate("Sınır Adayı");
-  await expect(queueAssessments(organizer, eventId)).rejects.toThrow("sınırı doldu");
+  const waiting = await addCandidate("Sınır Adayı");
+  expect(await queueAssessments(organizer, eventId)).toBe(0);
+  vi.stubEnv("AI_DAILY_LIMIT", "300");
+  expect((await ranked()).find(row => row.id === waiting)?.aiState).toBeNull();
+});
+
+it("yeni başvuruyu hoca başlatmadan puanlar, hatayı bekleyip yeniden dener, karar vermez", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
+  const request = vi.fn(async (_: string, init: RequestInit) => openAi(String(init.body)));
+  vi.stubGlobal("fetch", request);
+  await scoreEvent(eventId);
+  const decisions = await db.select().from(schema.selectionDecisions);
+  const fresh = await addCandidate("Yeni Başvuru", { motivation: "düzey8 oyun" });
+  request.mockClear();
+  await Promise.all([scoreEvent(eventId), scoreEvent(eventId)]);
+  await vi.waitFor(async () => expect((await ranked()).find(row => row.id === fresh)?.aiState).toBe("done"));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect((await ranked()).find(row => row.id === fresh)?.aiScore).toBeCloseTo(80);
+  const [row] = await db.select().from(schema.aiAssessments).where(eq(schema.aiAssessments.applicationId, fresh));
+  expect(row.requestedBy).toBeNull();
+  expect(await db.select().from(schema.selectionDecisions)).toHaveLength(decisions.length);
+
+  const fail = (errorCode: string, attempts: number, minutes: number) => db.update(schema.aiAssessments)
+    .set({ state: "failed", score: null, errorCode, attempts, completedAt: new Date(Date.now() - minutes * 60_000) }).where(eq(schema.aiAssessments.id, row.id));
+  const retried = async () => { request.mockClear(); await scoreEvent(eventId); return request.mock.calls.length; };
+  await db.delete(schema.aiAssessmentScores).where(eq(schema.aiAssessmentScores.assessmentId, row.id));
+  await fail("UNAVAILABLE", 1, 2);
+  expect(await retried()).toBe(0);
+  await fail("UNAVAILABLE", 5, 20);
+  expect(await retried()).toBe(0);
+  await fail("QUOTA", 5, 20);
+  expect(await retried()).toBe(1);
+  await db.update(schema.events).set({ selectionFinalizedAt: new Date() }).where(eq(schema.events.id, eventId));
+  await addCandidate("Geç Kalan", { verified: false });
+  expect(await retried()).toBe(0);
 });

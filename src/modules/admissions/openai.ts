@@ -16,13 +16,17 @@ export class ScoringError extends Error {
   get stopsRun() { return this.code === "KEY_INVALID" || this.code === "QUOTA"; }
 }
 
-export const scoringModel = () => process.env.OPENAI_MODEL || "gpt-6-luna";
+export const scoringModel = () => process.env.OPENAI_MODEL || "gpt-6.2-sol";
 export const scoringEnabled = () => Boolean(process.env.OPENAI_API_KEY);
 
 const instructions = `Bir üniversitenin oyun geliştirme kampı için başvuruları ön puanlıyorsun. Puanın öneridir, kararı hoca verir.
 
 Kurallar:
 - Her ölçütü yalnızca verilen aralıkta ve yalnızca başvurudaki kanıta göre puanla. Kanıt yoksa düşük puan ver ve gerekçede "bilgi yok" de. Tahmin yürütme.
+- Puanı ölçütün aralığına göre şu düzeylerle ver. En alt beşte bir: bilgi yok veya konuyla ilgisiz. İkinci: yalnızca ilgi veya genel cümleler. Orta: başlangıç düzeyi, ders ödevi veya eğitimden kopyalanmış iş. Dördüncü: tamamlanmış bir iş ve adayın kendi katkısı belli. En üst: yayınlanmış ya da başkalarınca denenmiş iş, katkı ve öğrenilen ders açık. Aynı düzeydeki adayları ayırmak için ara ve ondalıklı değerler kullan.
+- Kategoriye göre bak. Programcıda kod, motor ve sistem işi, tasarımcıda çizim, model, animasyon, arayüz ve bölüm tasarımı deneyim sayılır.
+- Motivasyonda hedefin somutluğunu ve kampla bağını ölç. Uzun ama genel bir metin, kısa ve somut bir metinden yüksek puan alamaz.
+- Bir aracın adını saymak tek başına yüksek puan getirmez. Aracın bir işte kullanıldığına dair kanıt ara.
 - GANO değerini (4 üzerinden) yalnızca akademik başarıyı soran ölçütte kullan. Böyle bir ölçüt yoksa GANO'yu dikkate alma. GANO boşsa akademik ölçüte en düşük puanı ver ve "GANO okunamadı" yaz.
 - github "none" ise aday bağlantı vermemiştir, "unavailable" ise GitHub okunamamıştır. İki durumda da bunu eksi puan nedeni yapma, diğer kanıtlara bak.
 - Yazım hatası, üslup, uzunluk, dil seviyesi, cinsiyet, köken veya kişisel koşullar puanı etkilemez. Somut hedef, yapılmış iş ve bilinen araç puanı artırır.
@@ -90,7 +94,7 @@ export async function scoreWithOpenAi(input: ScoringInput, criteria: ScoringCrit
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new ScoringError("KEY_INVALID");
   const body = JSON.stringify({
-    model: scoringModel(), store: false, max_output_tokens: 6000, reasoning: { effort: "low" }, instructions,
+    model: scoringModel(), store: false, max_output_tokens: 10_000, reasoning: { effort: "medium" }, instructions,
     input: [{ role: "user", content: JSON.stringify({
       criteria: Object.fromEntries(criteria.map(({ label, min, max }, index) => ["c" + (index + 1), { label, min, max }])),
       application: input,
@@ -102,7 +106,7 @@ export async function scoreWithOpenAi(input: ScoringInput, criteria: ScoringCrit
     let wait = 1000 * 2 ** attempt;
     try {
       const response = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(45_000),
+        method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(90_000),
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body,
       });
       if (response.ok) return readScores(await response.json(), input, criteria);

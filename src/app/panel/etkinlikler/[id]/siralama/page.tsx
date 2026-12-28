@@ -79,7 +79,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
   const enabled = scoringEnabled();
 
   return <Shell signedIn>
-    {active > 0 && <ScoringRefresh />}
+    {(active > 0 || (missing > 0 && enabled)) && !locked && <ScoringRefresh />}
     <header className="selection-mast">
       <Link href="/hoca" className="world-text-link">← Hoca paneli</Link>
       <p>{event.title}</p>
@@ -96,12 +96,14 @@ export default async function RankingPage({ params, searchParams }: Props) {
     <section className="card stack" aria-labelledby="puanlama">
       <h2 id="puanlama">Yapay zekâ ile puanlama</h2>
       <p>{criteria.length ? criteria.map(item => `${item.label} %${Number(item.weight)}`).join(" · ") : "Henüz ölçüt yayınlanmadı."} <Link className="underline" href={`/panel/etkinlikler/${id}/basvurular`}>Ölçütleri düzenle</Link></p>
+      <p>Yeni başvurular geldiği anda kendiliğinden puanlanır. Ölçütleri değiştirirsen bütün liste yeni ölçütlerle yeniden puanlanır.</p>
       <p>Gönderilen: motivasyon, deneyim, araçlar, GANO, kategori ve herkese açık GitHub depolarının özeti. Gönderilmeyen: ad, öğrenci numarası, iletişim bilgileri, bölüm ve transkript dosyası.</p>
       {active > 0 && <p className="action-pending" role="status"><span aria-hidden="true" />{active} başvuru puanlanıyor. Liste kendiliğinden yenilenir.</p>}
-      {failed > 0 && <p className="pick-warning">{failed} başvuru puanlanamadı. Düğmeye bastığında yeniden denenir.</p>}
+      {failed > 0 && <p className="pick-warning">{failed} başvuru puanlanamadı. Sistem on dakikada bir yeniden dener, beklemeden de başlatabilirsin.</p>}
       {withoutConsent > 0 && <p>{withoutConsent} aday yapay zekâ onayı vermedi. Bu adayları <Link className="underline" href={`/panel/etkinlikler/${id}/basvurular?unscored=1#adaylar`}>elle puanla</Link>.</p>}
+      {!active && missing > 0 && enabled && <p role="status">{missing} başvuru sırada. Puanlama arka planda sürer, günlük sınır dolduysa ertesi gün devam eder.</p>}
       {!enabled ? <p className="pick-warning">Yapay zekâ bağlantısı kurulmadı. Sunucuda OPENAI_API_KEY tanımlanana kadar adayları elle puanlayabilirsin.</p>
-        : !locked && <ActionForm action={startScoring} label={failed || active ? "Kalanları puanla" : missing ? `${missing} başvuruyu puanla` : "Yeni başvuruları puanla"}>
+        : !locked && failed > 0 && <ActionForm action={startScoring} label="Şimdi yeniden dene">
           <input type="hidden" name="eventId" value={id} />
         </ActionForm>}
     </section>

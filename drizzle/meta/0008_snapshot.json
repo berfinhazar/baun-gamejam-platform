@@ -1,5 +1,5 @@
 {
-  "id": "d6571aae-96fd-4228-8a31-b3a3f29b9346",
+  "id": "5f3e5204-441f-4a4a-8c09-705a293529a7",
   "prevId": "16ece850-72c3-44cf-9d97-476d43e7f98a",
   "version": "7",
   "dialect": "postgresql",
@@ -1924,7 +1924,14 @@
           "name": "requested_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "state": {
           "name": "state",

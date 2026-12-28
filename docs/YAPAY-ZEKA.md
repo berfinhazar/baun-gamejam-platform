@@ -3,12 +3,12 @@
 ## Akış
 
 1. Aday formda ön puanlamaya isteğe bağlı onay verir. Onay zamanı `applications.ai_consent_at` alanında durur.
-2. Hoca `/hoca` üzerinden sıralı listeyi açar ve puanlamayı başlatır. İşler `ai_assessments` tablosuna yazılır, istek beklemeden döner, dörder başvuru paralel puanlanır.
+2. Başvuru kaydedilince puanlama kendiliğinden başlar, aday sonucu beklemez. İşler `ai_assessments` tablosuna yazılır, dörder başvuru paralel puanlanır. Sunucu dakikada bir tarama yapar: yeni ölçüt sürümünü, yarım kalan ve başarısız işleri tamamlar. Başarısız başvuru on dakika arayla en çok beş kez denenir. Anahtar ve bakiye hatalarında bu sınır uygulanmaz.
 3. Liste kategori bazında iyiden kötüye sıralanır. Hoca kendi puanını kaydettiyse o adayda yapay zekâ önerisinin yerine hocanın puanı kullanılır. Sınıf ve geçmiş ret bonusları iki durumda da eklenir.
 4. Hoca adayları işaretler, gerekçe yazar ve onaylar. Karar, davet, denetim kaydı ve kabul e-postası tek transaction içinde yazılır. Bir aday uygun değilse hiçbir karar kaydedilmez.
 5. E-postayı `src/worker/email.ts` gönderir. Durum listede görünür. Kalıcı olarak başarısız gönderim aynı ekrandan yeniden sıraya alınır.
 
-Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. `queueAssessments` ve `drainAssessments` yalnızca `ai_assessments` ve `ai_assessment_scores` tablolarına yazar.
+Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. Puanlama kodu yalnızca `ai_assessments`, `ai_assessment_scores` ve denetim kaydı tablolarına yazar.
 
 ## OpenAI'ye giden ve gitmeyen veri
 
@@ -34,8 +34,8 @@ Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. `queueAssessments
 
 ## Ayarlar ve maliyet
 
-`OPENAI_MODEL` boşsa `gpt-6-luna` kullanılır. 28 Aralık 2026 fiyatı 1 milyon token için 0,10 dolar girdi, 0,50 dolar çıktıdır ([model sayfası](https://developers.openai.com/api/docs/models/gpt-6-luna)). `GITHUB_TOKEN` izin gerektirmez, onsuz GitHub saatte 60 isteğe izin verir.
+`OPENAI_MODEL` boşsa `gpt-6.2-sol`, orta düşünme düzeyiyle kullanılır. 28 Aralık 2026 fiyatı 1 milyon token için 2 dolar girdi, 10 dolar çıktıdır ([model sayfası](https://developers.openai.com/api/docs/models/gpt-6.2-sol)). Daha ucuz seçenek `gpt-6-luna` modelidir. `GITHUB_TOKEN` izin gerektirmez, onsuz GitHub saatte 60 isteğe izin verir.
 
 ## Test kapsamı ve sınırlar
 
-`tests/ai-scoring.test.ts` maskelemeyi, onaysız adayı, sıralamayı, yetkisiz erişimi, toplu onayın bütünlüğünü, bakiye hatasını ve GitHub kesintisini sahte OpenAI yanıtlarıyla sınar. Modelin gerçek puan kalitesi ölçülmedi. Portfolyo bağlantıları otomatik açılmaz, hoca inceler. Transkriptten yalnızca GANO okunur, ders notları değerlendirilmez.
+`tests/ai-scoring.test.ts` maskelemeyi, onaysız adayı, sıralamayı, yetkisiz erişimi, toplu onayın bütünlüğünü, bakiye hatasını ve GitHub kesintisini sahte OpenAI yanıtlarıyla sınar. Gerçek modelin kalitesi `OPENAI_API_KEY=... npm run ai:evaluate` ile ölçülür: güçlü, orta ve zayıf kurgu adayların sırasını, talimat içeren metni, uzun ama boş metni ve iki çalıştırma arasındaki farkı denetler. Bu ölçüm henüz çalıştırılmadı. Portfolyo bağlantıları otomatik açılmaz, hoca inceler. Transkriptten yalnızca GANO okunur, ders notları değerlendirilmez.

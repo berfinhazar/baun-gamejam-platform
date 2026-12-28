@@ -256,7 +256,9 @@ export const aiAssessments = pgTable("ai_assessments", {
   eventId: uuid("event_id").references(() => events.id).notNull(),
   applicationId: uuid("application_id").notNull(),
   ruleVersionId: uuid("rule_version_id").notNull(),
-  requestedBy: uuid("requested_by").references(() => users.id).notNull(),
+  /** Null when the system queued the application itself. */
+  requestedBy: uuid("requested_by").references(() => users.id),
+  attempts: integer("attempts").default(0).notNull(),
   state: text("state", { enum: ["queued", "processing", "done", "failed"] }).default("queued").notNull(),
   leaseUntil: timestamp("lease_until", { withTimezone: true }),
   model: text("model"),
