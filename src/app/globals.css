@@ -12,7 +12,7 @@ body {
   font-family: Inter, system-ui, sans-serif;
   background: #0b0912;
 }
-:root[data-theme="light"] body:has(.site) { background: #f6f2ea; }
+:root[data-theme="light"] body:has(.game-world.site) { background: #f6f2ea; }
 
 /* --- Site kabuğu: game-world ile aynı değişkenler ----------------------- */
 /* --*-dark ve --*-light değerlerini etkinliğin yayımlanan paleti verir (theme/theme.ts). */
@@ -31,6 +31,16 @@ body {
   --field-line: #89769d;
   --glow-a: #241438;
   --glow-b: #1a1030;
+  --error: #ffacb9;
+  --success: #9ff5c9;
+  color-scheme: dark;
+}
+/* Ana sayfadaki başvuru bölümü sayfanın kendi renklerini kullanır, yalnızca form değişkenleri eklenir. */
+.site.home-apply {
+  --accent-ink: #1c1018;
+  --card-top: color-mix(in srgb, var(--world-purple) 9%, var(--world-panel));
+  --field: color-mix(in srgb, #000 22%, var(--world-bg));
+  --field-line: #89769d;
   --error: #ffacb9;
   --success: #9ff5c9;
   color-scheme: dark;
@@ -55,7 +65,7 @@ body {
   color-scheme: light;
 }
 /* Görselin üstündeki başlıklar iki temada da koyu kalır. */
-.site :is(.event-mast, .dashboard-banner), :root[data-theme="light"] .site :is(.event-mast, .dashboard-banner) {
+.site :is(.event-mast, .dashboard-banner, .apply-heading), :root[data-theme="light"] .site :is(.event-mast, .dashboard-banner, .apply-heading) {
   --world-text: #faf7ff;
   --world-muted: #c6bfd3;
   --world-purple: #c9aaff;
