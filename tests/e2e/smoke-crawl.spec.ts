@@ -75,7 +75,7 @@ for (const role of roles) {
           const id = decodeURIComponent(target.hash.slice(1));
           if (id && !await page.evaluate((id) => Boolean(document.getElementById(id)), id)) findings.add(`Eksik sayfa içi hedef: ${path}#${id}`);
         }
-        if (target.pathname.startsWith("/api/")) {
+        if (/^\/(api|oyun-dosyasi)\//u.test(target.pathname)) {
           deferred.push(`Dosya/API bağlantısı: ${path} → ${target.pathname}`);
           continue;
         }
