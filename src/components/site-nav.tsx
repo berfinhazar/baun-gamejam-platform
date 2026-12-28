@@ -13,7 +13,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ambienceEnabled, setRegion, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
+import { ambienceEnabled, setRegion, setScroll, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
 import { trailDepth, trailHeight, trailLine, trailPosition, type TrailStop } from "./trail";
 import "./site-nav.css";
 
@@ -87,9 +87,15 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const stops: TrailStop[] = [];
       let current: string | undefined;
+      let start = 0;
+      let end = max;
       for (const { id, target, link } of sections) {
         const top = target.getBoundingClientRect().top;
-        if (top <= window.innerHeight * 0.45) current = id;
+        const enter = Math.min(max, top + scroll - window.innerHeight * 0.45);
+        if (scroll >= enter) {
+          current = id;
+          start = enter;
+        } else end = Math.min(end, enter);
         const box = link?.getBoundingClientRect();
         if (box?.width) stops.push({ scroll: Math.min(top + scroll - landing, max - 80), x: (box.left + box.width / 2) / width });
       }
@@ -98,6 +104,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       bar.style.setProperty("--trail-y", `${trailDepth(x)}px`);
       bar.toggleAttribute("data-scrolled", scroll > 24);
       setSection(current);
+      setScroll(end > start ? (scroll - start) / (end - start) : 0);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const size = new ResizeObserver(schedule);
