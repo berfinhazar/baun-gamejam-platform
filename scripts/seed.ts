@@ -2,6 +2,7 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { seedDemo } from "../src/db/seed";
+import { seedDemoSelection } from "../src/db/demo-selection";
 import { seedDemoApplicants } from "../src/db/demo-applicants";
 import { accounts, sessions, users } from "../src/db/schema";
 import { hashPassword, verifyPassword } from "../src/modules/identity/password";
@@ -24,6 +25,8 @@ try {
     const added = await seedDemoApplicants(db);
     if (added) console.log(`${added} kurgu başvuru eklendi.`);
   } else console.log("APP_DATA_KEY tanımlı değil. Kurgu başvurular eklenmedi.");
+  // Runs after the applicants so that they receive the synthetic AI consent.
+  await seedDemoSelection(db);
   if (password) {
     const profiles = await db.select({ id: users.id }).from(users)
       .where(sql`${users.email} in (

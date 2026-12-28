@@ -17,6 +17,7 @@
     "db:seed": "node --import tsx scripts/seed.ts",
     "db:diagram": "node --import tsx scripts/diagram.ts",
     "worker:email": "node --import tsx src/worker/email.ts",
+    "ai:evaluate": "node --import tsx scripts/evaluate-scoring.ts",
     "lint": "eslint src scripts tests",
     "test:e2e": "playwright test"
   },

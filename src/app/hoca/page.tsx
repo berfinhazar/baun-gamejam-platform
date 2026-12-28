@@ -33,13 +33,14 @@ export default async function TeacherPage() {
     <header className="dashboard-banner">
       <p className="kicker">Hoca paneli · {demoEnabled() ? "Organizatör" : actor.name}</p>
       <h1 className="page-title">Başvurular</h1>
-      <p>Öğrencilik belgesini incele, ölçütleri puanla ve kategoriye göre asil ve yedek listesini kontrol et.</p>
+      <p>Adayları iyiden kötüye sıralanmış listede incele, uygun bulduklarını onayla. Kabul e-postası onayından sonra gönderilir.</p>
     </header>
     {!rows.length && <p>Bu hesapta başvuru inceleme yetkisi yok. Etkinlikte organizatör yetkisi gerekiyor.</p>}
     <div className="grid-cards">{rows.map(row => <section className="card stack" key={row.id}>
       <p className="kicker">{row.total} başvuru · {row.finalized ? "Kesinleşti" : row.status === "archived" ? "Arşiv" : "İnceleme"}</p>
       <h2>{row.title}</h2>
-      <Link className="button" href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
+      {row.status === "published" && <Link className="button" href={`/panel/etkinlikler/${row.id}/siralama`}>Sıralı listeyi aç ve seç ↗</Link>}
+      <Link className={row.status === "published" ? "world-text-link" : "button"} href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
       <Link className="world-text-link" href={`/panel/etkinlikler/${row.id}/basvurular?preview=1#liste`}>Asil ve yedek listesi ↗</Link>
     </section>)}</div>
     <AuthForm endpoint="/api/auth/sign-out" submit="Hesap değiştir" destination="/hoca" secondary fields={[]} />

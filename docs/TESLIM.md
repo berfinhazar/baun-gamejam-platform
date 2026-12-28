@@ -1,5 +1,7 @@
 # Sunum ve demo
 
+[Yapay zekâ ile ön puanlama ve hoca onayı](YAPAY-ZEKA.md)
+
 [Transkript doğrulama, test sonuçları ve canlı değişiklik çalışması](TRANSKRIPT.md)
 
 ## Sunum sırası

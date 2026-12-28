@@ -2,6 +2,7 @@
 
 import { demoEnabled } from "../identity/demo";
 import { after } from "next/server";
+import { scoreEvent } from "./ai-scoring";
 import { inspectAnswers } from "./assistant";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -46,6 +47,8 @@ export async function apply(_: string, form: FormData) {
     const { gpa } = await submitApplication(input.data, file, form);
     const answers = ["motivation", "experience", "tools"].map(key => ({ key, value: form.get("custom." + key) }));
     after(async () => { await inspectAnswers(answers); });
+    // The applicant's answer does not wait for the model. A failure here is retried by the background sweep.
+    after(() => scoreEvent(input.data.eventId).catch(() => console.error("Yeni başvuru hemen puanlanamadı.")));
     revalidatePath("/hoca");
     revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
     const result = gpa === null ? "GANO net okunamadı. Belge incelemeye alındı." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
