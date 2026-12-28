@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+
+const header = "header.trail-nav";
+
+test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const nav = page.locator(header);
+  const links = page.getByRole("navigation", { name: "Ana gezinme" });
+  await expect(nav).toHaveAttribute("data-region", "portal");
+
+  const sound = page.getByRole("button", { name: "Ses" });
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await links.getByRole("link", { name: "Program" }).click();
+  await expect(nav).toHaveAttribute("data-region", "camp");
+  await expect(links.getByRole("link", { name: "Program" })).toHaveAttribute("aria-current", "location");
+  expect((await page.locator("#program").boundingBox())!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.height);
+
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(sound).toContainText("Kamp ateşi");
+  await links.getByRole("link", { name: "Oyunlar" }).click();
+  await expect(sound).toContainText("Kristal mağara");
+
+  // Başvuru başka sayfaya götürmez, formun bulunduğu bölüme kaydırır
+  await links.getByRole("link", { name: "Başvuru" }).click();
+  await expect(links.getByRole("link", { name: "Başvuru" })).toHaveAttribute("aria-current", "location");
+  await expect(sound).toContainText("Kamp ateşi");
+  await expect(page.locator("#basvuru").getByRole("heading", { level: 2 }).first()).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+
+  await links.getByRole("link", { name: "Arşiv" }).click();
+  await expect(page).toHaveURL(/\/arsiv$/u);
+  await expect(links.getByRole("link", { name: "Arşiv" })).toHaveAttribute("aria-current", "page");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const width of [320, 390, 768]) {
+  test(`${width} pikselde menü klavyeyle açılır, kapanır ve taşmaz`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    const toggle = page.getByRole("button", { name: "Menü" });
+    const box = (await toggle.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThan(width / 2);
+    expect(box.y).toBeGreaterThan(740 / 2);
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("dialog", { name: "Menü" });
+    await expect(menu).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest("dialog"))).toBe(true);
+    }
+    // Kapatma düğmesi, menüyü açan düğmenin yerindedir
+    const close = (await menu.getByRole("button", { name: "Kapat" }).boundingBox())!;
+    expect(Math.abs(close.x - box.x) + Math.abs(close.y - box.y)).toBeLessThanOrEqual(2);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(toggle).toBeFocused();
+
+    await toggle.click();
+    await menu.getByRole("link", { name: "Oyunlar" }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator(header)).toHaveAttribute("data-region", "crystal");
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const last = page.getByRole("contentinfo").getByRole("link").last();
+    await expect(async () => {
+      const link = (await last.boundingBox())!;
+      expect(link.y + link.height).toBeLessThanOrEqual((await toggle.boundingBox())!.y);
+    }).toPass();
+  });
+}
+
+test("hareket azaltıldığında menü ve gezinme çalışır", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Menü" }).click();
+  await page.getByRole("dialog", { name: "Menü" }).getByRole("link", { name: "Arşiv" }).click();
+  await expect(page).toHaveURL(/\/arsiv$/u);
+});

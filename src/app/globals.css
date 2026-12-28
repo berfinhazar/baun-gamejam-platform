@@ -66,49 +66,7 @@ body {
 }
 .world-page--wide .world-page-inner { width: min(100%, 104rem); }
 
-/* --- Gezinme: ana sayfa ile aynı ---------------------------------------- */
-.site .site-header,
-.site .world-nav {
-  position: relative;
-  z-index: 5;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  min-height: 5rem;
-  padding: 0.65rem clamp(1.4rem, 4.2vw, 5rem);
-  border-bottom: 1px solid var(--world-border);
-  background: #0b0912d9;
-  backdrop-filter: blur(8px);
-}
-.site .world-nav nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.7rem, 3vw, 2.4rem);
-}
-.site .world-nav a { display: inline-flex; align-items: center; min-height: 44px; }
-.site .world-nav a:hover,
 .site .world-text-link:hover { color: var(--world-hot); }
-.site .world-brand { font-weight: 900; letter-spacing: -0.04em; gap: 0.55rem; }
-.site .world-brand span:last-child {
-  font-family: ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  color: var(--world-muted);
-}
-.site .world-mark {
-  width: 0.8rem; height: 0.8rem;
-  background: var(--world-hot);
-  transform: rotate(45deg);
-  display: inline-block;
-  margin-right: 0.2rem;
-}
-.site .world-login {
-  justify-self: end;
-  gap: 0.6rem;
-  border: 1px solid var(--world-border);
-  padding-inline: 0.9rem;
-}
 
 /* --- Tipografi ---------------------------------------------------------- */
 .site .page-title,
@@ -323,16 +281,6 @@ body {
 
 /* --- Duyarlı ------------------------------------------------------------ */
 @media (max-width: 720px) {
-  .site .world-nav {
-    grid-template-columns: 1fr 1fr;
-    padding-inline: 1.35rem;
-    row-gap: 0.4rem;
-  }
-  .site .world-nav nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
   .world-page { padding-inline: 1.25rem; }
 }
 
@@ -491,8 +439,6 @@ body {
   .member-area .form :is(input, textarea, select) { font-size: 1rem; }
 }
 @media (max-width: 390px) {
-  :is(.site, .archive-world) .world-nav { padding-inline: 1rem; grid-template-columns: 1fr auto; }
-  :is(.site, .archive-world) .world-login { padding-inline: .55rem; }
   .archive-world .archive-filters { grid-template-columns: minmax(0, 1fr); }
   .member-area .selection-criterion { grid-template-columns: minmax(0, 1fr); }
 }
