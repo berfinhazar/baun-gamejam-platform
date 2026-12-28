@@ -1,6 +1,14 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { PageReveal } from "./page-reveal";
+import { SiteNav } from "./site-nav";
+import { contrastRatio } from "../theme/tokens";
+
+/** Etkinlik temasının vurgu rengi, navbar zemininde okunuyorsa kullanılır. */
+function navAccent(style?: CSSProperties) {
+  const accent = (style as Record<string, unknown> | undefined)?.["--accent-dark"];
+  return typeof accent === "string" && contrastRatio(accent, "#0b0912") >= 4.5 ? accent : undefined;
+}
 
 /**
  * Site kabuğu. Ana sayfa dünyasıyla **aynı temayı** kullanır:
@@ -26,26 +34,7 @@ export function Shell({
       <a className="skip-link" href="#icerik">
         İçeriğe geç
       </a>
-      <header className="world-nav">
-        <Link prefetch={false} href="/" className="world-brand">
-          <span className="world-mark" aria-hidden="true" />
-          BAÜN<span>GAME JAM</span>
-        </Link>
-        <nav aria-label="Ana gezinme">
-          <Link prefetch={false} href="/arsiv">Arşiv</Link>
-          <Link prefetch={false} href="/kayit">Başvuru</Link>
-          {signedIn ? <Link prefetch={false} href="/hesap">Hesabım</Link> : <Link prefetch={false} href="/#program">Program</Link>}
-        </nav>
-        {signedIn ? (
-          <Link prefetch={false} href="/panel" className="world-login">
-            Panel <span aria-hidden="true">↗</span>
-          </Link>
-        ) : (
-          <Link prefetch={false} href="/giris" className="world-login">
-            Giriş yap <span aria-hidden="true">↗</span>
-          </Link>
-        )}
-      </header>
+      <SiteNav signedIn={signedIn} accent={navAccent(style)} />
 
       <main
         id="icerik"
