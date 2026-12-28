@@ -10,6 +10,9 @@ html:has(.trail-menu[open]) { overflow: hidden; }
 
 .trail-nav {
   --trail-bg: color-mix(in srgb, var(--world-bg) 90%, transparent);
+  --trail-key: 3.75rem;
+  --trail-gap: 1.25rem;
+  --trail-floor: max(1.25rem, env(safe-area-inset-bottom));
   position: sticky;
   inset: 0 0 auto;
   z-index: 20;
@@ -93,7 +96,28 @@ html:has(.trail-menu[open]) { overflow: hidden; }
 .trail-sound-wave { animation: trail-wave 1.8s ease-in-out infinite; }
 .trail-nav .trail-entry { gap: .6rem; padding-inline: 1rem; border: 1px solid var(--world-border); white-space: nowrap; transition: border-color .2s ease, color .2s ease; }
 .trail-nav .trail-entry:hover { color: var(--region); border-color: var(--region); }
-.trail-nav .trail-toggle { display: none; gap: .5rem; padding-inline: .8rem; border: 1px solid var(--world-border); }
+/* Dar ekranda sağ altta, başparmağın yanında durur; menü bu noktadan büyür */
+.trail-nav :is(.trail-toggle, .trail-close) {
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: .1rem;
+  width: var(--trail-key);
+  height: var(--trail-key);
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--world-bg);
+  background: var(--region);
+}
+.trail-nav .trail-toggle {
+  display: none;
+  position: fixed;
+  right: var(--trail-gap);
+  bottom: var(--trail-floor);
+  box-shadow: 0 0 0 3px var(--world-bg), 0 0 26px 2px color-mix(in srgb, var(--region) 55%, transparent);
+  transition: transform .15s ease;
+}
+.trail-nav .trail-toggle:active { transform: scale(.94); }
 @keyframes trail-wave { 50% { opacity: .35; } }
 
 /* --- Basamaklı kenar ve ilerleyen ışık ----------------------------------- */
@@ -122,7 +146,7 @@ html:has(.trail-menu[open]) { overflow: hidden; }
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 0 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+  padding: 0 var(--trail-gap) var(--trail-floor);
   border: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -131,10 +155,16 @@ html:has(.trail-menu[open]) { overflow: hidden; }
     linear-gradient(180deg, var(--world-bg) 4rem, color-mix(in srgb, var(--world-bg) 78%, transparent) 55%, var(--world-bg)),
     var(--world-bg) url("/world/game-jam.webp") 72% center / cover;
 }
-.trail-menu[open] { display: flex; flex-direction: column; animation: trail-open .34s cubic-bezier(.16, 1, .3, 1); }
-.trail-menu::backdrop { background: var(--world-bg); }
+.trail-menu {
+  --origin: calc(100% - var(--trail-gap) - var(--trail-key) / 2) calc(100% - var(--trail-floor) - var(--trail-key) / 2);
+  clip-path: circle(0 at var(--origin));
+  transition: clip-path .45s cubic-bezier(.3, .7, .2, 1), display .45s allow-discrete, overlay .45s allow-discrete;
+}
+.trail-menu[open] { display: flex; flex-direction: column; clip-path: circle(150% at var(--origin)); }
+@starting-style { .trail-menu[open] { clip-path: circle(0 at var(--origin)); } }
+.trail-menu::backdrop { background: none; }
 .trail-menu-head { flex: none; min-height: 5rem; display: flex; align-items: center; justify-content: space-between; }
-.trail-nav .trail-close { gap: .4rem; padding-inline: .8rem; border: 1px solid var(--world-border); }
+.trail-menu-foot { flex: none; display: flex; align-items: center; gap: .75rem; }
 .trail-menu nav { margin-block: auto; padding-block: 1rem; }
 .trail-map { margin: 0; padding: 0; list-style: none; }
 .trail-map li { position: relative; padding-left: 2.6rem; }
@@ -169,14 +199,17 @@ html:has(.trail-menu[open]) { overflow: hidden; }
 .trail-map a[aria-current] .trail-label { color: var(--region); }
 .trail-map .trail-label { font-size: clamp(2rem, 10vw, 3.2rem); font-weight: 860; line-height: 1.05; letter-spacing: -.045em; }
 .trail-map .trail-note { color: var(--world-muted); }
-.trail-nav .trail-menu-entry { flex: none; justify-content: space-between; min-height: 54px; padding-inline: 1.1rem; font-weight: 800; color: var(--world-bg); background: var(--world-hot); }
-@keyframes trail-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.trail-nav .trail-menu-entry { flex: 1; justify-content: space-between; min-height: var(--trail-key); padding-inline: 1.1rem; font-weight: 800; color: var(--world-bg); background: var(--world-hot); }
 
 @media (max-width: 1080px) { .trail-sound-name { display: none; } }
 @media (max-width: 860px) {
   .trail-bar { grid-template-columns: 1fr auto; min-height: 4.25rem; }
   .trail-links, .trail-nav .trail-entry { display: none; }
   .trail-nav .trail-toggle { display: inline-flex; }
+  /* Düğme, sayfa sonundaki bağlantıları ve odaklanan alanları örtmesin */
+  html { scroll-padding-bottom: 6.5rem; }
+  .game-world .world-footer { padding-bottom: 6.25rem; }
+  .game-world .world-hud { padding-right: 5rem; }
 }
 @media (max-width: 380px) { .trail-bar .trail-brand-sub { display: none; } }
-@media print { .trail-nav { position: static; } }
+@media print { .trail-nav { position: static; } .trail-nav .trail-toggle { display: none; } }
