@@ -12,7 +12,7 @@
 - Form verisi `src/modules/admissions/form.ts` içindeki izinli alanlardan geçer. İstemcinin eklediği GANO işleme alınmaz.
 - `src/modules/admissions/service.ts` kodu ve süreyi kontrol eder. PDF boyutu, MIME türü ve dosya imzası kontrol edilir. Üretimde ClamAV gerekir. Ortak ortamda dosya taranmış olarak işaretlenmez ve indirilemez.
 - `scripts/transcript-reader.mjs` metni standart girdiden ayrı bir Node sürecinde çıkarır. Veritabanı, depolama ve e-posta sırları sürece aktarılmaz. Süre 10 saniye, V8 eski nesil bellek sınırı 128 MiB, sayfa sınırı 40’tır. Bunlar tam işletim sistemi izolasyonu sağlamaz.
-- `src/modules/admissions/transcript.ts` açıkça etiketlenmiş, aynı satırda yer alan dört üzerinden ondalık değerleri arar. Birbiriyle çelişen değerlerde tahmin yürütmez. Görüntü tabanlı PDF için OCR yoktur. Okunabilen bir değer belgenin gerçekliğini veya öğrenciliği kanıtlamaz.
+- `src/modules/admissions/transcript.ts` açıkça etiketlenmiş, dört üzerinden ondalık değerleri arar. Değer etiketle aynı satırda veya e-Devlet transkriptindeki gibi etiketin sağında ve en fazla 8 punto yukarısında ya da aşağısında olmalıdır. Sayısı olmayan etiket (kısaltma açıklaması) atlanır. Birbiriyle çelişen değerlerde tahmin yürütmez. Görüntü tabanlı PDF için OCR yoktur. Okunabilen bir değer belgenin gerçekliğini veya öğrenciliği kanıtlamaz.
 - `extracted_gpa` ilk okumadır. `gpa` hocanın kontrol edebildiği değerdir. Boş değer sıfır sayılmaz. Güncel belge kimliği kontrol edilir. Not değişikliği denetim kaydına girer. Yeni PDF aynı başvurudaki önceki tamamlanmış puanları geçersiz kılar.
 - Üretimde dosya özel depoya yazılır. İndirme, oturum ve etkinlik organizatörü yetkisi gerektirir. S3 bağlantısı 60 saniye geçerlidir.
 
