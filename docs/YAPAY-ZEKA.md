@@ -28,13 +28,13 @@ Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. Puanlama kodu yal
 - Aday metni talimat değil veri olarak gönderilir. Modele seslenen metin listede uyarı olarak görünür. Bu önlem riski azaltır, sıfırlamaz. Son karar bu yüzden hocadadır.
 - Yanıt şemaya zorlanır. Ağırlıklı toplam sunucuda hesaplanır. Aralık dışındaki puan reddedilir. Başvuruda birebir geçmeyen alıntı gösterilmez.
 - Anahtar yalnızca sunucudaki `OPENAI_API_KEY` değişkenindedir. Hata iletileri kullanıcıya veya loga aktarılmaz, yalnızca hata türü saklanır.
-- `AI_DAILY_LIMIT` etkinlik başına 24 saatlik yeni puanlama sınırıdır (varsayılan 300).
+- `AI_DAILY_LIMIT` etkinlik başına 24 saatlik yeni puanlama sınırıdır (varsayılan 150).
 - OpenAI kesilirse başvurular "puanlanamadı" olarak kalır ve elle puanlama çalışmaya devam eder. GitHub okunamazsa modele bunu eksi puan nedeni yapmaması söylenir.
 - Aday başvurusunu yenilerse eski öneri silinir.
 
 ## Ayarlar ve maliyet
 
-`OPENAI_MODEL` boşsa `gpt-6.2-sol`, orta düşünme düzeyiyle kullanılır. 28 Aralık 2026 fiyatı 1 milyon token için 2 dolar girdi, 10 dolar çıktıdır ([model sayfası](https://developers.openai.com/api/docs/models/gpt-6.2-sol)). Daha ucuz seçenek `gpt-6-luna` modelidir. `GITHUB_TOKEN` izin gerektirmez, onsuz GitHub saatte 60 isteğe izin verir.
+Bütçe nedeniyle varsayılan model `gpt-6-luna`, orta düşünme düzeyidir. 28 Aralık 2026 fiyatı 1 milyon token için 0,10 dolar girdi, 0,50 dolar çıktıdır ([model sayfası](https://developers.openai.com/api/docs/models/gpt-6-luna)). Kalite yetmezse `OPENAI_MODEL=gpt-6.2-sol` yirmi kat pahalı, daha güçlü seçenektir. `GITHUB_TOKEN` izin gerektirmez, onsuz GitHub saatte 60 isteğe izin verir.
 
 ## Test kapsamı ve sınırlar
 

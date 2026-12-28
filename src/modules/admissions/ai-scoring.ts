@@ -14,7 +14,7 @@ import { latestRule, openStatuses } from "./ranked-list";
 const leaseMs = 6 * 60_000;
 const retryAfterMs = 10 * 60_000;
 const maxAttempts = 5;
-const dailyLimit = () => Number(process.env.AI_DAILY_LIMIT) || 300;
+const dailyLimit = () => Number(process.env.AI_DAILY_LIMIT) || 150;
 
 type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 

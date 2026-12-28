@@ -16,7 +16,7 @@ export class ScoringError extends Error {
   get stopsRun() { return this.code === "KEY_INVALID" || this.code === "QUOTA"; }
 }
 
-export const scoringModel = () => process.env.OPENAI_MODEL || "gpt-6.2-sol";
+export const scoringModel = () => process.env.OPENAI_MODEL || "gpt-6-luna";
 export const scoringEnabled = () => Boolean(process.env.OPENAI_API_KEY);
 
 const instructions = `Bir üniversitenin oyun geliştirme kampı için başvuruları ön puanlıyorsun. Puanın öneridir, kararı hoca verir.
@@ -94,7 +94,7 @@ export async function scoreWithOpenAi(input: ScoringInput, criteria: ScoringCrit
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new ScoringError("KEY_INVALID");
   const body = JSON.stringify({
-    model: scoringModel(), store: false, max_output_tokens: 10_000, reasoning: { effort: "medium" }, instructions,
+    model: scoringModel(), store: false, max_output_tokens: 6000, reasoning: { effort: "medium" }, instructions,
     input: [{ role: "user", content: JSON.stringify({
       criteria: Object.fromEntries(criteria.map(({ label, min, max }, index) => ["c" + (index + 1), { label, min, max }])),
       application: input,
