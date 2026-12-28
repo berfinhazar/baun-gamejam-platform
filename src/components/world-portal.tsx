@@ -74,6 +74,8 @@ export function WorldPortal() {
         smoothWheel: true,
         wheelMultiplier: 1,
         touchMultiplier: 1.4,
+        // Bölüm arama listesi ve metin kutuları kendi içinde kayabilsin
+        allowNestedScroll: true,
       });
       lenis.on("scroll", ScrollTrigger.update);
 

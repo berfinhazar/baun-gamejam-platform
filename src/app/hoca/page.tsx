@@ -27,7 +27,7 @@ export default async function TeacherPage() {
       <dl><dt>Kullanıcı adı</dt><dd>{sample.login}</dd><dt>Parola</dt><dd>{sample.password}</dd></dl>
       <p>Bu bir demo hesabıdır. İnceleme için hazırlandı, ortak kullanılır ve başvuruların çoğu kurgudur.</p>
     </section>}
-    <Link href="/giris" className="world-text-link">Katılımcı girişi ↗</Link>
+    <Link href="/giris" className="underline">Hoca değilim, genel girişe dön</Link>
   </AccessFrame></Shell>;
 
   const rows = await getDb().select({ id: events.id, title: events.title, total: count(applications.id),

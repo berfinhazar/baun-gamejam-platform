@@ -47,19 +47,24 @@
   line-height: 1.06;
   text-wrap: balance;
 }
-.content > p, .account section > p, .register p {
+.content > p, .account section > p {
   font-size: .95rem;
   color: var(--muted);
 }
 .frame .content :global(.button) { width: 100%; }
 .frame .content input, .account section input { font-size: 1rem; }
-.register {
-  border-top: 1px solid var(--line);
-  padding-top: 1.25rem;
+.choices { display: grid; border-top: 1px solid var(--line); margin-top: .5rem; }
+.choices a {
   display: grid;
-  gap: .85rem;
-  margin-top: .5rem;
+  gap: .15rem;
+  padding: .9rem 1.75rem .9rem 0;
+  border-bottom: 1px solid var(--line);
+  position: relative;
 }
+.choices a::after { content: "→"; position: absolute; right: .2rem; top: .9rem; color: var(--accent); }
+.choices strong { font-weight: 650; }
+.choices span { font-size: .88rem; color: var(--muted); }
+.choices a:hover strong { color: var(--accent); }
 .account {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

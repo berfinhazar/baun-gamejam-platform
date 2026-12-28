@@ -22,6 +22,13 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await links.getByRole("link", { name: "Oyunlar" }).click();
   await expect(sound).toContainText("Kristal mağara");
 
+  // Başvuru başka sayfaya götürmez, formun bulunduğu bölüme kaydırır
+  await links.getByRole("link", { name: "Başvuru" }).click();
+  await expect(links.getByRole("link", { name: "Başvuru" })).toHaveAttribute("aria-current", "location");
+  await expect(sound).toContainText("Kamp ateşi");
+  await expect(page.locator("#basvuru").getByRole("heading", { level: 2 }).first()).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+
   await links.getByRole("link", { name: "Arşiv" }).click();
   await expect(page).toHaveURL(/\/arsiv$/u);
   await expect(links.getByRole("link", { name: "Arşiv" })).toHaveAttribute("aria-current", "page");
