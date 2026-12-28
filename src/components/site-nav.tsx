@@ -17,11 +17,12 @@ import { ambienceEnabled, setRegion, subscribeAmbience, toggleAmbience, type Reg
 import { trailDepth, trailHeight, trailLine, trailPosition, type TrailStop } from "./trail";
 import "./site-nav.css";
 
+/** Açık olan ezginin adı */
 const sounds: Record<Region, string> = {
-  portal: "Rüzgâr",
+  portal: "Gizemli geçit",
   camp: "Kamp ateşi",
   crystal: "Kristal mağara",
-  ruins: "Uzak çan",
+  ruins: "Eski harabe",
 };
 
 type Item = { href: string; label: string; note: string; section?: string; region: Region };
