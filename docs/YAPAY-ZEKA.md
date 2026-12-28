@@ -28,7 +28,7 @@ Model hiçbir durumda kabul, ret veya e-posta işlemi yapamaz. Puanlama kodu yal
 - Aday metni talimat değil veri olarak gönderilir. Modele seslenen metin listede uyarı olarak görünür. Bu önlem riski azaltır, sıfırlamaz. Son karar bu yüzden hocadadır.
 - Yanıt şemaya zorlanır. Ağırlıklı toplam sunucuda hesaplanır. Aralık dışındaki puan reddedilir. Başvuruda birebir geçmeyen alıntı gösterilmez.
 - Anahtar yalnızca sunucudaki `OPENAI_API_KEY` değişkenindedir. Hata iletileri kullanıcıya veya loga aktarılmaz, yalnızca hata türü saklanır.
-- `AI_DAILY_LIMIT` etkinlik başına 24 saatlik yeni puanlama sınırıdır (varsayılan 150).
+- `AI_DAILY_LIMIT` etkinlik başına 24 saatlik yeni puanlama sınırıdır (varsayılan 1000).
 - OpenAI kesilirse başvurular "puanlanamadı" olarak kalır ve elle puanlama çalışmaya devam eder. GitHub okunamazsa modele bunu eksi puan nedeni yapmaması söylenir.
 - Aday başvurusunu yenilerse eski öneri silinir.
 
