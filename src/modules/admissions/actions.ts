@@ -51,8 +51,9 @@ export async function apply(_: string, form: FormData) {
     after(() => scoreEvent(input.data.eventId).catch(() => console.error("Yeni başvuru hemen puanlanamadı.")));
     revalidatePath("/hoca");
     revalidatePath("/panel/etkinlikler/" + input.data.eventId + "/basvurular");
-    const result = gpa === null ? "GANO net okunamadı. Belge incelemeye alındı." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
-    if (demoEnabled()) return "Başvuru kaydedildi. Transkriptten okunan GANO " + gpa?.replace(".", ",") + " / 4. PDF saklanmadı.";
+    const result = gpa === null ? "Not ortalamanı hoca belgenden kontrol edecek." : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4. Belge onayı bekleniyor.";
+    if (demoEnabled()) return "Başvuru kaydedildi. " + (gpa === null ? "Not ortalamanı hoca ayrıca kontrol edecek."
+      : "Transkriptten okunan GANO " + gpa.replace(".", ",") + " / 4.");
     return "Başvuru kaydedildi. " + result;
   } catch (error) {
     return error instanceof DomainError ? error.message : "Başvuru kaydedilemedi. Kodunu ve daha önce gönderdiğin başvuruyu kontrol et.";

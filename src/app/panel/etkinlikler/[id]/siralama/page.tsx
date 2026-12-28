@@ -24,6 +24,7 @@ type Candidate = Awaited<ReturnType<typeof rankedCandidates>>[number];
 const errors: Record<string, string> = {
   KEY_INVALID: "OpenAI anahtarı kabul edilmedi.", QUOTA: "OpenAI hesabının bakiyesi yetersiz.",
   RATE_LIMIT: "OpenAI istek sınırına takıldı.", UNAVAILABLE: "OpenAI servisine ulaşılamadı.",
+  LIMIT: "Yapay zekâ kullanım sınırı doldu, daha sonra yeniden denenir.",
   REFUSED: "Model bu başvuruyu puanlamadı.", INVALID_OUTPUT: "Model geçerli bir puan döndürmedi.",
 };
 const statuses: Record<string, string> = { accepted: "Kabul edildi", waitlisted: "Yedek", rejected: "Reddedildi", withdrawn: "Geri çekildi" };
@@ -103,7 +104,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
       {active > 0 && <p className="action-pending" role="status"><span aria-hidden="true" />{active} başvuru puanlanıyor. Liste kendiliğinden yenilenir.</p>}
       {failed > 0 && <p className="pick-warning">{failed} başvuru puanlanamadı. Sistem on dakikada bir yeniden dener, beklemeden de başlatabilirsin.</p>}
       {withoutConsent > 0 && <p>{withoutConsent} aday yapay zekâ onayı vermedi. Bu adayları <Link className="underline" href={`/panel/etkinlikler/${id}/basvurular?unscored=1#adaylar`}>elle puanla</Link>.</p>}
-      {!active && missing > 0 && enabled && <p role="status">{missing} başvuru sırada. Puanlama arka planda sürer, günlük sınır dolduysa ertesi gün devam eder.</p>}
+      {!active && missing > 0 && enabled && <p role="status">{missing} başvuru sırada. Puanlama arka planda sürer.</p>}
       {!enabled ? <p className="pick-warning">Yapay zekâ bağlantısı kurulmadı. Sunucuda OPENAI_API_KEY tanımlanana kadar adayları elle puanlayabilirsin.</p>
         : !locked && failed > 0 && <ActionForm action={startScoring} label="Şimdi yeniden dene">
           <input type="hidden" name="eventId" value={id} />

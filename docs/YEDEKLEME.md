@@ -8,7 +8,7 @@ DATABASE_URL=postgresql://... BACKUP_DIR=/yedek scripts/backup.sh
 
 Betik `pg_dump` ile sıkıştırılmış yedek alır, aynı sunucuda geçici bir veritabanına geri yükler, her tablonun satır sayısını karşılaştırır ve geçici veritabanını siler. Dosya yalnızca sahibine açıktır. Kullanıcının veritabanı oluşturma yetkisi gerekir. `pg_dump` sürümü sunucudan eski olmamalıdır.
 
-Deneme, 28 Aralık 2026, yerel kurgu veritabanı: 105 tablo, 372 KB, yedek ve doğrulama toplam 1,4 saniye, fark yok.
+Deneme, 28 Aralık 2026, yerel kurgu veritabanı: 106 tablo, 368 KB, yedek ve doğrulama toplam 1,4 saniye, fark yok.
 
 VPS üzerinde her gece çalıştırmak için:
 

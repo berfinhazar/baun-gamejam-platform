@@ -1,4 +1,4 @@
-import { demoEnabled, demoLogin, quickRoles } from "../../../../modules/identity/demo";
+import { demoEnabled, demoLogin, quickRoles, teacherAccount } from "../../../../modules/identity/demo";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     for (const cookie of response.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
     return new Response(null, { status: 303, headers });
   }
-  if (demoEnabled() && ["/api/auth/account-status", "/api/auth/change-password", "/api/auth/update-user"].includes(path)) {
+  if (demoEnabled() && ["/api/auth/account-status", "/api/auth/change-password", "/api/auth/update-user", "/api/auth/revoke-other-sessions"].includes(path)) {
     return Response.json({ message: "Ortak demo hesaplarının bilgileri kilitli." }, { status: 403 });
   }
 
@@ -64,7 +64,9 @@ export async function POST(request: Request) {
     const payload = credentials.safeParse(demoEnabled() && typeof body?.email === "string"
       ? { ...body, email: demoLogin(body.email) } : body);
     if (!payload.success) return Response.json({ message: "E-posta veya parola geçersiz." }, { status: 400 });
-    if (!await consumeSignInAttempt(db, settings.secret, "account", payload.data.email, 10)) {
+    // Many people share the published account. A per-account limit would let one visitor lock out the instructor.
+    const shared = payload.data.email === teacherAccount()?.email;
+    if (!shared && !await consumeSignInAttempt(db, settings.secret, "account", payload.data.email, 10)) {
       return Response.json({ message: "Çok fazla giriş denemesi. Daha sonra yeniden dene." }, { status: 429, headers: { "Retry-After": "900" } });
     }
     const response = await getAuth().handler(new Request(request.url, {

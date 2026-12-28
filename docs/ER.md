@@ -1,6 +1,6 @@
 # Faz 1 · Veritabanı ER diyagramı
 
-105 uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.
+106 uygulama tablosu. Kaynak şemadan npm run db:diagram ile üretilir.
 
 ```mermaid
 erDiagram
@@ -35,6 +35,7 @@ erDiagram
         uuid rule_version_id FK
         uuid requested_by FK
         integer attempts
+        text input_hash
         text state
         timestamp lease_until
         text model
@@ -45,6 +46,10 @@ erDiagram
         text error_code
         timestamp created_at
         timestamp completed_at
+    }
+    ai_usage {
+        date day PK
+        integer requests
     }
     announcement_roles {
         uuid id PK

@@ -3,7 +3,7 @@
 ## 1.0 adayı · 28 Aralık 2026
 
 **Yeni**
-- Yapay zekâ ile ön puanlama, sıralı aday listesi ve hoca onayıyla kabul e-postası
+- Yapay zekâ ile ön puanlama, sıralı aday listesi ve hoca onayıyla kabul e-postası. Site genelinde günlük 1000, toplam 3000 istek sınırı
 - Macera temalı navbar ve bölüme göre değişen ortam sesi
 - Parola sıfırlama, veri saklama süresi, kişisel veri dökümü ve gizlilik sayfası
 - Oyun paketi yükleme, yalıtılmış oynatma, destek talebi yanıtları

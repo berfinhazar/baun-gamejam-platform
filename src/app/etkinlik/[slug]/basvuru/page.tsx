@@ -1,3 +1,4 @@
+import { TranscriptInput } from "../../../../components/transcript-input";
 import { ProgramSearch } from "../../../../components/program-search";
 import { ApplicationProgress } from "../../../../components/application-progress";
 import { ApplicationEmail, EmailInput } from "../../../../components/application-email";
@@ -43,7 +44,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
       {!form ? <section className="apply-panel"><h2>Başvuru dönemi kapalı</h2><p>Tarihleri etkinlik sayfasından takip edebilirsin.</p></section>
         : <>
-          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin şifrelenerek saklanır, ortak panelde görünmez ve yalnızca bu başvuruyla ilgili iletiler için kullanılır. Diğer alanlarda kişisel bilgilerini kullanma.</p>}
+          {demo && <p className="apply-notice">Başvuru dersin ortak değerlendirme paneline kaydedilir, Teknokent’e iletilmez. E-posta adresin şifrelenerek saklanır, ortak panelde görünmez ve yalnızca bu başvuruyla ilgili iletiler için kullanılır. Paneli örnek hesapla herkes açabilir, diğer alanlarda kişisel bilgilerini kullanma.</p>}
           {!demo && !ready && <p className="apply-notice" role="status">Yerel önizlemede belge gönderimi kapalı. Formu kişisel bilgi girmeden inceleyebilirsin.</p>}
           <ApplicationEmail><div className="apply-columns">
             <aside className="apply-sidebar">
@@ -63,6 +64,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                 {Array.isArray(selection?.rule.classPriorityYears) && selection.rule.classPriorityYears.length > 0 &&
                   <p>Sınıf bonusu · {selection.rule.classPriorityYears.join(", ")}. sınıflara +{selection.rule.classBonus} puan</p>}
                 {selection?.rule.previousRejectionPriority && <p>Önceki yıllarda ret alan adaylara +{selection.rule.rejectionBonus} puan eklenir.</p>}
+                <p>{demo ? "Transkriptinden yalnızca not ortalaman okunur ve değerlendiren ekibe gösterilir. PDF dosyası saklanmaz."
+                  : "Transkriptinden not ortalaman okunur. Dosyayı yalnızca değerlendiren ekip açabilir."} Dosya yapay zekâya gönderilmez.</p>
               </details>
             </aside>
 
@@ -87,9 +90,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
                     {options.choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                   </select></label>
                   <div className="apply-full apply-file">
-                    <label htmlFor="transcript">Transkript · PDF yükle</label>
-                    <p id="gpa-help">{demo ? "GANO sunucuda okunur ve ortak panelde görünür. PDF saklanmaz. Kişisel bilgilerini gizleyip GANO satırını metin olarak bırak." : "GANO gönderim sırasında belgeden okunur. Okunamazsa hoca kontrol eder."} En fazla 10 MB ve 40 sayfa, şifresiz PDF.</p>
-                    <input id="transcript" name="transcript" type="file" accept="application/pdf,.pdf" aria-describedby="gpa-help" required />
+                    <label htmlFor="transcript">Transkriptini yükle (PDF)</label>
+                    <TranscriptInput />
                   </div>
                 </fieldset>
                 {!!extra.length && <fieldset className="apply-fields">

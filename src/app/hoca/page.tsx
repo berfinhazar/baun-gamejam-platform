@@ -1,25 +1,32 @@
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
+import "../../components/demo-access.css";
 import { Shell } from "../../components/shell";
 import { AccessFrame } from "../../components/access-frame";
 import { AuthForm } from "../../components/auth-form";
 import { getActor } from "../../modules/identity/access";
-import { demoEnabled } from "../../modules/identity/demo";
+import { demoEnabled, teacherAccount } from "../../modules/identity/demo";
 import { getDb } from "../../db/client";
 import { applications, eventRoles, events } from "../../db/schema";
 
 export default async function TeacherPage() {
   const actor = await getActor(await headers());
+  const sample = teacherAccount();
   if (!actor) return <Shell><AccessFrame title="Hoca girişi" label="Başvuru değerlendirme">
-    <p>{demoEnabled() ? "Başvuruları incelemek için sana iletilen kullanıcı adı ve parolayla giriş yap."
+    <p>{demoEnabled() ? sample ? "Demo hesabı hazır. Giriş düğmesine basman yeterli." : "Başvuruları incelemek için sana iletilen kullanıcı adı ve parolayla giriş yap."
       : "Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap."}</p>
     <AuthForm endpoint="/api/auth/sign-in/email" submit="Hoca paneline gir" destination="/hoca" fields={[
       demoEnabled()
-        ? { name: "email", label: "Kullanıcı adı", type: "text", autoComplete: "username", maxLength: 254 }
+        ? { name: "email", label: "Kullanıcı adı", type: "text", autoComplete: "username", maxLength: 254, defaultValue: sample?.login }
         : { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
-      { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
+      { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128, defaultValue: sample?.password },
     ]} />
+    {sample && <section className="sample-account" aria-label="Demo hesabı">
+      <h2>Demo hesabı</h2>
+      <dl><dt>Kullanıcı adı</dt><dd>{sample.login}</dd><dt>Parola</dt><dd>{sample.password}</dd></dl>
+      <p>Bu bir demo hesabıdır. İnceleme için hazırlandı, ortak kullanılır ve başvuruların çoğu kurgudur.</p>
+    </section>}
     <Link href="/giris" className="world-text-link">Katılımcı girişi ↗</Link>
   </AccessFrame></Shell>;
 

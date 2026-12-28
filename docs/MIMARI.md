@@ -42,7 +42,7 @@ Uygulama tek süreçte dağıtılan modüler bir yapıdır. Sayfalar yalnızca o
 
 ## Veri modeli
 
-105 tablonun tamamı [ER diyagramındadır](ER.md). Temel kararlar:
+106 tablonun tamamı [ER diyagramındadır](ER.md). Temel kararlar:
 
 - Etkinliğe bağlı her tabloda `event_id` vardır. Bileşik yabancı anahtarlar (`event_id`, `id`) başka etkinliğin kaydını bağlamayı veritabanı düzeyinde engeller.
 - Kural değişince eski sonuç değişmesin diye tema, form, seçim ölçütü, jüri ölçütü, e-posta şablonu ve belge şablonu sürümlenir.

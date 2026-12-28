@@ -6,8 +6,8 @@
 
 | Grup | Sonuç | Yeniden çalıştırma |
 |---|---|---|
-| Birim ve entegrasyon, PGlite | 20 dosya, 83 test geçti | `npm test` |
-| Aynı testler, PostgreSQL 16 | 83 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
+| Birim ve entegrasyon, PGlite | 20 dosya, 84 test geçti | `npm test` |
+| Aynı testler, PostgreSQL 16 | 84 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
 | Tarayıcı: form, oyun yükleme, jüri, güvenlik başlıkları | 4 test geçti | `npm run test:e2e -- organizer-tools` |
 | Tarayıcı: giriş, aday süzgeci, navbar | 7 test geçti | `npm run test:e2e -- navbar candidate-filters auth-hydration` |
 | Tür ve kod denetimi, derleme | Hatasız | `npm run typecheck`, `npm run lint`, `npm run build` |
@@ -60,7 +60,7 @@ axe ile WCAG A ve AA kuralları 60 sayfa ve tema birleşiminde tarandı, ihlal b
 
 ## Yedek
 
-`scripts/backup.sh` yedeği geçici bir veritabanına geri yükledi ve 105 tablonun satır sayısını karşılaştırdı. Fark yoktu, süre 1,4 saniyeydi.
+`scripts/backup.sh` yedeği geçici bir veritabanına geri yükledi ve 106 tablonun satır sayısını karşılaştırdı. Fark yoktu, süre 1,4 saniyeydi.
 
 ## Denenmeyenler
 

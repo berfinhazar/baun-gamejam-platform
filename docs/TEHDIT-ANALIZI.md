@@ -27,6 +27,7 @@ Kayıtsız ziyaretçi, başka adayın verisini merak eden aday, puanını deği�
 | ZIP yol kaçışı ve ZIP bombası (T, D) | Yol denetimi, 600 dosya, açılmış 80 MB sınırı, tür listesi | Senaryo 19, `platform.test.ts` |
 | Oyunun oturumu okuması (I, E) | `sandbox` ile opak origin, çerezsiz imzalı adres, dış bağlantıya kapalı CSP | Senaryo 23, tarayıcı testi |
 | Temanın erken sızması (I) | Tema açıklama anından önce sorguya girmez | Senaryo 11 |
+| Yapay zekâ faturasının şişirilmesi (D) | Bütün site için günlük 1000 ve toplam 3000 istek sınırı, değişmeyen yanıtta kayıtlı puan | `tests/ai-scoring.test.ts` |
 | Kaynak tüketme (D) | Gövde sınırı, işlem başına hız sınırı, etkinlik kotası | `tests/identity.test.ts`, `platform.test.ts` |
 | İnkâr (R) | Yazan kişi, işlem, kayıt ve gerekçeyle denetim kaydı | Senaryo 17, `/denetim` |
 | Tabloda formül çalıştırma (T) | CSV öneki kaçırılır, XLSX metin hücresi yazar | `csv.test.ts`, `platform.test.ts` |
@@ -49,5 +50,6 @@ Kayıtsız ziyaretçi, başka adayın verisini merak eden aday, puanını deği�
 - `style-src` içinde `'unsafe-inline'` kalır. Etkinlik renkleri satır içi stille verilir, değerler yalnızca denetlenmiş hex renklerdir.
 - Oyun adresi 4–5 saat geçerlidir. Bu süre içinde adresi alan kişi yayınlanmamış oyunu açabilir, başka veriye ulaşamaz.
 - Organizatör, etkinliğindeki kişisel verileri görür. Bu bilinçli bir yetkidir ve işlemleri kaydedilir.
+- Ders demosunda hoca hesabının parolası giriş sayfasında yazar. Demo yalnızca kurgu veri taşır, yönetici hesabı ayrı parolayla korunur. Üretim ortamında bu hesap gösterilmez.
 - İki adımlı doğrulama yoktur.
 - E-posta sağlayıcısı iletiyi alıp yanıt vermeden kesilirse ileti ikinci kez gidebilir.

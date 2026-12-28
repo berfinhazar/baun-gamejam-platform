@@ -33,9 +33,11 @@ Alan adı olmayan bir göndericiden (ör. gmail.com) giden iletiler spam klasör
 
 - Adres: `https://<site adresi>/hoca`
 - Kullanıcı adı: `hoca`
-- Parola: Render'da web servisi > Environment > `DEMO_PASSWORD`
+- Parola: giriş formunun altında yazar ve formda hazır gelir. Hocanın giriş düğmesine basması yeterlidir.
 
-Render bu parolayı rastgele üretir. İstersen en az 12 karakterlik kendi parolanla değiştir. Servis yeniden başlayınca bütün demo hesapları yeni parolayı kullanır. Aynı parola `administrator@gamejam.example.test` hesabını da açar.
+Parola her kurulumda ayrı üretilir. Kendin belirlemek için web servisine en az 12 karakterlik `TEACHER_PASSWORD` ekle. Hesabı sayfadan kaldırmak için `SHOW_TEACHER_ACCOUNT=false` ekle.
+
+Bu hesabı siteyi açan herkes kullanabilir: başvuruları görebilir ve listeyi kesinleştirebilir. Yönetici hesabını (`administrator@gamejam.example.test`) açamaz. Onun parolası `DEMO_PASSWORD` değeridir, sayfada görünmez ve paylaşılmamalıdır. Hoca incelemeden hemen önce listenin açık olduğunu kontrol et, gerekirse 5. adımla sıfırla.
 
 ## 4. Kontrol
 

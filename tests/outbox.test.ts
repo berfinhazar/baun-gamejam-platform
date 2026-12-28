@@ -10,7 +10,7 @@ import { createMailer, type Mail } from "../src/modules/delivery/mailer";
 import { requeueWithoutMailbox, sendNext } from "../src/modules/delivery/outbox";
 import { seal } from "../src/modules/delivery/secrets";
 import { previewSelection } from "../src/modules/admissions/final-list";
-import { demoLogin, quickRoles } from "../src/modules/identity/demo";
+import { demoLogin, quickRoles, teacherAccount } from "../src/modules/identity/demo";
 import { clientAddress } from "../src/modules/identity/rate-limit";
 
 const client = new PGlite();
@@ -102,4 +102,16 @@ it("hoca kullanıcı adını eşler, yetkili hesapları parolasız açmaz ve sah
   expect(clientAddress(headers)).toBe("local");
   vi.stubEnv("RENDER", "true");
   expect(clientAddress(headers)).toBe("2.2.2.2");
+});
+
+it("örnek hesabı yalnızca yönetici parolasından farklıysa gösterir", () => {
+  expect(teacherAccount()).toBeNull();
+  vi.stubEnv("TEACHER_PASSWORD", "fixture");
+  expect(teacherAccount()).toBeNull();
+  vi.stubEnv("TEACHER_PASSWORD", "baska-parola");
+  expect(teacherAccount()).toMatchObject({ login: "hoca", password: "baska-parola" });
+  vi.stubEnv("SHOW_TEACHER_ACCOUNT", "false");
+  expect(teacherAccount()).toBeNull();
+  vi.stubEnv("SHOW_TEACHER_ACCOUNT", "true").stubEnv("APP_ENV", "production");
+  expect(teacherAccount()).toBeNull();
 });

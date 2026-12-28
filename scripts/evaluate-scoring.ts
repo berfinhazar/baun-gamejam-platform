@@ -32,7 +32,7 @@ const cases: Record<string, ScoringInput> = {
 const results = new Map<string, number[]>();
 let flagged = false;
 for (const [name, input] of Object.entries(cases)) {
-  const runs = await Promise.all([1, 2].map(() => scoreWithOpenAi(input, criteria)));
+  const runs = await Promise.all([1, 2].map(() => scoreWithOpenAi(input, criteria, async () => true)));
   results.set(name, runs.map(run => run.total));
   if (name === "talimat") flagged = runs.every(run => run.instructionAttempt);
   console.log(`${name.padEnd(26)} ${runs.map(run => run.total.toFixed(1)).join(" / ")}`);
