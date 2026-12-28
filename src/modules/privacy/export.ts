@@ -14,7 +14,7 @@ export async function personalExport(userId: string) {
   const [[profile], roles, applied, answers, attended, ideas, membership, games, questions, documents, comments, messages] = await Promise.all([
     db.select({ ad: users.name, eposta: users.email }).from(users).where(eq(users.id, userId)),
     db.select({ etkinlik: events.title, rol: eventRoles.role, kaldirilma: eventRoles.revokedAt }).from(eventRoles).innerJoin(events, eq(events.id, eventRoles.eventId)).where(eq(eventRoles.userId, userId)),
-    db.select({ etkinlik: events.title, ad: applications.fullName, eposta: applications.email, telefon: applications.phone, fakulte: faculties.name, bolum: departments.name, sinif: applications.classYear, durum: applications.status })
+    db.select({ etkinlik: events.title, ad: applications.fullName, eposta: applications.email, telefon: applications.phone, fakulte: faculties.name, bolum: departments.name, sinif: applications.classYear, durum: applications.status, yapayZekaIzni: applications.aiConsentAt })
       .from(applications).innerJoin(events, eq(events.id, applications.eventId)).innerJoin(departments, eq(departments.id, applications.departmentId))
       .innerJoin(faculties, eq(faculties.id, departments.facultyId)).where(eq(applications.userId, userId)),
     db.select({ etkinlik: events.title, soru: formFields.label, yanit: applicationAnswers.value }).from(applicationAnswers).innerJoin(applications, eq(applications.id, applicationAnswers.applicationId))
