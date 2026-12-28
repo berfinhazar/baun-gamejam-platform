@@ -72,7 +72,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             const snapshot = event.snapshot;
             const count = typeof snapshot === "object" && snapshot !== null && "games" in snapshot && Array.isArray(snapshot.games) ? snapshot.games.length : 0;
             return <li key={event.slug}>
-              <Link className="archive-card" style={{ "--archive-accent": palette?.accent ?? "#ffd191" } as CSSProperties} href={`/etkinlik/${event.slug}`}>
+              <Link className="archive-card" style={{ "--archive-accent": palette?.accent ?? "#e8b968" } as CSSProperties} href={`/etkinlik/${event.slug}`}>
                 <span className="archive-card-art" aria-hidden="true" />
                 <span className="archive-card-year">{event.year}</span>
                 <div className="archive-card-info">
