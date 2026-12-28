@@ -7,7 +7,7 @@ import { contrastRatio } from "../theme/tokens";
 /** Etkinlik temasının vurgu rengi, navbar zemininde okunuyorsa kullanılır. */
 function navAccent(style?: CSSProperties) {
   const accent = (style as Record<string, unknown> | undefined)?.["--accent-dark"];
-  return typeof accent === "string" && contrastRatio(accent, "#0b0912") >= 4.5 ? accent : undefined;
+  return typeof accent === "string" && contrastRatio(accent, "#0c1116") >= 4.5 ? accent : undefined;
 }
 
 /**

@@ -35,9 +35,10 @@ uniform vec2  uAnchorTex;
 uniform float uTexAspect;
 uniform float uHasTex;
 
-const vec3 AMBER  = vec3(1.000, 0.820, 0.568);
-const vec3 VIOLET = vec3(0.620, 0.360, 1.000);
-const vec3 DEEP   = vec3(0.043, 0.035, 0.071);
+const float PI = 3.14159265359;
+const vec3 AMBER  = vec3(0.910, 0.725, 0.408);
+const vec3 VIOLET = vec3(0.430, 0.610, 0.740);
+const vec3 DEEP   = vec3(0.047, 0.067, 0.086);
 
 float easeInCubic(float t) { return t * t * t; }
 float easeInOut(float t) { return t * t * (3.0 - 2.0 * t); }
@@ -140,6 +141,16 @@ vec3 bitmapStage(vec2 s, float p, float screenAspect, out float radial) {
   return col;
 }
 
+/**
+ * Gürültü açıya göre periyodik değildir; atan() ±π'de sarınca solda yatay bir
+ * dikiş kalırdı. Yalnızca dikişe yaklaşan dilimde (seam > 0) değer, bir tur
+ * önceki açının değerine kaydırılır. Diğer açılarda görüntü aynı kalır.
+ */
+float seamlessFbm(vec2 at, float turn, float seam) {
+  float value = fbm(at);
+  return seam > 0.0 ? mix(value, fbm(vec2(at.x - turn, at.y)), seam) : value;
+}
+
 /** Prosedürel tünel: halkalar + girdap noise, amber/mor. */
 vec3 tunnelStage(vec2 s, float p, float screenAspect, float radial) {
   float depth = easeInCubic(clamp((p - 0.28) / 0.72, 0.0, 1.0));
@@ -149,12 +160,13 @@ vec3 tunnelStage(vec2 s, float p, float screenAspect, float radial) {
   float ang = atan(d.y, d.x);
 
   float spin = ang + uTime * 0.10 + depth * 1.5;
+  float seam = smoothstep(PI - 0.9, PI, ang);
 
-  float ringPhase = log(r) * 7.5 + depth * 14.0 + fbm(vec2(spin * 0.9, depth * 2.2)) * 3.2;
+  float ringPhase = log(r) * 7.5 + depth * 14.0 + seamlessFbm(vec2(spin * 0.9, depth * 2.2), PI * 1.8, seam) * 3.2;
   float rings = smoothstep(-0.15, 0.95, sin(ringPhase));
 
-  float n = fbm(vec2(spin * 2.1 + r * 4.0, r * 5.5 - depth * 6.0));
-  float n2 = fbm(vec2(spin * 1.2 - r * 7.0, depth * 3.0));
+  float n = seamlessFbm(vec2(spin * 2.1 + r * 4.0, r * 5.5 - depth * 6.0), PI * 4.2, seam);
+  float n2 = seamlessFbm(vec2(spin * 1.2 - r * 7.0, depth * 3.0), PI * 2.4, seam);
 
   float core = 1.0 - smoothstep(0.0, 0.34, r);
   float edge = smoothstep(0.02, 0.55, r);

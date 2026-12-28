@@ -10,24 +10,24 @@
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
-  background: #0b0912;
+  background: #0c1116;
 }
 
 /* --- Site kabuğu: game-world ile aynı değişkenler ----------------------- */
 .site {
-  --world-bg: #0b0912;
-  --world-panel: #15101f;
-  --world-text: #faf7ff;
-  --world-muted: #c6bfd3;
-  --world-purple: #c9aaff;
-  --world-hot: #ffd191;
+  --world-bg: #0c1116;
+  --world-panel: #141b22;
+  --world-text: #f4f1ea;
+  --world-muted: #b4bdc6;
+  --world-purple: #a3c4da;
+  --world-hot: #e8b968;
   --world-border: #ffffff29;
 
   --background: var(--world-bg);
   --surface: var(--world-panel);
   --ink: var(--world-text);
   --accent: var(--world-hot);
-  --accent-ink: #1c1018;
+  --accent-ink: #14171a;
   --line: var(--world-border);
   --muted: var(--world-muted);
   --error: #ffacb9;
@@ -38,7 +38,7 @@ body {
   color-scheme: dark;
 }
 
-.site ::selection { background: #ffd191; color: #1c1018; }
+.site ::selection { background: #e8b968; color: #14171a; }
 
 /* --- Sayfa çerçevesi ---------------------------------------------------- */
 .world-page {
@@ -55,8 +55,8 @@ body {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 55% at 82% 0%, #241438 0%, transparent 62%),
-    radial-gradient(ellipse 55% 45% at 8% 100%, #1a1030 0%, transparent 68%);
+    radial-gradient(ellipse 80% 55% at 82% 0%, #1e272e 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 8% 100%, #192027 0%, transparent 68%);
 }
 .world-page-inner {
   width: min(100%, 88rem);
@@ -110,8 +110,8 @@ body {
   overflow: hidden;
   background:
     linear-gradient(150deg, #ffffff12 0%, transparent 55%),
-    radial-gradient(ellipse at 88% 0%, #c9aaff26, transparent 60%),
-    linear-gradient(180deg, #1a1330, #120e20);
+    radial-gradient(ellipse at 88% 0%, #a3c4da26, transparent 60%),
+    linear-gradient(180deg, #1b2228, #13171b);
   box-shadow: inset 0 1px 0 #ffffff2e, 0 24px 60px -40px #000;
 }
 .site .page-mast::after {
@@ -129,15 +129,15 @@ body {
   padding: clamp(1.1rem, 2.6vw, 1.8rem);
   background:
     linear-gradient(160deg, #ffffff10 0%, transparent 46%),
-    linear-gradient(180deg, #191129, #120e20);
+    linear-gradient(180deg, #181d22, #13171b);
   border: 1px solid var(--world-border);
   border-radius: 4px;
   box-shadow: inset 0 1px 0 #ffffff26;
   transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
 .site .card:hover {
-  border-color: #ffd1913d;
-  box-shadow: inset 0 1px 0 #ffffff33, 0 26px 60px -46px #ffd19166;
+  border-color: #e8b9683d;
+  box-shadow: inset 0 1px 0 #ffffff33, 0 26px 60px -46px #e8b96866;
 }
 .site .card h2, .site .card h3 { margin: 0 0 0.7rem; }
 .site .narrow { width: min(100%, 34rem); margin-inline: auto; }
@@ -156,9 +156,9 @@ body {
   width: 100%;
   padding: 0.7rem 0.8rem;
   min-height: 48px;
-  border: 1px solid #89769d;
+  border: 1px solid #818a92;
   border-radius: 3px;
-  background: #100c1b;
+  background: #101417;
   color: var(--world-text);
   font: inherit;
   font-weight: 400;
@@ -168,7 +168,7 @@ body {
 .site .form textarea:focus,
 .site .form select:focus {
   border-color: var(--world-hot);
-  box-shadow: 0 0 0 3px #ffd19126;
+  box-shadow: 0 0 0 3px #e8b96826;
   outline: none;
 }
 .site .form input[type="checkbox"],
@@ -191,18 +191,18 @@ body {
   border: 1px solid transparent;
   border-radius: 2px;
   background: var(--world-hot);
-  color: #1c1018;
+  color: #14171a;
   cursor: pointer;
   transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
-.site .button:hover { background: #f4e4ff; transform: translateY(-1px); }
+.site .button:hover { background: #ecf2f7; transform: translateY(-1px); }
 .site .button:active { transform: translateY(0); }
 .site .button-secondary {
   background: transparent;
   color: var(--world-text);
   border-color: var(--world-border);
 }
-.site .button-secondary:hover { border-color: var(--world-hot); color: var(--world-hot); background: #ffd1910f; }
+.site .button-secondary:hover { border-color: var(--world-hot); color: var(--world-hot); background: #e8b9680f; }
 .site .button:disabled { opacity: 0.6; cursor: wait; transform: none; }
 
 /* --- Listeler ve durum blokları ---------------------------------------- */
@@ -237,7 +237,7 @@ body {
 .action-feedback {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--world-border);
-  background: #100c1b;
+  background: #101417;
 }
 .action-pending { display: flex; align-items: center; gap: 0.7rem; }
 .action-pending span {
@@ -254,7 +254,7 @@ body {
 .selection-mast {
   padding: clamp(1rem, 3vw, 2.2rem);
   border: 1px solid var(--world-border);
-  background: linear-gradient(150deg, #ffffff10, transparent 55%), linear-gradient(180deg, #191129, #120e20);
+  background: linear-gradient(150deg, #ffffff10, transparent 55%), linear-gradient(180deg, #181d22, #13171b);
   border-radius: 4px;
   margin-bottom: 1rem;
 }
@@ -353,11 +353,11 @@ body {
   padding: clamp(1.35rem, 4vw, 3rem);
   border: 1px solid var(--world-border);
   border-radius: 4px;
-  background: linear-gradient(90deg, #110c1efc, #130d22cd 44%, #120c2026 90%),
+  background: linear-gradient(90deg, #111519fc, #13181ccd 44%, #11161a26 90%),
     url("/world/game-jam.webp") center 48% / cover;
 }
 .dashboard-banner h1 span { color: var(--world-hot); }
-.dashboard-banner p:last-child { max-width: 48ch; color: #eee6ff; }
+.dashboard-banner p:last-child { max-width: 48ch; color: #edf3f8; }
 .dashboard-layout {
   display: grid;
   gap: 1rem;
@@ -393,7 +393,7 @@ body {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: .6rem;
-  background: radial-gradient(ellipse at top right, #7441aa52, transparent 75%), var(--world-panel);
+  background: radial-gradient(ellipse at top right, #5e778d52, transparent 75%), var(--world-panel);
 }
 .site .dashboard-shortcut:last-child {
   background: radial-gradient(ellipse at top right, #c979383b, transparent 75%), var(--world-panel);
@@ -411,7 +411,7 @@ body {
 .event-sections li small { margin-top: .25rem; font-size: .9rem; }
 .event-sections .card .list a { display: inline-flex; align-items: center; min-height: 44px; }
 .archive-world .archive-filters {
-  background: linear-gradient(135deg, #211833, #120d1b);
+  background: linear-gradient(135deg, #1f262c, #111417);
   padding: clamp(.9rem, 2vw, 1.5rem);
   border: 1px solid var(--world-border);
   border-radius: 4px;
@@ -432,7 +432,7 @@ body {
 @media (max-width: 760px) {
   .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
   .dashboard-content { grid-row: 1; }
-  .site .dashboard-banner { background-image: linear-gradient(90deg, #110c1efc, #130d2299), url("/world/game-jam.webp"); }
+  .site .dashboard-banner { background-image: linear-gradient(90deg, #111519fc, #13181c99), url("/world/game-jam.webp"); }
   .archive-world .archive-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .archive-world .archive-filters label:first-child { grid-column: 1 / -1; }
   .archive-world .archive-mast { padding-top: 10rem; }
@@ -451,7 +451,7 @@ body {
   .site .world-page-inner { animation: page-arrival 530ms cubic-bezier(.16,1,.3,1); }
 }
 
-.site .review-hints { padding: 1rem 1.25rem; margin-block: 1rem; border-inline-start: 3px solid var(--world-purple); background: #a778ff0d; overflow-wrap: anywhere; }
+.site .review-hints { padding: 1rem 1.25rem; margin-block: 1rem; border-inline-start: 3px solid var(--world-purple); background: #a1bdd60d; overflow-wrap: anywhere; }
 .review-hints h3 { font-size: 1rem; color: var(--world-purple); margin-bottom: .65rem; }
 .review-hints small { display: block; margin-top: .7rem; color: var(--world-muted); }
 .review-hints .list { margin-block: .5rem; }
