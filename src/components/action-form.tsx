@@ -11,12 +11,11 @@ export function ActionForm({ action, label, children, confirm, pendingMessage }:
 }) {
   const [message, dispatch, pending] = useActionState(action, "");
   return <form className="form" action={dispatch} aria-busy={pending} onSubmit={(event) => {
-    if (confirm && !window.confirm(confirm)) { event.preventDefault(); return; }
-    if (event.currentTarget.closest(".apply-layout")) {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      startTransition(() => dispatch(data));
-    }
+    event.preventDefault();
+    if (confirm && !window.confirm(confirm)) return;
+    // Tarayıcının form eylemi alanları sıfırlar. Elle gönderilince hatada yazılanlar kaybolmaz.
+    const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => dispatch(data));
   }}>
     {children}
     <button className="button" disabled={pending}>{pending ? "İşleniyor…" : label}</button>

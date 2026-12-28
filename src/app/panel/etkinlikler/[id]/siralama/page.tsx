@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ActionForm } from "../../../../../components/action-form";
 import { CandidateAnswers } from "../../../../../components/candidate-answers";
 import { ScoringRefresh, SelectionBar } from "../../../../../components/selection-bar";
+import { EventNav } from "../../../../../components/event-nav";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
 import { aiAssessmentScores, aiAssessments, eventCategories, events, files, invitations, applications, outboxMessages, selectionCriteria } from "../../../../../db/schema";
@@ -92,6 +93,7 @@ export default async function RankingPage({ params, searchParams }: Props) {
         <div><dt>Kabul edilen</dt><dd>{list.filter(row => row.status === "accepted").length}</dd></div>
       </dl>
     </header>
+    <EventNav id={id} current="/siralama" />
 
     <section className="card stack" aria-labelledby="puanlama">
       <h2 id="puanlama">Yapay zekâ ile puanlama</h2>

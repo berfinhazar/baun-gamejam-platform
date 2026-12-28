@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { seedDemo } from "../src/db/seed";
 import { seedDemoSelection } from "../src/db/demo-selection";
 import { seedDemoApplicants } from "../src/db/demo-applicants";
+import { seedDemoShowcase } from "../src/db/demo-showcase";
 import { accounts, sessions, users } from "../src/db/schema";
 import { hashPassword, verifyPassword } from "../src/modules/identity/password";
 import { and, eq, sql } from "drizzle-orm";
@@ -24,6 +25,7 @@ try {
   if (process.env.APP_DATA_KEY) {
     const added = await seedDemoApplicants(db);
     if (added) console.log(`${added} kurgu başvuru eklendi.`);
+    if (await seedDemoShowcase(db)) console.log("Atölye etkinliğine kurgu takım, yarışma ve bütçe eklendi.");
   } else console.log("APP_DATA_KEY tanımlı değil. Kurgu başvurular eklenmedi.");
   // Runs after the applicants so that they receive the synthetic AI consent.
   await seedDemoSelection(db);

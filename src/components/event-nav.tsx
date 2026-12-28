@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 const pages = [
-  ["", "Ayarlar"], ["/basvurular", "Başvurular"], ["/operasyon", "Organizasyon"], ["/egitim", "Eğitim ve hakediş"], ["/yoklama", "Devam"],
+  ["", "Ayarlar"], ["/siralama", "Aday sıralaması"], ["/basvurular", "Başvurular"], ["/operasyon", "Organizasyon"], ["/egitim", "Eğitim ve hakediş"], ["/yoklama", "Devam"],
   ["/takimlar", "Takımlar"], ["/teslimler", "Teslimler"], ["/juri", "Jüri"], ["/duyurular", "Duyurular"], ["/kaynaklar", "Kaynaklar"],
   ["/belgeler", "Belgeler"], ["/istatistik", "Raporlar"], ["/denetim", "Denetim"],
 ] as const;
