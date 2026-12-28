@@ -32,8 +32,8 @@
 .world-hero h1 span { color: var(--world-hot); }
 .world-lead { font-weight: 770; color: var(--world-text); font-size: clamp(1.06rem, 2vw, 1.4rem); }
 .world-description { margin-top: .45rem; margin-bottom: 1.35rem; max-width: 36ch; color: var(--world-muted); }
-.world-cta { min-height: 49px; display: inline-flex; align-items: center; gap: 1.5rem; padding: .7rem 1.1rem; font-weight: 850; color: #1c1018; background: var(--world-hot); transition: background .2s ease; }
-.world-cta:hover { background: #f4e4ff; }
+.world-cta { min-height: 49px; display: inline-flex; align-items: center; gap: 1.5rem; padding: .7rem 1.1rem; font-weight: 850; color: var(--accent-ink, #1c1018); background: var(--world-hot); transition: background .2s ease; }
+.world-cta:hover { background: color-mix(in srgb, var(--world-hot) 82%, var(--world-text)); }
 .world-hud { position: absolute; inset: auto 0 1.2rem; min-height: 44px; display: flex; align-items: center; justify-content: space-between; color: var(--world-muted); border-top: 1px solid var(--world-border); font: .82rem ui-monospace, monospace; }
 .world-hud a { min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; }
 .world-hud a span { color: var(--world-hot); }

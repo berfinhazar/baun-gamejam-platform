@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { PageReveal } from "./page-reveal";
+import { ThemeToggle } from "./theme-toggle";
 import { SiteNav } from "./site-nav";
 import { contrastRatio } from "../theme/tokens";
 
@@ -46,6 +47,8 @@ export function Shell({
 
       <footer className="world-footer world-width">
         <span>BAÜN GAME JAM</span>
+        <Link prefetch={false} href="/gizlilik">Gizlilik</Link>
+        <ThemeToggle />
         {signedIn ? <Link prefetch={false} href="/panel">Panele dön ↗</Link> : <Link prefetch={false} href="/giris">Hesabına giriş yap ↗</Link>}
       </footer>
     </div>

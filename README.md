@@ -3,6 +3,7 @@
 Next.js ve PostgreSQL ile geliştirilen platform başvuruları, aday seçimini, eğitimleri, takımları, oyun teslimini ve jüri değerlendirmesini etkinlik bazında yönetir.
 
 - [Demo kurulumu, sunum akışı ve doğrulama](docs/TESLIM.md)
+- [Canlı yayın adımları](docs/CANLI-YAYIN.md)
 - [Faz 0 kararları](docs/FAZ-0.md)
 - [Tüm uygulama tablolarının ER diyagramı](docs/ER.md)
 - [SQL migrasyonları](drizzle)
@@ -24,7 +25,7 @@ npm run db:seed
 npm run dev
 ```
 
-Uygulama yerelde http://localhost:3000 adresinde açılır. Seed sentetik rol profilleri, üç örnek etkinliğin tarih ve tema kayıtlarını, form ve takım kurallarını oluşturur. Tarihler ilk çalıştırma anına göre belirlenir. Tekrarlanan seed mevcut kayıtları korur. İsteğe bağlı `DEMO_PASSWORD` değerini 12–128 karakter olarak tanımlayıp seed komutunu çalıştırırsanız yedi sentetik profil giriş yapabilir. Örnek kullanıcı `organizer@gamejam.example.test` ve parola sizin belirlediğiniz değerdir. Seed mevcut giriş parolalarını değiştirmez. Seed çalıştırıcısı yalnızca `APP_ENV=development` veya `APP_ENV=test` kabul eder. Demo seed için ayrı geliştirme ya da test veritabanı kullanın.
+Uygulama yerelde http://localhost:3000 adresinde açılır. Seed sentetik rol profilleri, üç örnek etkinliğin tarih ve tema kayıtlarını, form ve takım kurallarını oluşturur. Tarihler ilk çalıştırma anına göre belirlenir. Tekrarlanan seed mevcut kayıtları korur. İsteğe bağlı `DEMO_PASSWORD` değerini 12–128 karakter olarak tanımlayıp seed komutunu çalıştırırsanız yedi sentetik profil giriş yapabilir. Örnek kullanıcı `organizer@gamejam.example.test` ve parola sizin belirlediğiniz değerdir. `APP_DATA_KEY` tanımlıysa seed 70 kurgu başvuru da ekler. Seed mevcut giriş parolalarını değiştirmez. Yalnızca `DEMO_ACCESS=true` olan ayrı demoda parolalar `DEMO_PASSWORD` ile eşitlenir. Seed çalıştırıcısı yalnızca `APP_ENV=development` veya `APP_ENV=test` kabul eder. Demo seed için ayrı geliştirme ya da test veritabanı kullanın.
 
 ## Şema değişiklikleri ve test
 
@@ -83,7 +84,7 @@ Better Auth, Drizzle adaptörü ve Argon2id ile mevcut kimlik tablolarına bağl
 
 Sistem yöneticisi panelden etkinlik oluşturur. Etkinlik organizatörü aşamaları, kategorileri, form alanlarını, temayı ve depolama kotasını kaydeder. Kamu sayfası `/etkinlik/<adres-kodu>` adresinde açılır. Başvuru, yalnız yapılandırmada izin verilen üniversite e-posta alanları ve açık başvuru dönemiyle çalışır. `student_email_domains` tablosuna kurumun teyit ettiği alan adını ekleyin. Seed yalnızca sentetik `students.gamejam.example.test` kaydını sağlar. Organizatör doğrulanan e-posta ile öğrencilik kanıtını ayrı değerlendirir. Adaylar yapılandırılan ölçütler, bonuslar ve kategori kontenjanlarıyla sıralanır. Belge incelemesini yetkili kişi yapar.
 
-Başvuru dosyaları için özel S3 bucket, erişim anahtarları ve ClamAV gerekir. SMTP ile teslim için `SMTP_URL` ve `SMTP_FROM` ayarlanır. `APP_DATA_KEY` ayrı ve kalıcı 32 baytlık anahtardır. Üretim ortamında aşağıdaki profil dosya tarama ve SMTP worker servislerini açar.
+Başvuru dosyaları için özel S3 bucket, erişim anahtarları ve ClamAV gerekir. SMTP ile teslim için `SMTP_URL` ve `SMTP_FROM` ayarlanır. SMTP portları kapalı sunucularda `SMTP_URL` yerine `BREVO_API_KEY` kullanılır. `APP_DATA_KEY` ayrı ve kalıcı 32 baytlık anahtardır. Üretim ortamında aşağıdaki profil dosya tarama ve SMTP worker servislerini açar.
 
 ```sh
 docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml --profile admissions up -d --build

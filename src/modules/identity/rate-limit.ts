@@ -3,6 +3,15 @@ import { sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { signInLimits } from "../../db/schema";
 
+/** Uses only headers that the hosting proxy overwrites. Without one, visitors share a counter. */
+export function clientAddress(headers: Headers) {
+  const { TRUST_CADDY_PROXY, RENDER } = process.env;
+  if (TRUST_CADDY_PROXY === "true") return headers.get("x-real-ip") ?? "unknown";
+  // Render serves every request through Cloudflare. X-Forwarded-For can be extended by the visitor.
+  if (RENDER === "true") return headers.get("cf-connecting-ip") ?? "unknown";
+  return "local";
+}
+
 export async function consumeSignInAttempt<TResult extends PgQueryResultHKT>(
   db: PgDatabase<TResult>,
   secret: string,

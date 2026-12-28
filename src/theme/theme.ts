@@ -6,6 +6,16 @@ const fonts: Readonly<Record<string, string>> = {
   inter: 'Inter, system-ui, sans-serif',
 };
 
+/** Vurgu rengini açık zeminde okunana kadar koyulaştırır. */
+function readable(accent: string, ...backgrounds: string[]) {
+  let channels = [1, 3, 5].map((offset) => Number.parseInt(accent.slice(offset, offset + 2), 16));
+  const hex = () => `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+  while (channels.some(Boolean) && backgrounds.some((background) => contrastRatio(hex(), background) < 4.8)) {
+    channels = channels.map((channel) => Math.floor(channel * 0.92));
+  }
+  return hex();
+}
+
 export function themeStyle(paletteInput: unknown, fontKey: string): CSSProperties {
   const palette = parsePalette(paletteInput);
   const heading = Object.hasOwn(fonts, fontKey) ? fonts[fontKey] : fonts.inter;
@@ -22,5 +32,6 @@ export function themeStyle(paletteInput: unknown, fontKey: string): CSSPropertie
     "--accent-ink-dark": ink,
     "--background-light": palette.lightBackground,
     "--text-light": palette.lightText,
+    "--accent-light": readable(palette.accent, palette.lightBackground, "#FFFFFF"),
   } as CSSProperties;
 }

@@ -7,7 +7,7 @@
 .chart {
   margin-block: 1.25rem;
   padding: 1rem;
-  background: #100b1b;
+  background: var(--field);
   border: 1px solid var(--world-border);
 }
 .chart figcaption { font-weight: 700; color: var(--world-hot); }
@@ -19,8 +19,8 @@
   margin-top: .7rem;
   font-variant-numeric: tabular-nums;
 }
-.track { height: .75rem; background: #30243e; }
-.track i { display: block; height: 100%; background: linear-gradient(90deg, #9762ea, #ddbcff); }
+.track { height: .75rem; background: color-mix(in srgb, var(--world-text) 14%, transparent); }
+.track i { display: block; height: 100%; background: var(--world-purple); }
 .report .block:global(.card) table { display: table; table-layout: fixed; }
 .report .block :is(th, td):last-child { width: 24%; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {

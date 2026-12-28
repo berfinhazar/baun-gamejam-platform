@@ -42,6 +42,11 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       const programmerId = demoId(500 + index);
       const designerId = demoId(600 + index);
       const phaseStart = afterDays(now, event.offset - 1);
+      // The archive must stay older than the 2026 event, or earlier rejections would not count.
+      const year = event.slug === "demo-basvuru" ? 2026
+        : event.status === "archived" ? Math.min(phaseStart.getUTCFullYear(), 2025) : phaseStart.getUTCFullYear();
+      // The workshop stays in its training stage for as long as a free demo database lives.
+      const trainingEnd = event.slug === "demo-egitim" ? 50 : 19;
       const palette = {
         background: "#0B1020", surface: "#151D32", text: "#F1F5FF", accent: event.accent,
         lightBackground: "#F4F6FC", lightText: "#172034",
@@ -55,7 +60,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         rules: history ? jamRules.join("\n") : "Yalnızca kurgu veriler kullan. Erişim etkinlikteki rolüne göre belirlenir.",
       };
       await tx.insert(schema.events).values({
-        id: eventId, slug: event.slug, ...info, year: history ? 2026 : phaseStart.getUTCFullYear(),
+        id: eventId, slug: event.slug, ...info, year,
         contactEmail: "info@gamejam.example.test",
         timezone: "Europe/Istanbul", status: event.status,
       }).onConflictDoNothing({ target: schema.events.id });
@@ -71,9 +76,9 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       }))).onConflictDoNothing();
       await tx.insert(schema.eventPhases).values([
         { eventId, kind: "application", startsAt: phaseStart, endsAt: afterDays(phaseStart, 8), visible: true },
-        { eventId, kind: "training", startsAt: afterDays(phaseStart, 10), endsAt: afterDays(phaseStart, 19), visible: true },
-        { eventId, kind: "jam", startsAt: afterDays(phaseStart, 19), endsAt: afterDays(phaseStart, 22), visible: true },
-        { eventId, kind: "results", startsAt: afterDays(phaseStart, 23), endsAt: afterDays(phaseStart, 27), visible: true },
+        { eventId, kind: "training", startsAt: afterDays(phaseStart, 10), endsAt: afterDays(phaseStart, trainingEnd), visible: true },
+        { eventId, kind: "jam", startsAt: afterDays(phaseStart, trainingEnd), endsAt: afterDays(phaseStart, trainingEnd + 3), visible: true },
+        { eventId, kind: "results", startsAt: afterDays(phaseStart, trainingEnd + 4), endsAt: afterDays(phaseStart, trainingEnd + 8), visible: true },
       ]).onConflictDoNothing();
       await tx.insert(schema.eventCategories).values([
         { id: programmerId, eventId, code: "programmer", label: "Programcı", capacity: 16 },
@@ -113,7 +118,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       ] as const;
       await tx.insert(schema.creativeFields).values(creativeFields.map(({ label, kind }, position) => ({
         label, kind,
-        eventId, ruleVersionId, position, required: true, deadline: afterDays(phaseStart, 18),
+        eventId, ruleVersionId, position, required: true, deadline: afterDays(phaseStart, trainingEnd - 1),
       }))).onConflictDoNothing();
       const teamRuleId = demoId(700 + index);
       await tx.insert(schema.teamRules).values({
@@ -142,7 +147,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         eq(schema.jamSettings.rules, "Demo yarışma kuralları")));
       await tx.insert(schema.jamSettings).values({
         eventId, ...competition,
-        revealAt: afterDays(phaseStart, 19), deadline: afterDays(phaseStart, 22),
+        revealAt: afterDays(phaseStart, trainingEnd), deadline: afterDays(phaseStart, trainingEnd + 3),
       }).onConflictDoNothing();
       if (event.status === "archived") {
         const generationId = demoId(1000);
@@ -196,7 +201,7 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
         await tx.insert(schema.archivePublications).values({
           eventId, themeVersionId, publishedBy: demoId(2),
           snapshot: {
-            ...info, year: phaseStart.getUTCFullYear(), jamTheme: "Kaybolan Sinyal",
+            ...info, year, jamTheme: "Kaybolan Sinyal",
             games: [demoGame, memoryGame], awards: [],
           },
           publishedAt: afterDays(phaseStart, 27),
