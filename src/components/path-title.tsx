@@ -1,10 +1,14 @@
 const TEXT = "Oyuna giden yol.";
 
-/** Asıl başlık ve girdabın içinden yaklaşan kopyası aynı dizilişi kullanır. */
+/** Asıl başlık ve girdaptan çıkan kopyası aynı dizilişi kullanır. */
 function PathTitleText() {
-  return TEXT.split(" ").map((word) => (
-    <span className={word === "yol." ? "world-path-word world-path-word-glow" : "world-path-word"} key={word} aria-hidden="true">{word}</span>
-  ));
+  return (
+    <>
+      <span className="world-path-word" aria-hidden="true"><span className="world-path-o">O</span><span>yuna</span></span>
+      <span className="world-path-word" aria-hidden="true">giden</span>
+      <span className="world-path-word world-path-word-glow" aria-hidden="true">yol.</span>
+    </>
+  );
 }
 
 export function PathTitle() {

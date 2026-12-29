@@ -126,12 +126,12 @@
   --portal-y: 44%;
   --portal-copy: 1;
   --travel: 0;
-  height: 250svh;
+  height: 270svh;
 }
 .world-portal .world-scene { position: sticky; top: 0; height: 100svh; }
 
 /* Canvas katmanı — WebGL modunda bitmap gizlenir, sahne ondan çizer */
-.world-portal-canvas-holder { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.world-portal-canvas-holder { position: absolute; inset: 0; z-index: -3; pointer-events: none; translate: var(--view-x, 0) var(--view-y, 0); scale: var(--view, 1); }
 .world-portal-canvas-holder canvas,
 .world-portal-canvas { width: 100% !important; height: 100% !important; display: block; }
 /* WebGL etkinken altındaki CSS bitmap gizlenir; sahne ondan çizer.
@@ -151,6 +151,9 @@
   transform-origin: var(--portal-x) var(--portal-y);
   transform: translate(calc(var(--portal-shift-x, 0px) * var(--portal-approach, 0)), calc(var(--portal-shift-y, 0px) * var(--portal-approach, 0)))
     rotate(calc(var(--portal-zoom, 0) * 105deg)) scale(calc(1 + var(--portal-zoom, 0) * 7));
+  /* Girdap "O"nun içinde kalırken onunla birlikte küçülür ve kayar */
+  scale: var(--view, 1);
+  translate: calc(var(--view-x, 0px) + (1 - var(--view, 1)) * var(--portal-shift-x, 0px)) calc(var(--view-y, 0px) + (1 - var(--view, 1)) * var(--portal-shift-y, 0px));
   will-change: transform;
 }
 .world-portal .world-art::after {
@@ -167,22 +170,28 @@
     repeating-radial-gradient(circle, #192026 0%, #4b5c6a 10%, #f8b578 12%, #1e252c 16%);
   mask-image: radial-gradient(black 40%, transparent 70%);
 }
+/* Hafif sahnede girdabın derindeki halkaları; "O"nun içinden de bunlar görünür */
+.world-portal .world-art::before {
+  content: ""; position: absolute; z-index: 1;
+  left: var(--portal-x); top: var(--portal-y);
+  width: var(--portal-diameter, 20vw); aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: var(--portal-rings, 0);
+  background: radial-gradient(circle closest-side, #f0cd88 0, #c9a86499 5%, transparent 13%),
+    conic-gradient(from 40deg, #0c111600, #0c1116b0 18%, #0c111600 34%, #7f97a666 52%, #0c1116a0 70%, #0c111600),
+    repeating-radial-gradient(circle closest-side, #22323e 0, #5f7f97 5%, #d9b06a 9%, #8b7a55 12%, #22323e 17%);
+  mask-image: radial-gradient(circle closest-side, #000 55%, transparent);
+}
 .world-portal .world-scene::before { opacity: calc(.45 + var(--portal-copy) * .55); }
 .world-portal .world-hero, .world-portal .world-hud { opacity: var(--portal-copy); }
 .world-portal .world-hero:focus-within,
 .world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
 .world-blackout {
   position: absolute; inset: 0; z-index: 2;
-  /* Girdabın ortasında açılan yuvarlak ve içinden görünen zemin (bkz. portal/handoff.ts) */
-  opacity: var(--hole-on, 0);
-  background: radial-gradient(circle, var(--world-bg) calc(var(--hole, 0px) * .9), color-mix(in srgb, var(--world-bg) 55%, transparent) var(--hole, 0px), transparent calc(var(--hole, 0px) * 1.7));
+  /* "O" harfinin çevresindeki zemin; harfin içinde girdap görünür (bkz. portal/handoff.ts) */
+  opacity: var(--ground, 0);
+  background: radial-gradient(var(--hole-rx, 0px) var(--hole-ry, 0px) at var(--hole-x, 50%) var(--hole-y, 50%), color-mix(in srgb, var(--world-bg) calc(var(--hole-fill, 0) * 100%), transparent) 34%, color-mix(in srgb, var(--world-bg) calc(60% + var(--hole-fill, 0) * 40%), transparent) 72%, var(--world-bg) 99%);
   pointer-events: none;
-}
-/* Yuvarlağın kenarı girdabın renklerini taşır ve onunla birlikte döner */
-.world-blackout::after {
-  content: ""; position: absolute; inset: 0;
-  background: conic-gradient(from var(--hole-turn, 0deg), #e8b968, #f3d79b 16%, #b59a68 30%, #7f97a6 44%, #c9ab72 58%, #f0cd88 74%, #a99a7c 88%, #e8b968);
-  mask-image: radial-gradient(circle, transparent calc(var(--hole, 0px) * .9), #000 var(--hole, 0px), #000 calc(var(--hole, 0px) * 1.1), rgb(0 0 0 / .35) calc(var(--hole, 0px) * 1.24), transparent calc(var(--hole, 0px) * 1.6));
 }
 
 /* ==========================================================================
@@ -205,7 +214,16 @@
 }
 .world-path-word { display: inline-block; white-space: nowrap; }
 /* Asıl başlıkla (.world-section h2) aynı yazı; kopya yerine kayınca üst üste gelir */
-.world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; transform-origin: 0 0; pointer-events: none; }
+.world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; pointer-events: none; }
+/* Harf girdaptan onun renkleriyle çıkar, yerine otururken düz altına döner */
+.world-title-flight .world-path-o {
+  color: color-mix(in srgb, var(--world-hot) calc(100% - var(--tint, 0) * 100%), transparent);
+  background: conic-gradient(from 200deg, #e8b968, #f3d79b 14%, #b08f58 28%, #6f8ea3 43%, #b9a06c 57%, #f0cd88 72%, #8f8a78 87%, #e8b968);
+  background-clip: text;
+  /* Harf aralığı eksi olduğu için zemin harfin kenarını kesmesin */
+  padding-inline: .06em .14em; margin-inline: -.06em -.14em;
+}
+.world-title-flight .world-path-word:not(:first-child), .world-title-flight .world-path-o + span { opacity: var(--with-letter, 0); }
 /* Bölüm, portalın son ekranının üzerine oturur: girdap bitince arada boş ekran
    kalmaz. Üst kenarı, sahne sonunda navbarın hemen altındadır (scroll-padding-top). */
 .world-after-portal { position: relative; z-index: 1; margin-top: calc(6.5rem - max(100svh, 40rem)); padding-top: clamp(1.5rem, 6svh, 4rem); }
@@ -213,7 +231,7 @@
 /* Yüksek ekranlarda vitrin de sahnenin üzerine gelir; geçiş bitmeden görünmesin */
 :is(.world-after-portal .world-path-head > a, .world-gallery) { opacity: var(--path-rest, 1); }
 .world-after-portal .world-path-head > a:focus-visible { opacity: 1; }
-.world-path-word-glow { color: var(--world-hot); }
+.world-path-word-glow, .world-path-o { color: var(--world-hot); }
 
 .world-levels {
   position: relative;
@@ -401,7 +419,7 @@
   .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }
 }
 @media (max-width: 720px) {
-  .world-portal { height: 220svh; }
+  .world-portal { height: 240svh; }
   .world-portal .world-scene { min-height: min(42rem, 100svh); }
   .world-after-portal { margin-top: calc(6.5rem - 100svh); }
   .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }
@@ -416,8 +434,8 @@
 @media (prefers-reduced-motion: reduce) {
   .world-portal { height: auto; }
   .world-portal .world-scene { position: relative; height: auto; }
-  .world-portal .world-art { transform: none; }
-  .world-portal .world-art::after, .world-blackout, .world-title-flight { display: none; }
+  .world-portal .world-art { transform: none; translate: none; scale: none; }
+  .world-portal .world-art::before, .world-portal .world-art::after, .world-blackout, .world-title-flight { display: none; }
   .world-after-portal { margin-top: 0; }
   .world-portal .world-hero, .world-portal .world-hud { opacity: 1; transform: none; }
   .world-portal-canvas-holder { display: none; }

@@ -9,10 +9,11 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import type { Vortex } from "./handoff";
 import { PORTAL_FRAGMENT, PORTAL_VERTEX } from "./portal-shader";
 
 type Props = {
-  progressRef: { current: number };
+  progressRef: { current: Vortex };
   pointerRef: { current: { x: number; y: number } };
 };
 
@@ -127,8 +128,8 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
     const draw = () => {
       raf = 0;
       if (disposed || !visible || document.hidden) return;
-      const progress = progressRef.current;
-      const approach = THREE.MathUtils.smoothstep(progress, 0.08, 0.78);
+      const { at: progress, deepest } = progressRef.current;
+      const approach = THREE.MathUtils.smoothstep(deepest, 0.08, 0.78);
       uniforms.uAnchorScr.value.set(0.815 - 0.315 * approach, 0.65 - 0.15 * approach);
       uniforms.uProgress.value = progress;
       uniforms.uTime.value = clock.getElapsedTime();

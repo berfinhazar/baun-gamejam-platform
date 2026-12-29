@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { createHandoff, vortexProgress } from "./portal/handoff";
+import { createHandoff, vortexAt } from "./portal/handoff";
 
 function smoothProgress(progress: number, start: number, end: number) {
   const value = Math.min(1, Math.max(0, (progress - start) / (end - start)));
@@ -47,12 +47,13 @@ export function WorldMotion() {
       const progress = Math.min(1, Math.max(0, -rect.top / range));
       scene.style.setProperty("--travel", String(progress));
       if (portal) {
-        const vortex = vortexProgress(progress);
-        scene.style.setProperty("--portal-approach", String(smoothProgress(vortex, .05, .64)));
+        const { at: vortex, deepest } = vortexAt(progress);
+        scene.style.setProperty("--portal-approach", String(smoothProgress(deepest, .05, .64)));
         scene.style.setProperty("--portal-zoom", String(smoothProgress(vortex, .08, .94)));
         scene.style.setProperty("--portal-shadow", String(smoothProgress(vortex, .4, .76)));
+        scene.style.setProperty("--portal-rings", String(smoothProgress(deepest, .5, .95)));
         handoff?.paint(progress);
-        scene.style.setProperty("--portal-copy", String(1 - smoothProgress(vortex, .1, .43)));
+        scene.style.setProperty("--portal-copy", String(1 - smoothProgress(deepest, .1, .43)));
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };

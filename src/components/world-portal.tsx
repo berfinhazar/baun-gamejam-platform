@@ -10,7 +10,7 @@
  * - Canvas görünmezken (IntersectionObserver + document.hidden) render durur.
  */
 
-import { createHandoff, vortexProgress } from "./portal/handoff";
+import { createHandoff, vortexAt } from "./portal/handoff";
 import { WorldMotion } from "./world-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -31,7 +31,7 @@ function supportsWebgl2() {
 }
 
 export function WorldPortal() {
-  const progressRef = useRef(0);
+  const progressRef = useRef(vortexAt(0));
   const pointerRef = useRef({ x: 0, y: 0 });
   const [mode, setMode] = useState<"css" | "webgl">("css");
 
@@ -105,12 +105,12 @@ export function WorldPortal() {
       state.p = trigger.progress;
       // Shader uniform'unu GSAP ticker'dan besle: Lenis ile senkron kalır
       const tick = () => {
-        const vortex = vortexProgress(state.p);
+        const vortex = vortexAt(state.p);
         progressRef.current = vortex;
         section.style.setProperty("--travel", String(state.p));
         section.style.setProperty(
           "--portal-copy",
-          String(Math.max(0, 1 - Math.min(1, vortex / 0.32))),
+          String(Math.max(0, 1 - Math.min(1, vortex.deepest / 0.32))),
         );
         handoff?.paint(state.p);
       };

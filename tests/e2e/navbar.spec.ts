@@ -37,7 +37,7 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
-test("girdap bitince başlık, yaklaşan kopyasıyla aynı yere oturur ve arada boş ekran kalmaz", async ({ page }) => {
+test("girdap bitince başlık, hareketli kopyasıyla aynı yere oturur ve arada boş ekran kalmaz", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "networkidle" });
   const title = page.getByRole("heading", { name: "Oyuna giden yol." });
