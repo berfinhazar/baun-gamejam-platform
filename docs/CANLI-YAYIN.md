@@ -1,5 +1,7 @@
 # Canlı yayın
 
+Canlı adres: https://baun-berfin-gamejam.onrender.com (hoca girişi: `/hoca`)
+
 Site, oyun sitesi ve veritabanı `render.yaml` ile Render üzerinde birlikte kurulur. Parolalar ve anahtarlar yalnızca Render ekranına yazılır. Depo herkese açık olduğu için hiçbirini dosyaya veya commit'e ekleme.
 
 ## 1. E-posta göndericisi
