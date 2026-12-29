@@ -6,9 +6,9 @@ import * as schema from "./schema";
 const demoEventRoles = ["organizer", "instructor", "assistant", "juror", "participant", "applicant"] as const;
 const demoRoles = ["administrator", ...demoEventRoles] as const;
 const demoEvents = [
-  { slug: "demo-basvuru", title: jamTitle, status: "published", offset: 0, accent: "#65F8BE" },
+  { slug: "demo-basvuru", title: jamTitle, status: "published", offset: 0, accent: "#E8B968" },
   { slug: "demo-egitim", title: "Oyun geliştirme atölyesi", status: "published", offset: -14, accent: "#A3C4DA" },
-  { slug: "demo-arsiv", title: "Platform oyunları", status: "archived", offset: -380, accent: "#FFC66D" },
+  { slug: "demo-arsiv", title: "Platform oyunları", status: "archived", offset: -380, accent: "#DD9A74" },
 ] as const;
 
 function demoId(sequence: number) {
