@@ -16,7 +16,7 @@ export default async function PasswordLinkPage({ searchParams }: {
   return (
     <Shell>
       <AccessFrame title="Parola belirle" label="Hesap erişimi">
-        {valid ? <AuthForm endpoint="/api/auth/complete-password" submit="Parolayı kaydet" destination="/giris"
+        {valid ? <AuthForm endpoint="/api/auth/complete-password" submit="Parolayı kaydet" destination={purpose === "activate" ? "/giris?devam=davetler" : "/giris"}
           values={{ token, purpose }} fields={[
             { name: "password", label: "Yeni parola (en az 12 karakter)", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 128 },
           ]} /> : <>

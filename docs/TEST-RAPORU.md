@@ -6,8 +6,8 @@ Son güncelleme 29 Aralık 2026. [Canlı site](#canlı-site) bölümü dışınd
 
 | Grup | Sonuç | Yeniden çalıştırma |
 |---|---|---|
-| Birim ve entegrasyon, PGlite | 21 dosya, 87 test geçti | `npm test` |
-| Aynı testler, PostgreSQL 17 (GitHub Actions) | 87 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
+| Birim ve entegrasyon, PGlite | 21 dosya, 88 test geçti | `npm test` |
+| Aynı testler, PostgreSQL 17 (GitHub Actions) | 88 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
 | Tarayıcı: form, oyun yükleme, jüri, güvenlik başlıkları | 4 test geçti | `npm run test:e2e -- organizer-tools` |
 | Tarayıcı: giriş, aday süzgeci, navbar | 8 test geçti | `npm run test:e2e -- navbar candidate-filters auth-hydration` |
 | Tarayıcı: sekiz rolün bütün bağlantıları | Kırık bağlantı, sunucu hatası ve boş sayfa bulunmadı | `npm run test:e2e -- smoke-crawl` |
@@ -75,7 +75,9 @@ axe ile WCAG A ve AA kuralları 60 sayfa ve tema birleşiminde tarandı, ihlal b
 | Modele talimat yazan kurgu aday | Uyarıyla işaretlendi, listenin üstüne çıkmadı |
 | Transkript | Hoca açabildi, oturumsuz istek 401 aldı |
 | Oyun | Ayrı adresten yüklendi ve oynandı |
-| Doğrulama kodu | Site iletiyi gönderilmiş olarak bildirdi |
+| Doğrulama kodu | Gerçek gelen kutusuna ulaştı |
+
+Bağlantılar: kabul e-postasındaki parola ve davet düğmeleri yerel kopyada baştan sona denendi.
 
 "Başvurun alındı" iletisinin gerçek gelen kutusuna ulaştığı, aynı Brevo hesabını kullanan yerel kopyadan doğrulandı.
 

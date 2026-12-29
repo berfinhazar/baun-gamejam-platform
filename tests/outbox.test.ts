@@ -8,6 +8,7 @@ import * as schema from "../src/db/schema";
 import { demoApplicantCount, demoApplicants, demoTranscriptFile, seedDemoApplicants } from "../src/db/demo-applicants";
 import { seedDemo } from "../src/db/seed";
 import { createMailer, type Mail } from "../src/modules/delivery/mailer";
+import { mailHtml } from "../src/modules/delivery/mail-html";
 import { requeueWithoutMailbox, sendNext } from "../src/modules/delivery/outbox";
 import { seal } from "../src/modules/delivery/secrets";
 import { previewSelection } from "../src/modules/admissions/final-list";
@@ -127,4 +128,14 @@ it("örnek transkripti aynı baytlarla yeniden üretir", async () => {
   const bytes = await demoTranscriptFile(10_005);
   expect(createHash("sha256").update(bytes!).digest("hex")).toBe(file.sha256);
   expect(await demoTranscriptFile(10_071)).toBeNull();
+});
+
+it("iletide yalnızca sitenin kendi bağlantılarını düğmeye çevirir", () => {
+  vi.stubEnv("BETTER_AUTH_URL", "https://site.example.test");
+  const html = mailHtml("Merhaba <b>Ada</b>,\n\nParolanı oluştur.\nhttps://site.example.test/baglanti?purpose=activate&token=abc\n\n"
+    + "Giriş yap.\nhttps://site.example.test/panel/davetler\n\nhttps://baska.example.test/panel/davetler");
+  expect(html).toContain("Merhaba &lt;b&gt;Ada&lt;/b&gt;,");
+  expect(html.match(/href="[^"]+"/g)).toEqual([
+    'href="https://site.example.test/baglanti?purpose=activate&amp;token=abc"', 'href="https://site.example.test/panel/davetler"',
+  ]);
 });
