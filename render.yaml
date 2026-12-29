@@ -43,5 +43,14 @@ services:
         generateValue: true
       - key: DEMO_DATA_SECRET
         generateValue: true
+      # Render asks for the values below when the Blueprint is created. They never enter the repository.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: COURSE_SMTP_FROM
+        sync: false
+      - key: COURSE_MAIL_INBOX
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
       - key: GAMES_ORIGIN
         value: https://baun-berfin-oyun.onrender.com

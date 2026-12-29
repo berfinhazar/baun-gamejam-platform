@@ -196,9 +196,9 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
           />
           <defs>
             <linearGradient id="worldPathGradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ffd191" stopOpacity=".25" />
-              <stop offset="45%" stopColor="#ffd191" stopOpacity=".9" />
-              <stop offset="100%" stopColor="#c9aaff" stopOpacity=".85" />
+              <stop offset="0%" stopColor="#e8b968" stopOpacity=".25" />
+              <stop offset="45%" stopColor="#e8b968" stopOpacity=".9" />
+              <stop offset="100%" stopColor="#a3c4da" stopOpacity=".85" />
             </linearGradient>
           </defs>
         </svg>

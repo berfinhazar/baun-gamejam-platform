@@ -2,6 +2,8 @@ import { demoEnabled } from "../modules/identity/demo";
 
 import Link from "next/link";
 import { ProjectRail } from "../components/project-rail";
+import ApplyPage from "./etkinlik/[slug]/basvuru/page";
+import { SiteNav } from "../components/site-nav";
 import { WorldPortal } from "../components/world-portal";
 import { WorldPath } from "../components/world-path";
 import { getPublicEvent, getPublicShowcase } from "../theme/public-event";
@@ -25,21 +27,7 @@ export default async function HomePage() {
       <a className="skip-link" href="#icerik">
         İçeriğe geç
       </a>
-      <header className="world-nav">
-        <Link href="/" className="world-brand">
-          <span className="world-mark" aria-hidden="true" />
-          BAÜN<span>GAME JAM</span>
-        </Link>
-        <nav aria-label="Ana gezinme">
-          <a href="#program">Program</a>
-          <a href="#oyunlar">Oyunlar</a>
-          <Link href="/arsiv">Arşiv</Link>
-          <Link href="/kayit">Başvuru</Link>
-        </nav>
-        <Link href="/giris" className="world-login">
-          Giriş yap <span aria-hidden="true">↗</span>
-        </Link>
-      </header>
+      <SiteNav overlay />
       <main id="icerik" tabIndex={-1}>
         <section
           className="world-scroll world-portal"
@@ -137,6 +125,27 @@ export default async function HomePage() {
                   </Link>
                 </li>
               </ProjectRail>
+            )}
+          </div>
+        </section>
+
+        <section className="site home-apply" id="basvuru" aria-labelledby="apply-title">
+          <div className="world-width world-section">
+            <div className="world-section-head">
+              <div>
+                <p className="world-kicker">
+                  <span /> BAŞVURU
+                </p>
+                <h2 id="apply-title">Yola çık.</h2>
+              </div>
+            </div>
+            {event && applicationOpen ? (
+              <ApplyPage params={Promise.resolve({ slug: event.slug })} embedded />
+            ) : (
+              <p className="world-description">
+                Şu anda açık başvuru dönemi yok. Önceden davet aldıysan{" "}
+                <Link href="/giris" className="world-text-link">hesabına giriş yapabilirsin</Link>.
+              </p>
             )}
           </div>
         </section>

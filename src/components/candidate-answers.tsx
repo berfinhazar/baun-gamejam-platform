@@ -7,7 +7,7 @@ import { githubProfile } from "../modules/admissions/github";
 
 async function ReviewHints({ answers }: { answers: { key: string; value: unknown }[] }) {
   const text = reviewText(answers);
-  if (!Object.keys(text).length) return <p>İsteğe bağlı deneyim, araç veya motivasyon beyanı yok. Bu durum puan düşürmez.</p>;
+  if (!Object.keys(text).length) return <p>Aday deneyim, araç veya motivasyon alanlarını doldurmadı.</p>;
   const findings = await inspectAnswers(answers);
   const labels = { goal: "Motivasyon", project: "Deneyim", tool: "Teknik hazırlık" };
   if (!findings) return <p>Yerel model şu anda kullanılamıyor. Yanıtları doğrudan inceleyebilirsin.</p>;
@@ -29,11 +29,11 @@ export async function CandidateAnswers({ eventId, applicationId }: { eventId: st
     .orderBy(formFields.position);
   return <>
     <section className="review-hints">
-      <h3>Ön inceleme · Yapay zekâ</h3>
+      <h3>Yanıtlardan alıntılar</h3>
       <Suspense fallback={<p role="status">Yanıtlarda hedef, proje ve araç bilgisi aranıyor…</p>}>
         <ReviewHints answers={answers} />
       </Suspense>
-      <small>Alıntıları asıl yanıtlarla karşılaştır. Transkripti ve öğrenci durumunu ayrıca doğrula. Sıralamaya yalnızca kaydettiğin puanlar ve ilan edilen bonuslar girer.</small>
+      <small>Alıntıları asıl yanıtlarla karşılaştır. Transkripti ve öğrenci durumunu ayrıca doğrula. Kesin asil ve yedek listesine yalnızca hocaların kaydettiği puanlar ve ilan edilen bonuslar girer.</small>
     </section>
     {!!answers.length && <details><summary>Form yanıtları ve portfolyo</summary><dl>
     {answers.map(answer => {

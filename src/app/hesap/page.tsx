@@ -35,6 +35,9 @@ export default async function AccountPage() {
           <h2>Diğer oturumlar</h2>
           <p>Bu cihazdaki oturumun açık kalır.</p>
           <AuthForm endpoint="/api/auth/revoke-other-sessions" submit="Diğer cihazlardan çıkış yap" success="Diğer oturumlar sonlandırıldı." secondary fields={[]} />
+          <h2>Verilerim</h2>
+          <p>Hesabına bağlı kayıtların bir kopyasını indir. Hangi verinin neden tutulduğu <a className="underline" href="/gizlilik">gizlilik sayfasında</a> yazıyor.</p>
+          <a className="button button-secondary" href="/api/verilerim" download>Verilerimi indir</a>
         </section>
       </div>
     </Shell>

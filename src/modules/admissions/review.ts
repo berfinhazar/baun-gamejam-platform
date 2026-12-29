@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, lte, or } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applications, auditEntries, authTokens, eventCategories, eventRoles, eventRuleVersions, events, invitations, outboxMessages, selectionDecisions, studentVerifications, users } from "../../db/schema";
+import { aiAssessments, applications, auditEntries, authTokens, eventCategories, eventRoles, eventRuleVersions, events, invitations, outboxMessages, selectionDecisions, studentVerifications, users } from "../../db/schema";
 import { seal } from "../delivery/secrets";
 import { DomainError, lockOrganizer } from "../events/service";
+import { latestRule, rankedCandidates } from "./ranked-list";
 
 type Decision = "accepted" | "waitlisted" | "rejected";
 
@@ -23,6 +24,8 @@ export async function recordEvidence(actorId: string, eventId: string, applicati
       }
       await tx.update(applications).set({ gpa: grade, updatedAt: new Date() }).where(eq(applications.id, applicationId));
       if (application.gpa === null || Number(application.gpa) !== Number(grade)) {
+        // The old suggestion used another average. The background sweep scores the applicant again.
+        await tx.delete(aiAssessments).where(eq(aiAssessments.applicationId, applicationId));
         await tx.insert(auditEntries).values({ eventId, actorId, action: "evidence.gpa.corrected",
           resourceType: "transcript", resourceId: transcriptId });
       }
@@ -44,6 +47,44 @@ export async function decideApplication(actorId: string, eventId: string, applic
     const event = await lockOrganizer(tx, eventId, actorId);
     if (event.selectionFinalizedAt) throw new DomainError("Seçim kesinleşti.");
     await persistDecision(tx, event, actorId, applicationId, decision, reason);
+  });
+}
+
+/** One organizer approval for several candidates. Either every decision is saved or none is. */
+export async function decideApplications(actorId: string, eventId: string, applicationIds: string[], decision: Decision, reason: string) {
+  return getDb().transaction(async (tx) => {
+    const event = await lockOrganizer(tx, eventId, actorId);
+    if (event.selectionFinalizedAt) throw new DomainError("Seçim kesinleşti.");
+    const rule = await latestRule(tx, eventId);
+    const list = await rankedCandidates(tx, event, rule);
+    const chosen = list.filter(row => applicationIds.includes(row.id));
+    if (!chosen.length || chosen.length !== new Set(applicationIds).size) throw new DomainError("Liste değişti. Sayfayı yenileyip tekrar seç.");
+    for (const row of chosen) {
+      const ranking = decision === "accepted" && rule && row.rank && row.total !== null
+        ? { rank: row.rank, totalScore: row.total.toFixed(4), ruleVersionId: rule.id } : undefined;
+      try {
+        await persistDecision(tx, event, actorId, row.id, decision, reason, ranking);
+      } catch (error) {
+        throw error instanceof DomainError ? new DomainError(`${row.name}: ${error.message} Hiçbir karar kaydedilmedi.`) : error;
+      }
+    }
+    return chosen.length;
+  });
+}
+
+/** Puts a permanently failed acceptance e-mail back in the queue. The decision itself is untouched. */
+export async function retryAcceptanceMail(actorId: string, eventId: string, applicationId: string) {
+  return getDb().transaction(async (tx) => {
+    await lockOrganizer(tx, eventId, actorId);
+    const now = new Date();
+    const [invitation] = await tx.select({ id: invitations.id }).from(invitations).where(and(eq(invitations.eventId, eventId),
+      eq(invitations.applicationId, applicationId), eq(invitations.status, "pending"), gt(invitations.expiresAt, now)));
+    if (!invitation) throw new DomainError("Bu adayın açık daveti yok.");
+    const [message] = await tx.update(outboxMessages).set({ state: "pending", availableAt: now })
+      .where(and(eq(outboxMessages.eventId, eventId), eq(outboxMessages.invitationId, invitation.id), eq(outboxMessages.state, "failed")))
+      .returning({ id: outboxMessages.id });
+    if (!message) throw new DomainError("Yeniden gönderilecek başarısız e-posta yok.");
+    await tx.insert(auditEntries).values({ eventId, actorId, action: "admission.mail.retried", resourceType: "application", resourceId: applicationId });
   });
 }
 
@@ -103,12 +144,15 @@ export async function persistDecision(
       const url = new URL("/baglanti", process.env.BETTER_AUTH_URL);
       url.searchParams.set("purpose", "activate");
       url.searchParams.set("token", token);
-      activation = `Önce parolanı oluştur: ${url}\n\n`;
+      activation = `Önce hesabının parolasını oluştur:\n${url}\n\n`;
     }
+    const deadline = expiresAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" });
+    const text = `Merhaba ${application.fullName},\n\nTebrikler! ${event.title} başvurun ${category.label} kategorisinde kabul edildi.\n\n`
+      + `${activation}Katılımını ${deadline} tarihine kadar onayla:\n${link}\n\nBu tarihe kadar yanıt vermezsen yerin başka bir adaya açılır.`;
     await tx.insert(outboxMessages).values({
       eventId, invitationId: invitation.id, recipient: application.email, state: "pending", kind: "admission.accepted",
       dedupeKey: `invitation:${invitation.id}`,
-      payload: { subject: `${event.title} katılım daveti`, ciphertext: seal(`${activation}Katılım durumunu ${expiresAt.toISOString()} tarihine kadar bildir: ${link}`, "outbox") },
+      payload: { subject: `Kabul edildin: ${event.title}`, ciphertext: seal(text, "outbox") },
     });
   } else {
     const [record] = await tx.insert(selectionDecisions).values({ eventId, applicationId, actorId, status: decision, reason, ...ranking }).returning();

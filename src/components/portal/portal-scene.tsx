@@ -34,7 +34,7 @@ export default function PortalScene({ progressRef, pointerRef }: Props) {
       alpha: false,
       powerPreference: "high-performance",
     });
-    renderer.setClearColor(0x0b0912, 1);
+    renderer.setClearColor(0x0c1116, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
     renderer.domElement.className = "world-portal-canvas";
     renderer.domElement.setAttribute("aria-hidden", "true");

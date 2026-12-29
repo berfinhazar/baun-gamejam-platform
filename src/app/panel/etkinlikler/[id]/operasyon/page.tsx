@@ -1,133 +1,92 @@
-import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
-import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import QRCode from "qrcode";
-import { z } from "zod";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { ActionForm } from "../../../../../components/action-form";
+import { DateField } from "../../../../../components/date-field";
+import { EventNav } from "../../../../../components/event-nav";
+import { ScopeFields } from "../../../../../components/scope-fields";
 import { Shell } from "../../../../../components/shell";
 import { getDb } from "../../../../../db/client";
-import { attendanceWindows, budgetCategories, budgetEntries, budgets, eventCategories, events, jamSettings, teamGenerations, teamMembers, teams, trainingSessions, users } from "../../../../../db/schema";
-import { getActor } from "../../../../../modules/identity/access";
-import { canAccess } from "../../../../../modules/identity/policy";
-import { finalizeTeams, operate, prepareTeams } from "../../../../../modules/operations/actions";
-import { attendanceUrl } from "../../../../../modules/operations/service";
+import { budgetCategories, budgetEntries, budgets, eventRoles, jamDeadlineChanges, jamSettings, sponsors, users } from "../../../../../db/schema";
+import { organizerPage } from "../../../../../modules/events/guard";
+import { formatMoney, plainMoney } from "../../../../../modules/events/money";
+import { operate } from "../../../../../modules/operations/actions";
+
+const roleNames = { organizer: "Organizatör", instructor: "Eğitmen", assistant: "Yardımcı eğitmen", juror: "Jüri", participant: "Katılımcı", applicant: "Başvuru sahibi" };
 
 export default async function OperationsPage({ params }: { params: Promise<{ id: string }> }) {
-  const actor = await getActor(await headers());
-  if (!actor) redirect("/giris");
-  const { id } = await params;
-  if (!z.uuid().safeParse(id).success || !canAccess(actor, { kind: "event", eventId: id })) notFound();
-
+  const { id, event } = await organizerPage(params);
   const db = getDb();
-  const [[event], sessions, windows, categories, [preview], [jam], [budget], entries] = await Promise.all([
-    db.select().from(events).where(eq(events.id, id)),
-    db.select().from(trainingSessions).where(eq(trainingSessions.eventId, id)).orderBy(asc(trainingSessions.startsAt)).limit(100),
-    db.select().from(attendanceWindows).where(and(eq(attendanceWindows.eventId, id), gt(attendanceWindows.expiresAt, new Date()), isNull(attendanceWindows.revokedAt))).limit(30),
-    db.select().from(eventCategories).where(eq(eventCategories.eventId, id)),
-    db.select().from(teamGenerations).where(and(eq(teamGenerations.eventId, id), eq(teamGenerations.state, "preview"))).limit(1),
+  const [[jam], extensions, [budget], totals, entries, partners, staff] = await Promise.all([
     db.select().from(jamSettings).where(eq(jamSettings.eventId, id)),
+    db.select().from(jamDeadlineChanges).where(eq(jamDeadlineChanges.eventId, id)).limit(20),
     db.select().from(budgets).where(eq(budgets.eventId, id)),
-    db.select({ id: budgetEntries.id, description: budgetEntries.description, amount: budgetEntries.amountMinor, direction: budgetCategories.direction })
+    db.select({ direction: budgetCategories.direction, total: sql<string>`sum(${budgetEntries.amountMinor})::text` }).from(budgetEntries)
+      .innerJoin(budgetCategories, eq(budgetCategories.id, budgetEntries.categoryId)).where(eq(budgetEntries.eventId, id)).groupBy(budgetCategories.direction),
+    db.select({ id: budgetEntries.id, description: budgetEntries.description, amount: budgetEntries.amountMinor, direction: budgetCategories.direction, label: budgetCategories.label })
       .from(budgetEntries).innerJoin(budgetCategories, eq(budgetCategories.id, budgetEntries.categoryId)).where(eq(budgetEntries.eventId, id)).orderBy(desc(budgetEntries.bookedAt)).limit(30),
+    db.select().from(sponsors).where(eq(sponsors.eventId, id)).orderBy(asc(sponsors.name)),
+    db.select({ id: eventRoles.id, role: eventRoles.role, name: users.name }).from(eventRoles).innerJoin(users, eq(users.id, eventRoles.userId))
+      .where(and(eq(eventRoles.eventId, id), isNull(eventRoles.revokedAt), sql`${eventRoles.role} not in ('participant', 'applicant')`)).orderBy(asc(eventRoles.role), asc(users.name)),
   ]);
-  if (!event) notFound();
-  const roster = preview ? await db.select({ team: teams.name, name: users.name }).from(teams)
-    .innerJoin(teamMembers, eq(teamMembers.teamId, teams.id)).innerJoin(users, eq(users.id, teamMembers.userId))
-    .where(eq(teams.generationId, preview.id)).orderBy(asc(teams.name), asc(users.name)) : [];
-  const total = entries.reduce((value, entry) => value + (entry.direction === "income" ? entry.amount : -entry.amount), 0n);
-  function hidden(task: string) {
-    return <><input type="hidden" name="eventId" value={id} /><input type="hidden" name="task" value={task} /></>;
-  }
-  function timestamp(name: string, label: string, value?: Date) {
-    return <label>{label} (ISO, saat dilimiyle)<input name={name} defaultValue={value?.toISOString()} required placeholder="2027-01-01T15:00:00+03:00" /></label>;
-  }
-  const sessionSelect = <label>Eğitim<select name="sessionId" required>{sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}</select></label>;
+  const sum = (direction: string) => BigInt(totals.find((row) => row.direction === direction)?.total ?? 0);
+  const time = (date: Date) => date.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "medium", timeStyle: "short" });
+  const scope = (task: string) => <ScopeFields eventId={id} task={task} />;
+  const amount = (name: string, label: string, value?: bigint) =>
+    <label>{label}<input name={name} inputMode="decimal" pattern="\d{1,13}([.,]\d{1,2})?" title="Örneğin 1250,50" placeholder="1250,50" defaultValue={value === undefined ? undefined : plainMoney(value)} required /></label>;
+  const denomination = <label>Para birimi<input name="currency" defaultValue={budget?.currency ?? "TRY"} pattern="[A-Z]{3}" title="Üç büyük harf" maxLength={3} required /></label>;
+
   return <Shell signedIn>
-    <h1 className="page-title">{event.title} · Organizasyon</h1>
-    <p className="form"><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/teslimler`}>Oyun teslimleri</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/egitim`}>Eğitmen ve hakediş</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/belgeler`}>Sertifikalar</Link><Link className="button button-secondary" href={`/panel/etkinlikler/${id}/juri`}>Jüri ve sonuçlar</Link><a className="button button-secondary" href={`/api/rapor/${id}`}>CSV raporu indir</a></p>
+    <h1 className="page-title">Organizasyon</h1><EventNav id={id} current="/operasyon" />
     <div className="grid-cards">
-      <section className="card"><h2>Eğitim planla</h2>
-        <ActionForm action={operate} label="Oturum ekle">{hidden("training")}
-          <label>Başlık<input name="title" required /></label><label>Konum<input name="location" required /></label>
-          <label>Açıklama<textarea name="description" /></label>{timestamp("startsAt", "Başlangıç")}{timestamp("endsAt", "Bitiş")}
-        </ActionForm>
-        <ul className="list">{sessions.map((session) => <li key={session.id}>{session.title} · {session.plannedMinutes} dk</li>)}</ul>
-      </section>
-      {!!sessions.length && <section className="card"><h2>Yoklama</h2>
-        <ActionForm action={operate} label="QR yoklamasını aç">{hidden("attendance-window")}{sessionSelect}
-          <label>Süre (dakika)<input type="number" min={1} max={180} name="minutes" required /></label>
-        </ActionForm>
-        {await Promise.all(windows.map(async ({ id: windowId, expiresAt }) => {
-          const url = attendanceUrl(windowId).toString();
-          return <figure key={windowId} className="form">
-            {/* QR code is generated from the signed local URL. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img width={176} height={176} src={await QRCode.toDataURL(url, { width: 176 })} alt="Yoklama bağlantısı için QR kod" />
-            <figcaption><a className="underline" href={url}>Yoklama bağlantısı</a> · {expiresAt.toLocaleString("tr", { timeZone: event.timezone })}</figcaption>
-          </figure>;
-        }))}
-        <ActionForm action={operate} label="Manuel yoklamayı kaydet">{hidden("attendance-manual")}{sessionSelect}
-          <label>Katılımcı e-postası<input type="email" name="email" required /></label>
-          <label>Durum<select name="status"><option value="present">Katıldı</option><option value="late">Geç katıldı</option><option value="excused">Mazeretli</option><option value="absent">Katılmadı</option></select></label>
-          <label>Gerekçe<input name="reason" required /></label>
-        </ActionForm>
-      </section>}
-      <section className="card"><h2>Takım oluşturma</h2>
-        <ul className="list">{categories.map((category) => <li key={category.id}><strong>{category.label}</strong><small>{category.id}</small></li>)}</ul>
-        <ActionForm action={prepareTeams} label="Dağılımı ön izle"><input type="hidden" name="eventId" value={id} />
-          <label>Takım sayısı<input name="teamCount" type="number" min={1} max={100} required /></label>
-          <label>Takım başına kategori dağılımı (JSON)<textarea name="requirements" required defaultValue={JSON.stringify(categories.map(({ id: categoryId }) => ({ categoryId, quantity: 1 })), null, 2)} /></label>
-        </ActionForm>
-        {preview && <><ul className="list">{roster.map((item, index) => <li key={index}>{item.team} · {item.name}</li>)}</ul>
-          <ActionForm action={finalizeTeams} label="Takımları yayınla" confirm="Aktif takım üyelikleri bu dağılımla güncellensin mi?">
-            <input type="hidden" name="eventId" value={id} /><input type="hidden" name="generationId" value={preview.id} />
-          </ActionForm></>}
-      </section>
       <section className="card"><h2>Yarışma takvimi ve teması</h2>
-        <ActionForm action={operate} label="Yarışmayı kaydet">{hidden("jam")}
+        <p className="muted">Tema, açıklama zamanından önce yalnızca organizatörlere görünür.</p>
+        <ActionForm action={operate} label="Yarışmayı kaydet">{scope("jam")}
           <label>Yarışma teması<input name="theme" required defaultValue={jam?.theme} /></label>
           <label>Kurallar<textarea name="rules" defaultValue={jam?.rules} /></label>
-          {timestamp("revealAt", "Tema açıklama", jam?.revealAt)}{timestamp("deadline", "Teslim sonu", jam?.deadline)}
+          <DateField name="revealAt" label="Tema açıklama" value={jam?.revealAt} timeZone={event.timezone} />
+          <DateField name="deadline" label="Teslim sonu" value={jam?.deadline} timeZone={event.timezone} />
           <label>Süre uzatma gerekçesi<input name="reason" /></label>
         </ActionForm>
+        {!!extensions.length && <ul className="list">{extensions.map((row) => <li key={row.id}>{time(row.previousDeadline)} yerine {time(row.newDeadline)}<small>{row.reason}</small></li>)}</ul>}
       </section>
-      <section className="card"><h2>Halk oylaması</h2><ActionForm action={operate} label="Oylama kategorisi ekle">{hidden("award")}
-        <label>Kategori adı<input name="name" required /></label>{timestamp("publicVoteStartsAt", "Başlangıç")}
-        {timestamp("publicVoteEndsAt", "Bitiş")}{timestamp("resultsAt", "Sonuç açıklama")}
-      </ActionForm></section>
-      <section className="card"><h2>Etkinlik duyurusu</h2>
-        <ActionForm action={operate} label="Duyuruyu zamanla">{hidden("announcement")}
-          <label>Başlık<input name="title" required /></label><label>İçerik<textarea name="body" required /></label>{timestamp("publishAt", "Yayın zamanı")}
-        </ActionForm>
-      </section>
-      <section className="card"><h2>Etkinlik rolü</h2>
-        <ActionForm action={operate} label="Rolü güncelle">{hidden("role")}
+      <section className="card"><h2>Etkinlik rolleri</h2>
+        <ActionForm action={operate} label="Rolü güncelle">{scope("role")}
           <label>Hesap e-postası<input name="email" type="email" required /></label>
-          <label>Rol<select name="role"><option value="organizer">Organizatör</option><option value="instructor">Eğitmen</option><option value="assistant">Yardımcı eğitmen</option><option value="juror">Jüri</option><option value="participant">Katılımcı</option><option value="applicant">Başvuru sahibi</option></select></label>
+          <label>Rol<select name="role">{Object.entries(roleNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>İşlem<select name="operation"><option value="grant">Ata</option><option value="revoke">Kaldır</option></select></label>
         </ActionForm>
+        <ul className="list">{staff.map((row) => <li key={row.id}>{row.name}<small>{roleNames[row.role]}</small></li>)}</ul>
       </section>
-      <section className="card"><h2>Sponsor</h2>
-        <ActionForm action={operate} label="Sponsor kaydet">{hidden("sponsor")}
+      <section className="card"><h2>Halk oylaması</h2><ActionForm action={operate} label="Oylama kategorisi ekle">{scope("award")}
+        <label>Kategori adı<input name="name" required /></label><DateField name="publicVoteStartsAt" label="Başlangıç" timeZone={event.timezone} />
+        <DateField name="publicVoteEndsAt" label="Bitiş" timeZone={event.timezone} /><DateField name="resultsAt" label="Sonuç açıklama" timeZone={event.timezone} />
+      </ActionForm></section>
+      <section className="card"><h2>Sponsorlar</h2>
+        <ActionForm action={operate} label="Sponsoru kaydet">{scope("sponsor")}
           <label>Ad<input name="name" required /></label><label>Kategori<input name="category" required /></label>
-          <label>Nakdi destek (küçük para birimi)<input name="cashMinor" inputMode="numeric" required /></label>
-          <label>Para birimi<input name="currency" placeholder="TRY" maxLength={3} required /></label>
+          <label>Web adresi (isteğe bağlı)<input name="url" type="url" placeholder="https://" /></label>
+          <label>Logo (isteğe bağlı)<input name="logo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+          {amount("cashMinor", "Nakdi destek")}{denomination}
           <label>Ayni destek<textarea name="inKindDescription" /></label>
         </ActionForm>
+        <ul className="list">{partners.map((row) => <li key={row.id}>{row.name}<small>{row.category} · {formatMoney(row.cashMinor, row.currency)}{row.inKindDescription && ` · ${row.inKindDescription}`}</small></li>)}</ul>
       </section>
       <section className="card"><h2>Bütçe</h2>
-        {budget && <p>Planlanan · {String(budget.plannedMinor)} {budget.currency} alt birim<br />Son {entries.length} işlemin neti · {String(total)}</p>}
-        <ActionForm action={operate} label="Bütçe kaydet">{hidden("budget")}
-          <label>Para birimi<input name="currency" defaultValue={budget?.currency} placeholder="TRY" maxLength={3} required /></label>
-          <label>Planlanan bütçe (alt birim)<input name="plannedMinor" inputMode="numeric" defaultValue={budget?.plannedMinor.toString()} required /></label>
-        </ActionForm>
-        {budget && <ActionForm action={operate} label="Gelir veya gider ekle">{hidden("entry")}
-          <label>Kategori<input name="label" required /></label><label>Açıklama<input name="description" required /></label>
-          <label>Yön<select name="direction"><option value="income">Gelir</option><option value="expense">Gider</option></select></label>
-          <label>Tutar (alt birim)<input name="amountMinor" inputMode="numeric" required /></label>{timestamp("bookedAt", "İşlem zamanı")}
-        </ActionForm>}
+        {budget && <dl className="figures">
+          <div><dt>Planlanan</dt><dd>{formatMoney(budget.plannedMinor, budget.currency)}</dd></div>
+          <div><dt>Gelir</dt><dd>{formatMoney(sum("income"), budget.currency)}</dd></div>
+          <div><dt>Gider</dt><dd>{formatMoney(sum("expense"), budget.currency)}</dd></div>
+          <div><dt>Net</dt><dd>{formatMoney(sum("income") - sum("expense"), budget.currency)}</dd></div>
+        </dl>}
+        <ActionForm action={operate} label="Bütçeyi kaydet">{scope("budget")}{amount("plannedMinor", "Planlanan bütçe", budget?.plannedMinor)}{denomination}</ActionForm>
       </section>
+      {budget && <section className="card"><h2>Gelir ve gider</h2>
+        <ActionForm action={operate} label="Kaydı ekle">{scope("entry")}
+          <label>Yön<select name="direction"><option value="income">Gelir</option><option value="expense">Gider</option></select></label>
+          <label>Kategori<input name="label" required /></label><label>Açıklama<input name="description" required /></label>
+          {amount("amountMinor", "Tutar")}<DateField name="bookedAt" label="İşlem zamanı" value={new Date()} timeZone={event.timezone} />
+        </ActionForm>
+        <ul className="list">{entries.map((row) => <li key={row.id}>{row.direction === "income" ? "Gelir" : "Gider"} · {formatMoney(row.amount, budget.currency)}<small>{row.label} · {row.description}</small></li>)}</ul>
+      </section>}
     </div>
   </Shell>;
 }

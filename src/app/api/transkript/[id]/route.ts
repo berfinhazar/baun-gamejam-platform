@@ -19,8 +19,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { demoEnabled } = await import("../../../../modules/identity/demo");
     if (!demoEnabled()) return new Response(null, { status: 404 });
     const { demoDocument, isDemoVariant } = await import("../../../../modules/admissions/demo-document");
-    const variant = record.key.split("/")[1];
-    return new Response(new Uint8Array(await demoDocument(isDemoVariant(variant) ? variant : "a")), { headers: {
+    const { demoTranscriptFile } = await import("../../../../db/demo-applicants");
+    const [, variant, name] = record.key.split("/");
+    const document = variant === "aday" ? await demoTranscriptFile(Number.parseInt(name, 10))
+      : await demoDocument(isDemoVariant(variant) ? variant : "a");
+    if (!document) return new Response(null, { status: 404 });
+    return new Response(new Uint8Array(document), { headers: {
       "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=demo.pdf", "Cache-Control": "private, no-store",
     } });
   }

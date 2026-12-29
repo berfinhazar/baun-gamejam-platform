@@ -125,6 +125,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     <div className="selection-mast">
       <Link href="/hoca" className="world-text-link">← Hoca paneli</Link><p>{event.title}</p><h1 className="page-title">Aday değerlendirme</h1>
       <p>Öğrencilik durumunu incele, ölçütlere göre puanla ve gerekçeli karar ver.</p>
+      <Link href={`/panel/etkinlikler/${id}/siralama`} className="button">Yapay zekâ puanı ve sıralı liste ↗</Link>
     </div>
     <div className="grid-cards selection-tools">
       <section className="card"><h2>Seçim kuralları</h2>

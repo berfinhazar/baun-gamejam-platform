@@ -10,11 +10,13 @@ import {
   trainingAssignments, trainingRates, trainingSessions, users,
 } from "../../db/schema";
 import { DomainError, lockOrganizer } from "../events/service";
+import { eventZone } from "../events/guard";
+import { money, plainMoney } from "../events/money";
+import { localized } from "../events/time";
 import { getActor } from "../identity/access";
 import { calculatePayout } from "./rules";
 
 const currency = z.string().regex(/^[A-Z]{3}$/);
-const amount = z.string().regex(/^\d{1,15}$/).transform((value) => BigInt(value));
 const when = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const sessionId = z.uuid();
 const minutes = z.coerce.number().int().min(0).max(10_080);
@@ -22,7 +24,7 @@ const noted = z.string().trim().max(1000);
 const organizerInput = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("assign"), sessionId, email: z.email(), role: z.enum(["instructor", "assistant"]) }),
   z.object({ operation: z.literal("actual"), sessionId, minutes }),
-  z.object({ operation: z.literal("rate"), assignmentId: z.uuid(), rate: amount, currency, effectiveAt: when }),
+  z.object({ operation: z.literal("rate"), assignmentId: z.uuid(), rate: money, currency, effectiveAt: when }),
   z.object({ operation: z.literal("approve"), assignmentId: z.uuid(), reason: noted }),
   z.object({ operation: z.literal("paid"), assignmentId: z.uuid(), payoutId: z.uuid(), note: noted }),
 ]);
@@ -30,7 +32,7 @@ const organizerInput = z.discriminatedUnion("operation", [
 export async function manageTraining(_: string, data: FormData) {
   const actor = await getActor(await headers());
   const eventId = z.uuid().safeParse(data.get("eventId"));
-  const payload = organizerInput.safeParse(Object.fromEntries(data));
+  const payload = organizerInput.safeParse(localized(data, eventId.success ? await eventZone(eventId.data) : undefined));
   if (!actor || !eventId.success || !payload.success) return "Seçilen oturum ve alanları kontrol et.";
   const scope = eventId.data;
   const input = payload.data;
@@ -55,6 +57,8 @@ export async function manageTraining(_: string, data: FormData) {
             eq(eventRoles.role, input.role), isNull(eventRoles.revokedAt)));
         if (!instructor) throw new DomainError("Hesaba önce ilgili etkinlik rolünü ata.");
         await tx.insert(trainingAssignments).values({ eventId: scope, sessionId: session.id, instructorId: instructor.id, role: input.role }).onConflictDoNothing();
+        await tx.insert(auditEntries).values({ eventId: scope, actorId: actor.userId, action: "training.assign",
+          resourceType: "training_session", resourceId: session.id, reason: input.role });
         return;
       }
       const [assigned] = await tx.select({ session: trainingSessions, assignmentId: trainingAssignments.id })
@@ -64,6 +68,8 @@ export async function manageTraining(_: string, data: FormData) {
       if (input.operation === "rate") {
         await tx.insert(trainingRates).values({ eventId: scope, assignmentId: assigned.assignmentId,
           currency: input.currency, rateMinor: input.rate, effectiveAt: input.effectiveAt });
+        await tx.insert(auditEntries).values({ eventId: scope, actorId: actor.userId, action: "training.rate",
+          resourceType: "training_assignment", resourceId: assigned.assignmentId, reason: `Saatlik ${plainMoney(input.rate)} ${input.currency}` });
         return;
       }
       const [latest] = await tx.select().from(payouts).where(eq(payouts.assignmentId, assigned.assignmentId))

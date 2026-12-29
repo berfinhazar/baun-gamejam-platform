@@ -1,6 +1,6 @@
 .wall { display: grid; gap: 1rem; overflow-wrap: anywhere; }
 .wall summary { cursor: pointer; color: var(--world-hot); padding-block: .65rem; }
-.wall img, .wall video { width: 100%; max-height: 56vh; object-fit: contain; background: #100c1b; }
+.wall img, .wall video { width: 100%; max-height: 56vh; object-fit: contain; background: #101417; }
 .wall article { min-width: 0; align-self: start; }
 .wall .filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; }
 .tools { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }

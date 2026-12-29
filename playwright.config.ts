@@ -12,5 +12,7 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 10_000 },
   reporter: "list",
-  use: { baseURL: origin.origin, channel: process.env.E2E_BROWSER_CHANNEL ?? "chrome" },
+  // Kurulu tarayıcı Playwright'ın kendi sürümü değilse yolu E2E_BROWSER_PATH ile verilir.
+  use: { baseURL: origin.origin, ...(process.env.E2E_BROWSER_PATH ? { launchOptions: { executablePath: process.env.E2E_BROWSER_PATH } }
+    : { channel: process.env.E2E_BROWSER_CHANNEL ?? "chrome" }) },
 });

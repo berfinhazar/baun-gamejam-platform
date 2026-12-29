@@ -1,27 +1,33 @@
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
+import "../../components/demo-access.css";
 import { Shell } from "../../components/shell";
 import { AccessFrame } from "../../components/access-frame";
 import { AuthForm } from "../../components/auth-form";
 import { getActor } from "../../modules/identity/access";
-import { demoEnabled } from "../../modules/identity/demo";
+import { demoEnabled, teacherAccount } from "../../modules/identity/demo";
 import { getDb } from "../../db/client";
 import { applications, eventRoles, events } from "../../db/schema";
 
 export default async function TeacherPage() {
   const actor = await getActor(await headers());
+  const sample = teacherAccount();
   if (!actor) return <Shell><AccessFrame title="Hoca girişi" label="Başvuru değerlendirme">
-    <p>Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap.</p>
-    {demoEnabled() && <form action="/api/auth/demo" method="post">
-      <input type="hidden" name="teacher" value="1" />
-      <button className="button" name="role" value="organizer">Değerlendirme panelini aç ↗</button>
-    </form>}
+    <p>{demoEnabled() ? sample ? "Demo hesabı hazır. Giriş düğmesine basman yeterli." : "Başvuruları incelemek için sana iletilen kullanıcı adı ve parolayla giriş yap."
+      : "Başvuruları incelemek için etkinliğin organizatör hesabıyla giriş yap."}</p>
     <AuthForm endpoint="/api/auth/sign-in/email" submit="Hoca paneline gir" destination="/hoca" fields={[
-      { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
-      { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
+      demoEnabled()
+        ? { name: "email", label: "Kullanıcı adı", type: "text", autoComplete: "username", maxLength: 254, defaultValue: sample?.login }
+        : { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
+      { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128, defaultValue: sample?.password },
     ]} />
-    <Link href="/giris" className="world-text-link">Katılımcı girişi ↗</Link>
+    {sample && <section className="sample-account" aria-label="Demo hesabı">
+      <h2>Demo hesabı</h2>
+      <dl><dt>Kullanıcı adı</dt><dd>{sample.login}</dd><dt>Parola</dt><dd>{sample.password}</dd></dl>
+      <p>Bu bir demo hesabıdır. İnceleme için hazırlandı, ortak kullanılır ve başvuruların çoğu kurgudur.</p>
+    </section>}
+    <Link href="/giris" className="underline">Hoca değilim, genel girişe dön</Link>
   </AccessFrame></Shell>;
 
   const rows = await getDb().select({ id: events.id, title: events.title, total: count(applications.id),
@@ -34,13 +40,14 @@ export default async function TeacherPage() {
     <header className="dashboard-banner">
       <p className="kicker">Hoca paneli · {demoEnabled() ? "Organizatör" : actor.name}</p>
       <h1 className="page-title">Başvurular</h1>
-      <p>Öğrencilik belgesini incele, ölçütleri puanla ve kategoriye göre asil ve yedek listesini kontrol et.</p>
+      <p>Adayları iyiden kötüye sıralanmış listede incele, uygun bulduklarını onayla. Kabul e-postası onayından sonra gönderilir.</p>
     </header>
     {!rows.length && <p>Bu hesapta başvuru inceleme yetkisi yok. Etkinlikte organizatör yetkisi gerekiyor.</p>}
     <div className="grid-cards">{rows.map(row => <section className="card stack" key={row.id}>
       <p className="kicker">{row.total} başvuru · {row.finalized ? "Kesinleşti" : row.status === "archived" ? "Arşiv" : "İnceleme"}</p>
       <h2>{row.title}</h2>
-      <Link className="button" href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
+      {row.status === "published" && <Link className="button" href={`/panel/etkinlikler/${row.id}/siralama`}>Sıralı listeyi aç ve seç ↗</Link>}
+      <Link className={row.status === "published" ? "world-text-link" : "button"} href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
       <Link className="world-text-link" href={`/panel/etkinlikler/${row.id}/basvurular?preview=1#liste`}>Asil ve yedek listesi ↗</Link>
     </section>)}</div>
     <AuthForm endpoint="/api/auth/sign-out" submit="Hesap değiştir" destination="/hoca" secondary fields={[]} />

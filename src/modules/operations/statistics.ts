@@ -74,8 +74,8 @@ export function reportQuery(id: string, organizerId: string) {
       union all
       select 'payments', u.name || ' · ' || (case a.role when 'assistant' then 'Yardımcı' else 'Eğitmen' end),
         (case p.status when 'paid' then 'Ödendi' when 'approved' then 'Onaylandı' else 'Bekliyor' end)
-          || ' · ' || sum(p.approved_minutes) || ' dk · ' || p.currency || ' alt birim',
-        sum(p.amount_minor)::text from latest_payment p
+          || ' · ' || sum(p.approved_minutes) || ' dk · ' || p.currency,
+        round(sum(p.amount_minor) / 100.0, 2)::text from latest_payment p
         join training_assignments a on a.id = p.assignment_id join users u on u.id = a.instructor_id
         group by u.id, u.name, a.role, p.status, p.currency
       union all
@@ -97,10 +97,10 @@ export function reportQuery(id: string, organizerId: string) {
         from award_results r join award_categories c on c.id = r.award_id join games g on g.id = r.game_id
         where r.event_id = ${id}
       union all
-      select 'budget', 'Planlanan', currency || ' alt birim', planned_minor::text from budgets where event_id = ${id}
+      select 'budget', 'Planlanan', currency, round(planned_minor / 100.0, 2)::text from budgets where event_id = ${id}
       union all
       select 'budget', case c.direction when 'expense' then 'Gider' else 'Gelir' end,
-        b.currency || ' alt birim', sum(be.amount_minor)::text from budget_entries be
+        b.currency, round(sum(be.amount_minor) / 100.0, 2)::text from budget_entries be
         join budget_categories c on c.id = be.category_id join budgets b on b.id = c.budget_id
         where be.event_id = ${id} group by c.direction, b.currency
       union all

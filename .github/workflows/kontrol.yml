@@ -1,0 +1,90 @@
+name: Kontrol
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontrol-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Europe/Istanbul
+
+jobs:
+  kod:
+    name: Tür, biçim ve bağımlılık denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm audit --omit=dev --audit-level=high
+
+  test:
+    name: Testler (${{ matrix.veritabani }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        veritabani: [PGlite, PostgreSQL]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: yalnizca_ci, POSTGRES_DB: gamejam_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U gamejam -d gamejam_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: ${{ matrix.veritabani == 'PostgreSQL' && 'postgresql://gamejam:yalnizca_ci@127.0.0.1:5432/gamejam_test' || '' }}
+
+  tarayici:
+    name: Derleme ve tarayıcı testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: yalnizca_ci, POSTGRES_DB: gamejam_demo }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U gamejam -d gamejam_demo" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gamejam:yalnizca_ci@127.0.0.1:5432/gamejam_demo
+      APP_ENV: test
+      BETTER_AUTH_URL: http://127.0.0.1:3318
+      GAMES_ORIGIN: http://localhost:3319
+      E2E_BASE_URL: http://127.0.0.1:3318
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Bu çalışmaya özel anahtarlar
+        run: |
+          for name in BETTER_AUTH_SECRET APP_DATA_KEY DEMO_PASSWORD; do
+            value=$(openssl rand -hex 32); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm run build
+      - name: Sunucuyu başlat
+        run: |
+          cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+          (cd .next/standalone && PORT=3318 HOSTNAME=127.0.0.1 node server.js > /tmp/sunucu.log 2>&1 &)
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3318/api/health
+      - run: npx playwright test organizer-tools navbar auth-hydration candidate-filters --trace off
+      - if: failure()
+        run: cat /tmp/sunucu.log

@@ -2,6 +2,7 @@ import { editions, findEditions } from "../../modules/events/editions";
 import { and, desc, eq, ilike, lte, ne } from "drizzle-orm";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { SiteNav } from "../../components/site-nav";
 import { getDb } from "../../db/client";
 import { archivePublications, events, themeVersions } from "../../db/schema";
 import { parsePalette } from "../../theme/tokens";
@@ -33,11 +34,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const playground = archived.find(event => event.slug === "demo-arsiv");
   return <div className="game-world archive-world">
     <a href="#arsiv-icerigi" className="skip-link">İçeriğe geç</a>
-    <header className="world-nav">
-      <Link href="/" className="world-brand"><span className="world-mark" aria-hidden="true" /> BAÜN<span>GAME JAM</span></Link>
-      <nav aria-label="Ana gezinme"><Link href="/#program">Program</Link><Link href="/#oyunlar">Oyunlar</Link><Link href="/arsiv" aria-current="page">Arşiv</Link></nav>
-      <Link href="/giris" className="world-login">Giriş yap ↗</Link>
-    </header>
+    <SiteNav overlay />
     <main id="arsiv-icerigi" tabIndex={-1}>
       <section className="archive-mast">
         <div className="world-width archive-intro">
@@ -75,7 +72,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             const snapshot = event.snapshot;
             const count = typeof snapshot === "object" && snapshot !== null && "games" in snapshot && Array.isArray(snapshot.games) ? snapshot.games.length : 0;
             return <li key={event.slug}>
-              <Link className="archive-card" style={{ "--archive-accent": palette?.accent ?? "#ffd191" } as CSSProperties} href={`/etkinlik/${event.slug}`}>
+              <Link className="archive-card" style={{ "--archive-accent": palette?.accent ?? "#e8b968" } as CSSProperties} href={`/etkinlik/${event.slug}`}>
                 <span className="archive-card-art" aria-hidden="true" />
                 <span className="archive-card-year">{event.year}</span>
                 <div className="archive-card-info">

@@ -3,8 +3,8 @@ import { extractGpa } from "./transcript";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { applicationAnswers, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
-import { createSmtpTransport } from "../delivery/smtp";
+import { applicationAnswers, aiAssessments, applications, candidateReviews, authTokens, events, files, outboxMessages, storageQuotas, studentEmailDomains, studentIdentities } from "../../db/schema";
+import { createMailer, deliveryError } from "../delivery/mailer";
 import { courseAlias, seal, studentHash } from "../delivery/secrets";
 import { deletePrivateFile, putPrivatePdf, scanPrivateFile, verifyPdf } from "../delivery/storage";
 import { baseApplicationKeys, DomainError } from "../events/service";
@@ -24,17 +24,14 @@ export async function queueStudentCode(eventId: string, email: string) {
   const text = `Game Jam başvuru kodun: ${code}\n\nKod 15 dakika geçerlidir. Bu işlemi sen başlatmadıysan mesajı yok say.`;
   const expiresAt = new Date(Date.now() + 900_000);
   if (course) {
-    const { COURSE_SMTP_URL, COURSE_SMTP_FROM } = process.env;
-    if (!COURSE_SMTP_URL || !COURSE_SMTP_FROM) throw new DomainError("E-posta gönderimi henüz yapılandırılmadı.");
-    // Never connect the shared database's general notification queue to a real mailbox.
+    const mailer = createMailer();
+    if (!mailer) throw new DomainError("E-posta gönderimi henüz yapılandırılmadı.");
     const alias = courseAlias(eventId, email);
     await db.insert(authTokens).values({ email: alias, tokenHash: hash, purpose: "applicant_access", expiresAt });
     try {
-      const result = await createSmtpTransport(COURSE_SMTP_URL).sendMail({
-        from: COURSE_SMTP_FROM, to: { name: "", address: email }, subject: "Game Jam başvuru kodu", text,
-      });
-      if (!result.accepted.length) throw new Error();
-    } catch {
+      await mailer.send({ to: email, subject: "Game Jam başvuru kodu", text });
+    } catch (error) {
+      console.error("Başvuru kodu gönderilemedi.", deliveryError(error));
       await db.delete(authTokens).where(eq(authTokens.tokenHash, hash));
       throw new DomainError("Kod gönderilemedi. Adresini kontrol edip tekrar dene.");
     }
@@ -69,7 +66,6 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
   if (!demo && !await scanPrivateFile(bytes)) throw new DomainError("Belge güvenlik taramasından geçemedi.");
 
   const gpa = await extractGpa(bytes);
-  if (demo && gpa === null) throw new DomainError("GANO okunamadı. Genel ortalamanın metin olarak yer aldığı şifresiz PDF yükle.");
   const storageKey = demo ? `discarded/${randomUUID()}.pdf` : `transcripts/${input.eventId}/${randomUUID()}.pdf`;
   if (!demo) await putPrivatePdf(storageKey, bytes);
   try {
@@ -111,20 +107,23 @@ export async function submitApplication(input: z.infer<typeof fieldsInput>, tran
       }).returning({ id: files.id });
       const values = {
         eventId: input.eventId, formVersionId: form.id, categoryId: input.categoryId, studentId: identity.id,
-        email, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
-        classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now, updatedAt: now,
+        email, deliveryCiphertext: demo ? seal(input.email, "delivery_address") : null, fullName: input.fullName, phone: input.phone, departmentId: input.departmentId,
+        classYear: input.classYear, gpa, extractedGpa: gpa, transcriptId: file.id, emailVerifiedAt: now,
+        aiConsentAt: custom.get("aiConsent") === "on" ? now : null, updatedAt: now,
         status: "submitted" as const,
       };
       const [application] = old
         ? await tx.update(applications).set(values).where(eq(applications.id, old.id)).returning({ id: applications.id })
         : await tx.insert(applications).values(values).returning({ id: applications.id });
       if (old) await tx.update(candidateReviews).set({ completedAt: null }).where(eq(candidateReviews.applicationId, old.id));
+      // The old score describes answers that no longer exist. A job still running loses its row and cannot save.
+      if (old) await tx.delete(aiAssessments).where(eq(aiAssessments.applicationId, old.id));
       if (old) await tx.delete(applicationAnswers).where(eq(applicationAnswers.applicationId, old.id));
       if (customValues.length) await tx.insert(applicationAnswers).values(customValues.map((value) => ({
         ...value, eventId: input.eventId, applicationId: application.id,
       })));
-      if (!demo) await tx.insert(outboxMessages).values({
-        eventId: input.eventId, recipient: input.email, kind: "application.submitted", dedupeKey: `application:${consumed.id}`, state: "pending",
+      await tx.insert(outboxMessages).values({
+        eventId: input.eventId, recipient: email, kind: "application.submitted", dedupeKey: `application:${consumed.id}`, state: "pending",
         payload: { subject: "Game Jam başvurun alındı", ciphertext: seal("Başvurun sisteme kaydedildi. Değerlendirme sonucu e-posta ile bildirilecektir.", "outbox") },
       });
       return { id: application.id, gpa };
