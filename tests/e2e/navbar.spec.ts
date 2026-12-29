@@ -37,6 +37,30 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
+test("girdap bitince başlık, hareketli kopyasıyla aynı yere oturur ve arada boş ekran kalmaz", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const title = page.getByRole("heading", { name: "Oyuna giden yol." });
+  const scrollTo = (part: number) => page.evaluate((at) => {
+    const portal = document.querySelector<HTMLElement>("[data-portal-scene]")!;
+    const range = portal.offsetHeight - portal.querySelector<HTMLElement>(".world-scene")!.offsetHeight;
+    window.scrollTo(0, Math.ceil(range * at));
+  }, part);
+  await scrollTo(0.8);
+  await expect(title).toHaveCSS("opacity", "0");
+  await expect(page.locator("[data-title-flight]")).toBeVisible();
+  await scrollTo(1);
+  await expect(title).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-title-flight]")).toBeHidden();
+  const [landed, real] = await page.evaluate(() => ["[data-title-flight]", "h2.world-path-title"].map((from) => {
+    const { x, y } = document.querySelector(`${from} .world-path-word:last-child`)!.getBoundingClientRect();
+    return { x, y };
+  }));
+  expect(Math.abs(landed.x - real.x)).toBeLessThan(1);
+  expect(Math.abs(landed.y - real.y)).toBeLessThan(2);
+  await expect(page.locator("[data-level-card]").first()).toBeInViewport();
+});
+
 test("sayfa dururken navbardaki ışık titremez", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 740 });
   for (const path of ["/giris", "/kayit"]) {

@@ -3,6 +3,7 @@
  *
  * Uniform'lar:
  *   uProgress  0→1 scroll ilerlemesi (ScrollTrigger scrub → Lenis)
+ *   uBack      0→1 girdaptan geri çıkış; halkalar merkeze doğru uzaklaşır
  *   uAnchorScr portalın ekrandaki yeri (uv, 0..1, yukarı)
  *   uAnchorTex portalın dokudaki yeri (uv, 0..1, yukarı)
  *
@@ -28,6 +29,7 @@ out vec4 fragColor;
 uniform sampler2D uTex;
 uniform vec2  uRes;
 uniform float uProgress;
+uniform float uBack;
 uniform float uTime;
 uniform vec2  uPointer;
 uniform vec2  uAnchorScr;
@@ -157,16 +159,18 @@ vec3 tunnelStage(vec2 s, float p, float screenAspect, float radial) {
 
   vec2 d = (s - uAnchorScr) * vec2(screenAspect, 1.0);
   float r = max(radial, 0.0008);
+  // Geri çıkarken desen, uzaklaşan bir tünel gibi merkeze doğru küçülür
+  float far = r * exp(uBack * 2.6);
   float ang = atan(d.y, d.x);
 
-  float spin = ang + uTime * 0.10 + depth * 1.5;
+  float spin = ang + uTime * 0.10 + depth * 1.5 - uBack * 1.8;
   float seam = smoothstep(PI - 0.9, PI, ang);
 
-  float ringPhase = log(r) * 7.5 + depth * 14.0 + seamlessFbm(vec2(spin * 0.9, depth * 2.2), PI * 1.8, seam) * 3.2;
+  float ringPhase = log(far) * 7.5 + depth * 14.0 + seamlessFbm(vec2(spin * 0.9, depth * 2.2), PI * 1.8, seam) * 3.2;
   float rings = smoothstep(-0.15, 0.95, sin(ringPhase));
 
-  float n = seamlessFbm(vec2(spin * 2.1 + r * 4.0, r * 5.5 - depth * 6.0), PI * 4.2, seam);
-  float n2 = seamlessFbm(vec2(spin * 1.2 - r * 7.0, depth * 3.0), PI * 2.4, seam);
+  float n = seamlessFbm(vec2(spin * 2.1 + far * 4.0, far * 5.5 - depth * 6.0), PI * 4.2, seam);
+  float n2 = seamlessFbm(vec2(spin * 1.2 - far * 7.0, depth * 3.0), PI * 2.4, seam);
 
   float core = 1.0 - smoothstep(0.0, 0.34, r);
   float edge = smoothstep(0.02, 0.55, r);

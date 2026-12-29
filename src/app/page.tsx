@@ -5,6 +5,7 @@ import { ProjectRail } from "../components/project-rail";
 import ApplyPage from "./etkinlik/[slug]/basvuru/page";
 import { SiteNav } from "../components/site-nav";
 import { WorldPortal } from "../components/world-portal";
+import { PathTitleFlight } from "../components/path-title";
 import { WorldPath } from "../components/world-path";
 import { getPublicEvent, getPublicShowcase } from "../theme/public-event";
 import { themeStyle } from "../theme/theme";
@@ -41,6 +42,7 @@ export default async function HomePage() {
             <div className="world-art" aria-hidden="true" />
             <div className="world-grid" aria-hidden="true" />
             <div className="world-blackout" aria-hidden="true" />
+            <PathTitleFlight />
             <div className="world-progress" aria-hidden="true" />
             <div className="world-hero world-width">
               <p className="world-kicker">
@@ -71,7 +73,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="world-section world-width" id="program">
+        <section className="world-section world-width world-after-portal" id="program">
           <WorldPath>
             {eventUrl && (
               <Link className="world-text-link" href={eventUrl}>
