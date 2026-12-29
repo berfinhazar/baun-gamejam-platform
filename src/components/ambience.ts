@@ -1,22 +1,25 @@
 /**
- * Ortam müziğinin durumu. Ses kapalı başlar ve yalnızca navbardaki düğmeyle
- * açılır. Sayfalar arası geçişte sürmesi için durum modül düzeyinde tutulur.
+ * Kaydırma seslerinin durumu. Ses kapalı başlar ve yalnızca navbardaki düğmeyle
+ * açılır. Açıkken de sayfa dururken sessizdir. Sayfalar arası geçişte açık
+ * kalması için durum modül düzeyinde tutulur.
  */
-import { createHall, createLayer, STEPS, type Layer, type Region } from "./soundscape";
+import { createHall, playNote, type Region } from "./soundscape";
 
 export type { Region };
 
-const FADE = 1.6;
-const AHEAD = 2;
+/** İki nota arasındaki kaydırma mesafesi (px) */
+const SPACING = 120;
+/** Hızlı kaydırmada notalar üst üste yığılmasın (sn) */
+const REST = 0.11;
+/** Tek karede bundan uzağa gidilirse kaydırma değil atlamadır, çalmaz */
+const JUMP = 10;
 
 let context: AudioContext | null = null;
-let output: AudioNode | null = null;
+let output: GainNode | null = null;
 let hall: AudioNode | null = null;
-let playing: { layer: Layer; timer: ReturnType<typeof setInterval> } | null = null;
 let region: Region | null = null;
-let progress = 0;
-let step = 0;
-let lastStep = 0;
+let place: number | null = null;
+let last = 0;
 let enabled = false;
 const listeners = new Set<() => void>();
 
@@ -27,9 +30,10 @@ function open() {
   limiter.threshold.value = -14;
   limiter.ratio.value = 4;
   limiter.connect(ctx.destination);
+  output = ctx.createGain();
+  output.connect(limiter);
   hall = createHall(ctx);
-  hall.connect(limiter);
-  output = limiter;
+  hall.connect(output);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void ctx.suspend();
     else if (enabled) void ctx.resume();
@@ -37,59 +41,33 @@ function open() {
   return ctx;
 }
 
-function play() {
-  if (!context || !output || !hall) return;
+/** Sayfanın kaydırma konumu (px). Yeni bir notanın yerine gelindiyse onu çalar. */
+export function setScroll(top: number) {
+  const next = Math.round(top / SPACING);
+  const moved = place === null ? 0 : Math.abs(next - place);
+  place = next;
+  if (!moved || moved > JUMP || !enabled || !region) return;
+  if (!context || !output || !hall || context.state !== "running") return;
   const now = context.currentTime;
-  if (playing) {
-    const { layer, timer } = playing;
-    clearInterval(timer);
-    layer.gain.gain.cancelScheduledValues(now);
-    layer.gain.gain.setTargetAtTime(0, now, FADE / 5);
-    setTimeout(() => layer.gain.disconnect(), FADE * 1000);
-    playing = null;
-  }
-  if (!enabled || !region) return;
-  const layer = createLayer(context, output, hall, region);
-  layer.gain.gain.setTargetAtTime(1, now, FADE / 5);
-  layer.intensity(progress, now);
-  let until = now + 0.05;
-  const fill = () => {
-    if (!context) return;
-    const to = context.currentTime + AHEAD;
-    if (to <= until) return;
-    layer.schedule(until, to);
-    until = to;
-  };
-  fill();
-  playing = { layer, timer: setInterval(fill, 500) };
+  if (now - last < REST) return;
+  last = now;
+  playNote(context, output, hall, region, next, now);
 }
 
-/** Bölüm içindeki kaydırma ilerlemesi (0–1): müziği açar, basamak geçilince nota çalar. */
-export function setScroll(value: number) {
-  progress = Math.min(1, Math.max(0, value));
-  const next = Math.min(STEPS - 1, Math.floor(progress * STEPS));
-  const moved = next !== step;
-  step = next;
-  if (!playing || !context || context.state !== "running") return;
-  const now = context.currentTime;
-  playing.layer.intensity(progress, now);
-  // Hızlı kaydırmada notalar üst üste yığılmasın
-  if (!moved || now - lastStep < 0.09) return;
-  lastStep = now;
-  playing.layer.step(step, now);
+/** Yeni sayfa açılınca konum baştan okunur; açılış ses çıkarmaz. */
+export function resetScroll() {
+  place = null;
 }
 
 export function setRegion(next: Region | null) {
-  if (next === region) return;
   region = next;
-  if (enabled) play();
 }
 
 export function toggleAmbience() {
   context ??= open();
   enabled = !enabled;
   void context.resume();
-  play();
+  output?.gain.setTargetAtTime(enabled ? 1 : 0, context.currentTime, 0.05);
   listeners.forEach((listener) => listener());
 }
 
