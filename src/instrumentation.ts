@@ -14,4 +14,6 @@ export async function register() {
   const mailer = createMailer();
   if (!mailer) console.warn("E-posta göndericisi tanımlı değil. İletiler kuyrukta bekleyecek.");
   void startOutboxWorker(mailer);
+  const { startScheduler } = await import("./modules/notifications/jobs");
+  void startScheduler();
 }

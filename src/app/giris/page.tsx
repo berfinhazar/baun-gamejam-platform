@@ -16,6 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           { name: "email", label: "E-posta", type: "email", autoComplete: "username", maxLength: 254 },
           { name: "password", label: "Parola", type: "password", autoComplete: "current-password", maxLength: 128 },
         ]} />
+        <Link className="underline" href="/sifremi-unuttum">Parolamı unuttum</Link>
         {(await searchParams).demo === "failed" && <p role="alert">Oturum açılamadı. Lütfen tekrar dene.</p>}
         <nav className={styles.choices} aria-label="Diğer seçenekler">
           <Link href="/kayit"><strong>Kampa başvurmak istiyorum</strong><span>Hesap gerekmez. Kabul edilirsen hesap açma bağlantın e-postana gelir.</span></Link>

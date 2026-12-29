@@ -1,11 +1,10 @@
-import { readFile } from "node:fs/promises";
-import fontkit from "@pdf-lib/fontkit";
 import { and, eq, isNull } from "drizzle-orm";
-import { PDFDocument, rgb } from "pdf-lib";
+import { rgb } from "pdf-lib";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
-import { certificates, certificateTemplates, events } from "../../../../db/schema";
+import { awardCategories, awardResults, certificates, certificateTemplates, events, games } from "../../../../db/schema";
+import { turkishPdf } from "../../../../modules/delivery/pdf";
 import { getActor } from "../../../../modules/identity/access";
 import { authSettings } from "../../../../modules/identity/auth";
 
@@ -16,17 +15,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!id.success) return new Response(null, { status: 404 });
   const [row] = await getDb().select({
     name: certificates.displayName, code: certificates.verificationCode, label: certificateTemplates.label,
-    event: events.title, date: certificates.issuedAt,
+    event: events.title, date: certificates.issuedAt, rank: awardResults.rank, category: awardCategories.name, game: games.title,
   }).from(certificates).innerJoin(certificateTemplates, eq(certificateTemplates.id, certificates.templateId))
-    .innerJoin(events, eq(events.id, certificates.eventId)).where(and(eq(certificates.id, id.data),
+    .innerJoin(events, eq(events.id, certificates.eventId))
+    .leftJoin(awardResults, eq(awardResults.id, certificates.awardResultId)).leftJoin(awardCategories, eq(awardCategories.id, awardResults.awardId))
+    .leftJoin(games, eq(games.id, awardResults.gameId)).where(and(eq(certificates.id, id.data),
       eq(certificates.userId, actor.userId), isNull(certificates.revokedAt)));
   if (!row) return new Response(null, { status: 404 });
 
   try {
-    const fontPath = process.env.CERTIFICATE_FONT_PATH ?? "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    const pdf = await PDFDocument.create();
-    pdf.registerFontkit(fontkit);
-    const font = await pdf.embedFont(await readFile(fontPath), { subset: true });
+    const { pdf, font } = await turkishPdf();
     const page = pdf.addPage([842, 595]);
     page.drawRectangle({ x: 24, y: 24, width: 794, height: 547, borderWidth: 3, borderColor: rgb(0.12, 0.38, 0.32) });
     const heading = (text: string, y: number, size: number) => {
@@ -37,6 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     heading(row.label, 424, 34);
     heading(row.name, 347, 32);
     heading(row.event, 283, 20);
+    if (row.rank) heading(`${row.category} · ${row.rank}. · ${row.game}`, 246, 16);
     heading(`Düzenlenme: ${row.date.toISOString().slice(0, 10)}`, 199, 14);
     heading(`Belge no: ${row.code}`, 172, 14);
     const url = new URL(`/sertifika/${row.code}`, authSettings().origin);

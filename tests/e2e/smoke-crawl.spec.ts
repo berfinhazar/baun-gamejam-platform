@@ -18,6 +18,8 @@ const roleRoutes = {
 
 async function open(page: Page, route: string) {
   const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+  // /kayit önce yükleniyor ekranını gösterir, sonra forma yönlenir.
+  await expect(page.locator(".apply-loading")).toHaveCount(0);
   await page.locator("main").first().waitFor({ state: "visible" });
   return response?.status() ?? 0;
 }
@@ -75,7 +77,7 @@ for (const role of roles) {
           const id = decodeURIComponent(target.hash.slice(1));
           if (id && !await page.evaluate((id) => Boolean(document.getElementById(id)), id)) findings.add(`Eksik sayfa içi hedef: ${path}#${id}`);
         }
-        if (target.pathname.startsWith("/api/")) {
+        if (/^\/(api|oyun-dosyasi)\//u.test(target.pathname)) {
           deferred.push(`Dosya/API bağlantısı: ${path} → ${target.pathname}`);
           continue;
         }

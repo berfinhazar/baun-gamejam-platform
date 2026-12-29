@@ -7,7 +7,7 @@ const demoEventRoles = ["organizer", "instructor", "assistant", "juror", "partic
 const demoRoles = ["administrator", ...demoEventRoles] as const;
 const demoEvents = [
   { slug: "demo-basvuru", title: jamTitle, status: "published", offset: 0, accent: "#65F8BE" },
-  { slug: "demo-egitim", title: "Oyun geliştirme atölyesi", status: "published", offset: -14, accent: "#BCA4FF" },
+  { slug: "demo-egitim", title: "Oyun geliştirme atölyesi", status: "published", offset: -14, accent: "#A3C4DA" },
   { slug: "demo-arsiv", title: "Platform oyunları", status: "archived", offset: -380, accent: "#FFC66D" },
 ] as const;
 
@@ -48,8 +48,8 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
       // The workshop stays in its training stage for as long as a free demo database lives.
       const trainingEnd = event.slug === "demo-egitim" ? 50 : 19;
       const palette = {
-        background: "#0B1020", surface: "#151D32", text: "#F1F5FF", accent: event.accent,
-        lightBackground: "#F4F6FC", lightText: "#172034",
+        background: "#0C1116", surface: "#141B22", text: "#F4F1EA", accent: event.accent,
+        lightBackground: "#F6F2EA", lightText: "#1D2630",
       };
       const history = event.slug === "demo-basvuru";
       const description = history ? third.summary : event.status === "archived"
@@ -203,6 +203,8 @@ export async function seedDemo<TResult extends PgQueryResultHKT>(
           snapshot: {
             ...info, year, jamTheme: "Kaybolan Sinyal",
             games: [demoGame, memoryGame], awards: [],
+            people: [{ name: "Demo organizer", role: "Organizatör" }, { name: "Demo instructor", role: "Eğitmen" }, { name: "Demo jury", role: "Jüri" }],
+            teams: [{ name: "Demo Sinyal Ekibi", members: 1 }],
           },
           publishedAt: afterDays(phaseStart, 27),
         }).onConflictDoNothing();

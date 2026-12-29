@@ -37,10 +37,11 @@ export async function ownScores(eventId: string, ruleId: string, userId: string,
 }
 
 export function wasRejectedBefore(year: number) {
+  // Tablo adı açık yazılır. Tek tablolu sorgularda Drizzle yalın "student_id" üretir ve koşul alt sorgunun kendisiyle eşleşirdi.
   return sql<boolean>`exists (
     select 1 from ${applications} previous_application
     inner join ${events} previous_event on previous_event.id = previous_application.event_id
-    where previous_application.student_id = ${applications.studentId}
+    where previous_application.student_id = ${applications}."student_id"
       and previous_event.year < ${year}
       and previous_application.status = 'rejected'
   )`;

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Shell } from "../../../components/shell";
 import { getDb } from "../../../db/client";
 import { payouts, trainingAssignments, trainingSessions } from "../../../db/schema";
+import { formatMoney } from "../../../modules/events/money";
 import { getActor } from "../../../modules/identity/access";
 
 export default async function MyPayouts() {
@@ -25,7 +26,7 @@ export default async function MyPayouts() {
     <div className="stack">{[...grouped.entries()].map(([key, group]) => <section className="card" key={key}>
       <h2><Link className="underline" href={`/panel/egitimler/${group[0].session.id}`}>{group[0].session.title}</Link></h2>
       {group[0].payout ? <ul className="list">{group.map(({ payout }, index) => payout && <li key={payout.id}>
-        {payout.approvedMinutes} dk · {String(payout.amountMinor)} {payout.currency} alt birim · {index > 0 ? "Önceki onay" : payout.status === "paid" ? "Ödendi" : "Onaylandı"}
+        {payout.approvedMinutes} dk · {formatMoney(payout.amountMinor, payout.currency)} · {index > 0 ? "Önceki onay" : payout.status === "paid" ? "Ödendi" : "Onaylandı"}
         {payout.paidAt && <small>{payout.paidAt.toLocaleDateString("tr", { timeZone: "Europe/Istanbul" })} · {payout.note}</small>}
       </li>)}</ul> : <p>Hakediş henüz onaylanmadı.</p>}
     </section>)}</div>

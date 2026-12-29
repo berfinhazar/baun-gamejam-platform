@@ -34,10 +34,11 @@ html:has(.trail-menu[open]) { overflow: hidden; }
 .trail-nav[data-region="ruins"], .trail-map [data-region="ruins"] { --region: #dd9a74; }
 .trail-nav[data-accent] { --region: var(--event-accent); }
 
-:root[data-theme="light"] :is(.trail-nav, .trail-map li) { --region: #35617f; }
-:root[data-theme="light"] :is(.trail-nav, .trail-map li)[data-region="camp"] { --region: #845000; }
-:root[data-theme="light"] :is(.trail-nav, .trail-map li)[data-region="crystal"] { --region: #0a6079; }
-:root[data-theme="light"] :is(.trail-nav, .trail-map li)[data-region="ruins"] { --region: #9c3b12; }
+/* Ana sayfa ve arşiv sahneleri iki temada da koyudur; açık renkler yalnızca site kabuğunda geçerlidir. */
+:root[data-theme="light"] .site :is(.trail-nav, .trail-map li) { --region: #35617f; }
+:root[data-theme="light"] .site :is(.trail-nav, .trail-map li)[data-region="camp"] { --region: #845000; }
+:root[data-theme="light"] .site :is(.trail-nav, .trail-map li)[data-region="crystal"] { --region: #0a6079; }
+:root[data-theme="light"] .site :is(.trail-nav, .trail-map li)[data-region="ruins"] { --region: #9c3b12; }
 
 .trail-nav :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
 .trail-nav button { color: inherit; font: inherit; background: none; border: 0; cursor: pointer; }

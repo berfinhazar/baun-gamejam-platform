@@ -1,14 +1,6 @@
 {$WEB_HOST} {
 	encode zstd gzip
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-	}
-	header /baglanti Referrer-Policy no-referrer
-	header /baglanti Cache-Control no-store
+	# Güvenlik başlıkları uygulamadan gelir (src/modules/identity/headers.ts), burada yinelenmez.
 	request_body /api/auth/* {
 		max_size 16KB
 	}
