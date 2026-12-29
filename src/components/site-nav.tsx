@@ -5,7 +5,7 @@
  *
  * - Alt kenar, sahnedeki taş bloklar gibi basamaklıdır. Kaydırdıkça bu kenarda
  *   bir ışık ilerler; ana sayfada her bölümde o bölümün bağlantısının altına gelir.
- * - Bölüm değişince vurgu rengi ve (açıksa) ortam sesi değişir.
+ * - Bölüm değişince vurgu rengi ve (açıksa) kaydırma seslerinin sazı değişir.
  * - Dar ekranda sağ alttaki düğme, bulunduğu noktadan tam ekran haritaya büyür. Yerel <dialog> odak
  *   tuzağını, Esc ile kapanmayı ve odağın düğmeye dönmesini sağlar.
  */
@@ -13,11 +13,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ambienceEnabled, setRegion, setScroll, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
+import { ambienceEnabled, resetScroll, setRegion, setScroll, subscribeAmbience, toggleAmbience, type Region } from "./ambience";
 import { trailDepth, trailHeight, trailLine, trailPosition, type TrailStop } from "./trail";
 import "./site-nav.css";
 
-/** Açık olan ezginin adı */
+/** Bölümün sesinin adı */
 const sounds: Record<Region, string> = {
   portal: "Gizemli geçit",
   camp: "Kamp ateşi",
@@ -65,7 +65,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
   const sound = useSyncExternalStore(subscribeAmbience, ambienceEnabled, () => false);
   const region = (home && items.find((item) => item.section && item.section === section)?.region) || pageRegion(path);
 
-  // Panel çalışma alanıdır: orada ortam sesi çalmaz.
+  // Panel çalışma alanıdır: orada ses çalmaz.
   useEffect(() => setRegion(signedIn ? null : region), [region, signedIn]);
 
   useEffect(() => {
@@ -87,15 +87,9 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const stops: TrailStop[] = [];
       let current: string | undefined;
-      let start = 0;
-      let end = max;
       for (const { id, target, link } of sections) {
         const top = target.getBoundingClientRect().top;
-        const enter = Math.min(max, top + scroll - window.innerHeight * 0.45);
-        if (scroll >= enter) {
-          current = id;
-          start = enter;
-        } else end = Math.min(end, enter);
+        if (scroll >= Math.min(max, top + scroll - window.innerHeight * 0.45)) current = id;
         const box = link?.getBoundingClientRect();
         if (box?.width) stops.push({ scroll: Math.min(top + scroll - landing, max - 80), x: (box.left + box.width / 2) / width });
       }
@@ -104,13 +98,14 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
       bar.style.setProperty("--trail-y", `${trailDepth(x)}px`);
       bar.toggleAttribute("data-scrolled", scroll > 24);
       setSection(current);
-      setScroll(end > start ? (scroll - start) / (end - start) : 0);
+      setScroll(scroll);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const size = new ResizeObserver(schedule);
     size.observe(document.body);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    resetScroll();
     schedule();
     return () => {
       cancelAnimationFrame(frame);
@@ -166,7 +161,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
         <div className="trail-tools">
           {!signedIn && (
             <button type="button" className="trail-sound" aria-pressed={sound} onClick={toggleAmbience}
-              title={sound ? "Ortam sesini kapat" : "Ortam sesini aç"}>
+              title={sound ? "Kaydırma sesini kapat" : "Kaydırma sesini aç"}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
                 {sound ? <path className="trail-sound-wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
