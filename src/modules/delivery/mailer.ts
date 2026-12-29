@@ -1,4 +1,5 @@
 import { demoEnabled } from "../identity/demo";
+import { mailHtml } from "./mail-html";
 import { createSmtpTransport } from "./smtp";
 
 export type Mail = { to: string; subject: string; text: string; id?: string };
@@ -18,7 +19,7 @@ function httpMailer(key: string, from: string): Mailer {
       const response = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15_000),
         headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ sender: { email: from, name: "BAÜN Game Jam" }, to: [{ email: to }], subject, textContent: text }),
+        body: JSON.stringify({ sender: { email: from, name: "BAÜN Game Jam" }, to: [{ email: to }], subject, textContent: text, htmlContent: mailHtml(text) }),
       }).catch(() => { throw new DeliveryError("HTTP_UNREACHABLE"); });
       if (!response.ok) throw new DeliveryError("HTTP_" + response.status);
       const result = await response.json().catch(() => null);
@@ -33,7 +34,7 @@ function smtpMailer(url: string, from: string): Mailer {
   return {
     async send({ to, subject, text, id }) {
       const result = await transport.sendMail({
-        from, to: { name: "", address: to }, subject, text, ...(id ? { messageId: `<${id}@gamejam>` } : {}),
+        from, to: { name: "", address: to }, subject, text, html: mailHtml(text), ...(id ? { messageId: `<${id}@gamejam>` } : {}),
       }).catch(() => { throw new DeliveryError("SMTP_DELIVERY_FAILED"); });
       if (!result.accepted.length) throw new DeliveryError("SMTP_REJECTED");
       return result.messageId;

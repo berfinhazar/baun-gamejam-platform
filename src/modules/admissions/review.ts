@@ -144,11 +144,11 @@ export async function persistDecision(
       const url = new URL("/baglanti", process.env.BETTER_AUTH_URL);
       url.searchParams.set("purpose", "activate");
       url.searchParams.set("token", token);
-      activation = `Önce hesabının parolasını oluştur:\n${url}\n\n`;
+      activation = `1. adım: Hesabının parolasını oluştur.\n${url}\n\n2. adım: `;
     }
     const deadline = expiresAt.toLocaleString("tr-TR", { timeZone: event.timezone, dateStyle: "long", timeStyle: "short" });
     const text = `Merhaba ${application.fullName},\n\nTebrikler! ${event.title} başvurun ${category.label} kategorisinde kabul edildi.\n\n`
-      + `${activation}Katılımını ${deadline} tarihine kadar onayla:\n${link}\n\nBu tarihe kadar yanıt vermezsen yerin başka bir adaya açılır.`;
+      + `${activation}Başvuruda kullandığın e-posta adresi ve parolanla giriş yap, katılımını ${deadline} tarihine kadar onayla.\n${link}\n\nBu tarihe kadar yanıt vermezsen yerin başka bir adaya açılır.`;
     await tx.insert(outboxMessages).values({
       eventId, invitationId: invitation.id, recipient: application.email, state: "pending", kind: "admission.accepted",
       dedupeKey: `invitation:${invitation.id}`,

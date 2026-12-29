@@ -10,6 +10,7 @@ Canlı adres: https://baungamejam.onrender.com
 - Macera temalı navbar, mobilde tam ekran menü, kaydırdıkça bölüme göre değişen sesler (kapalı başlar)
 - 70 farklı kurgu aday ve her biri için kurgu transkript
 - Hoca için hazır demo hesabı
+- Kabul e-postasında parola oluşturma ve giriş düğmeleri
 - Render üzerinde canlı yayın, uykudan daha hızlı açılış
 - Parola sıfırlama, veri saklama süresi, kişisel veri dökümü ve gizlilik sayfası
 - Oyun paketi yükleme, yalıtılmış oynatma, destek talebi yanıtları

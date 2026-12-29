@@ -8,9 +8,11 @@ import { applications, events, invitations } from "../../../db/schema";
 import { respond } from "../../../modules/admissions/actions";
 import { getActor } from "../../../modules/identity/access";
 
+const statusLabels: Record<string, string> = { pending: "Yanıtın bekleniyor", confirmed: "Katılımın onaylandı", declined: "Katılmayacağını bildirdin", expired: "Süresi doldu" };
+
 export default async function InvitationsPage() {
   const actor = await getActor(await headers());
-  if (!actor) redirect("/giris");
+  if (!actor) redirect("/giris?devam=davetler");
   const entries = await getDb().select({ id: invitations.id, status: invitations.status, expiresAt: invitations.expiresAt, title: events.title })
     .from(invitations).innerJoin(applications, eq(applications.id, invitations.applicationId))
     .innerJoin(events, eq(events.id, invitations.eventId)).where(eq(applications.userId, actor.userId))
@@ -20,7 +22,7 @@ export default async function InvitationsPage() {
     {!entries.length && <p>Davet bulunamadı.</p>}
     <div className="stack">{entries.map(({ id, title, status, expiresAt }) => <section key={id} className="card">
       <h2>{title}</h2>
-      <p>Durum · {status === "pending" && expiresAt <= new Date() ? "Süresi doldu" : status}</p>
+      <p>Durum · {status === "pending" && expiresAt <= new Date() ? statusLabels.expired : statusLabels[status] ?? status}</p>
       {status === "pending" && expiresAt > new Date() && <ActionForm action={respond} label="Katılım yanıtını gönder" confirm="Katılım yanıtın kaydedilsin mi?">
         <input type="hidden" name="invitationId" value={id} />
         <label>Katılım yanıtı<select name="response"><option value="yes">Katılacağım</option><option value="no">Katılamayacağım</option></select></label>
