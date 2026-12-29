@@ -7,7 +7,7 @@ databases:
 
 services:
   - type: web
-    name: baun-berfin-oyun
+    name: baun-oyun-kampi-oyunlar
     runtime: static
     buildCommand: echo "Oyun dosyaları hazır"
     staticPublishPath: ./game-assets
@@ -19,7 +19,7 @@ services:
         name: X-Content-Type-Options
         value: nosniff
   - type: web
-    name: baun-berfin-gamejam
+    name: baun-oyun-kampi
     runtime: node
     plan: free
     region: frankfurt
@@ -38,19 +38,40 @@ services:
           name: baun-demo-db
           property: connectionString
       - key: BETTER_AUTH_SECRET
-        generateValue: true
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: BETTER_AUTH_SECRET
       - key: DEMO_PASSWORD
-        generateValue: true
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: DEMO_PASSWORD
       - key: DEMO_DATA_SECRET
-        generateValue: true
-      # Render asks for the values below when the Blueprint is created. They never enter the repository.
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: DEMO_DATA_SECRET
+      # Temporary: copies the values from the service this one replaces.
       - key: BREVO_API_KEY
-        sync: false
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: BREVO_API_KEY
       - key: COURSE_SMTP_FROM
-        sync: false
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: COURSE_SMTP_FROM
       - key: COURSE_MAIL_INBOX
-        sync: false
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: COURSE_MAIL_INBOX
       - key: OPENAI_API_KEY
-        sync: false
+        fromService:
+          name: baun-gamejam
+          type: web
+          envVarKey: OPENAI_API_KEY
       - key: GAMES_ORIGIN
-        value: https://baun-berfin-oyun.onrender.com
+        value: https://baun-oyun-kampi-oyunlar.onrender.com
