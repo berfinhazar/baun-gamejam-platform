@@ -38,40 +38,19 @@ services:
           name: baun-demo-db
           property: connectionString
       - key: BETTER_AUTH_SECRET
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: BETTER_AUTH_SECRET
+        generateValue: true
       - key: DEMO_PASSWORD
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: DEMO_PASSWORD
+        generateValue: true
       - key: DEMO_DATA_SECRET
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: DEMO_DATA_SECRET
-      # Temporary: copies the values from the service this one replaces.
+        generateValue: true
+      # Render asks for the values below when the Blueprint is created. They never enter the repository.
       - key: BREVO_API_KEY
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: BREVO_API_KEY
+        sync: false
       - key: COURSE_SMTP_FROM
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: COURSE_SMTP_FROM
+        sync: false
       - key: COURSE_MAIL_INBOX
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: COURSE_MAIL_INBOX
+        sync: false
       - key: OPENAI_API_KEY
-        fromService:
-          name: baun-gamejam
-          type: web
-          envVarKey: OPENAI_API_KEY
+        sync: false
       - key: GAMES_ORIGIN
         value: https://baungamejam-oyunlar.onrender.com
