@@ -10,6 +10,7 @@
  * - Canvas görünmezken (IntersectionObserver + document.hidden) render durur.
  */
 
+import { createHandoff, vortexProgress } from "./portal/handoff";
 import { WorldMotion } from "./world-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +55,8 @@ export function WorldPortal() {
   useEffect(() => {
     if (mode !== "webgl") return;
     const section = document.querySelector<HTMLElement>("[data-portal-scene]");
-    if (!section) return;
+    const stage = section?.querySelector<HTMLElement>(".world-scene");
+    if (!section || !stage) return;
 
     let cleanup = () => {};
     let cancelled = false;
@@ -84,13 +86,15 @@ export function WorldPortal() {
       gsap.ticker.lagSmoothing(0);
 
       const state = { p: 0 };
+      const handoff = createHandoff(section);
 
       const trigger = ScrollTrigger.create({
         trigger: section,
         start: "top top",
-        end: "bottom bottom",
+        end: () => `+=${section.offsetHeight - stage.offsetHeight}`,
+        invalidateOnRefresh: true,
         scrub: true,
-        pin: section.querySelector<HTMLElement>(".world-scene"),
+        pin: stage,
         pinSpacing: false,
         anticipatePin: 1,
         onUpdate: (self) => {
@@ -101,16 +105,14 @@ export function WorldPortal() {
       state.p = trigger.progress;
       // Shader uniform'unu GSAP ticker'dan besle: Lenis ile senkron kalır
       const tick = () => {
-        progressRef.current = state.p;
+        const vortex = vortexProgress(state.p);
+        progressRef.current = vortex;
         section.style.setProperty("--travel", String(state.p));
         section.style.setProperty(
           "--portal-copy",
-          String(Math.max(0, 1 - Math.min(1, state.p / 0.32))),
+          String(Math.max(0, 1 - Math.min(1, vortex / 0.32))),
         );
-        section.style.setProperty(
-          "--portal-blackout",
-          String(Math.max(0, (state.p - 0.9) / 0.1)),
-        );
+        handoff?.paint(state.p);
       };
       gsap.ticker.add(tick);
 
@@ -128,6 +130,7 @@ export function WorldPortal() {
         gsap.ticker.remove(tick);
         gsap.ticker.remove(raf);
         trigger.kill();
+        handoff?.destroy();
         lenis.destroy();
       };
     })();

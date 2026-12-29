@@ -3,7 +3,7 @@
 /**
  * "Oyuna giden yol" · level haritası.
  *
- * - Başlık kelime kelime reveal; "yol" kelimesi amber→mor gradyanlı.
+ * - Başlık girdaptan çıkan halkayla gelir (bkz. portal/handoff.ts); "yol" altın rengidir.
  * - Kartlar asimetrik/kademeli yerleşimde; aralarındaki SVG yol scroll ile
  *   çizilir (pathLength üzerinden stroke-dashoffset).
  * - Kristal/cam yüzey + grain, hover'da 3D tilt ve katmanlı parallax.
@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { PathTitle } from "./path-title";
 import { IconLearn, IconPublish, IconTeam } from "./path-icons";
 
 const STAGES = [
@@ -53,6 +54,17 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
       const { ScrollTrigger } = await import("gsap/ScrollTrigger");
       gsap.registerPlugin(ScrollTrigger);
 
+      // Bölüm, portal sahnesinin son ekranıyla üst üste durur. Kartlar ve yol
+      // geçiş bitmeden, girdabın üzerinde belirmesin.
+      const scene = document.querySelector<HTMLElement>("[data-portal-scene]");
+      const stage = scene?.querySelector<HTMLElement>(".world-scene");
+      const after = (trigger: HTMLElement, line: number) => () => {
+        const natural = trigger.getBoundingClientRect().top + window.scrollY - window.innerHeight * line;
+        if (!scene || !stage) return natural;
+        const range = scene.offsetHeight - stage.offsetHeight;
+        return Math.max(natural, scene.getBoundingClientRect().top + window.scrollY + range * 0.93);
+      };
+
       const ctx = gsap.context(() => {
         const path = node.querySelector<SVGPathElement>(".world-path-line");
         if (path) {
@@ -65,8 +77,8 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
               ease: "none",
               scrollTrigger: {
                 trigger: node,
-                start: "top 72%",
-                end: "bottom 58%",
+                start: after(node, 0.72),
+                end: () => `+=${window.innerHeight * 0.45}`,
                 scrub: true,
               },
             });
@@ -75,26 +87,11 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
           }
         }
 
-        const words = [...node.querySelectorAll<HTMLElement>("[data-word]")];
         const cards = [...node.querySelectorAll<HTMLElement>("[data-level-card]")];
 
         // Gizli başlangıç CSS ile verilir; GSAP bitirince inline stil temizlenir.
         // Böylece JS/ScrollTrigger aksarsa içerik görünür kalır.
         if (!reduce.matches) {
-          gsap.fromTo(
-            words,
-            { yPercent: 118, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 0.85,
-              stagger: 0.045,
-              ease: "power3.out",
-              clearProps: "opacity,transform",
-              scrollTrigger: { trigger: node, start: "top 84%", once: true },
-            },
-          );
-
           cards.forEach((card, index) => {
             gsap.fromTo(
               card,
@@ -106,7 +103,7 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
                 duration: 0.9,
                 ease: "power3.out",
                 clearProps: "opacity,transform",
-                scrollTrigger: { trigger: card, start: "top 95%", once: true },
+                scrollTrigger: { trigger: card, start: after(card, 0.95), once: true },
               },
             );
 
@@ -163,18 +160,7 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
   return (
     <div ref={root} className="world-path">
       <div className="world-path-head">
-        <h2 className="world-path-title">
-          {"Oyuna giden yol.".split(" ").map((word, index) => (
-            <span className="world-path-word" key={`${word}-${index}`}>
-              <span
-                data-word
-                className={word === "yol." ? "world-path-word-glow" : undefined}
-              >
-                {word}
-              </span>
-            </span>
-          ))}
-        </h2>
+        <PathTitle />
         {children}
       </div>
 

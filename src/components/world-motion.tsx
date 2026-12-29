@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createHandoff, vortexProgress } from "./portal/handoff";
 
 function smoothProgress(progress: number, start: number, end: number) {
   const value = Math.min(1, Math.max(0, (progress - start) / (end - start)));
@@ -16,6 +17,7 @@ export function WorldMotion() {
 
     const portal = scene.matches("[data-portal-scene]");
     const stage = scene.querySelector<HTMLElement>(".world-scene");
+    const handoff = portal ? createHandoff(scene) : null;
     const positionPortal = () => {
       if (!portal || !stage) return;
       const width = stage.clientWidth;
@@ -38,7 +40,6 @@ export function WorldMotion() {
       frame = 0;
       if (reduce.matches) {
         scene.style.setProperty("--travel", "0");
-        scene.style.setProperty("--portal-blackout", "0");
         return;
       }
       const rect = scene.getBoundingClientRect();
@@ -46,11 +47,12 @@ export function WorldMotion() {
       const progress = Math.min(1, Math.max(0, -rect.top / range));
       scene.style.setProperty("--travel", String(progress));
       if (portal) {
-        scene.style.setProperty("--portal-approach", String(smoothProgress(progress, .05, .64)));
-        scene.style.setProperty("--portal-zoom", String(smoothProgress(progress, .08, .94)));
-        scene.style.setProperty("--portal-shadow", String(smoothProgress(progress, .4, .76)));
-        scene.style.setProperty("--portal-blackout", String(smoothProgress(progress, .7, .95)));
-        scene.style.setProperty("--portal-copy", String(1 - smoothProgress(progress, .1, .43)));
+        const vortex = vortexProgress(progress);
+        scene.style.setProperty("--portal-approach", String(smoothProgress(vortex, .05, .64)));
+        scene.style.setProperty("--portal-zoom", String(smoothProgress(vortex, .08, .94)));
+        scene.style.setProperty("--portal-shadow", String(smoothProgress(vortex, .4, .76)));
+        handoff?.paint(progress);
+        scene.style.setProperty("--portal-copy", String(1 - smoothProgress(vortex, .1, .43)));
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
@@ -77,6 +79,7 @@ export function WorldMotion() {
     resize();
     return () => {
       cancelAnimationFrame(frame);
+      handoff?.destroy();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", resize);
       document.removeEventListener("pointermove", move);

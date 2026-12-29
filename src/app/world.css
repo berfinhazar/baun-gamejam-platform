@@ -125,9 +125,8 @@
   --portal-x: 76%;
   --portal-y: 44%;
   --portal-copy: 1;
-  --portal-blackout: 0;
   --travel: 0;
-  height: 220svh;
+  height: 250svh;
 }
 .world-portal .world-scene { position: sticky; top: 0; height: 100svh; }
 
@@ -174,7 +173,9 @@
 .world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
 .world-blackout {
   position: absolute; inset: 0; z-index: 2;
-  background: var(--world-bg); opacity: var(--portal-blackout);
+  /* Halkanın içinden açılan zemin (bkz. portal/handoff.ts) */
+  opacity: var(--hole-on, 0);
+  background: radial-gradient(circle, var(--world-bg) calc(var(--hole, 0px) - var(--hole-edge, 0px)), transparent var(--hole, 0px));
   pointer-events: none;
 }
 
@@ -196,8 +197,32 @@
   margin: 0;
   display: flex; flex-wrap: wrap; gap: 0 0.34em;
 }
-.world-path-word { display: inline-block; overflow: hidden; padding-bottom: 0.06em; }
+.world-path-word { display: inline-block; white-space: nowrap; }
 .world-path-word > span { display: inline-block; }
+.world-path-ring { color: var(--world-hot); }
+/* Asıl başlıkla (.world-section h2) aynı yazı; harfler yerine oturunca üst üste gelir */
+.world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; pointer-events: none; }
+/* Halka önce girdabın renklerini taşır, yerine otururken düz altına döner */
+.world-title-flight .world-path-ring {
+  color: color-mix(in srgb, var(--world-hot) calc(100% - var(--glow, 0) * 100%), transparent);
+  background: conic-gradient(from 200deg, #e8b968, #f3d79b 16%, #b59a68 30%, #7f97a6 44%, #c9ab72 58%, #f0cd88 74%, #a99a7c 88%, #e8b968);
+  background-clip: text;
+  /* Harf aralığı eksi olduğu için zemin harfin sağ kenarını kesmesin */
+  padding-inline: .06em .12em;
+  margin-inline: -.06em -.12em;
+  /* Öteki harfler halkanın arkasından, deliğinden geçerek çıkar */
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 0 .07em color-mix(in srgb, var(--world-hot) calc(var(--glow, 0) * 60%), transparent));
+}
+
+/* Bölüm, portalın son ekranının üzerine oturur: girdap bitince arada boş ekran
+   kalmaz. Üst kenarı, sahne sonunda navbarın hemen altındadır (scroll-padding-top). */
+.world-after-portal { position: relative; z-index: 1; margin-top: calc(6.5rem - max(100svh, 40rem)); padding-top: clamp(1.5rem, 6svh, 4rem); }
+.world-after-portal .world-path-title { opacity: var(--path-title, 1); }
+/* Yüksek ekranlarda vitrin de sahnenin üzerine gelir; geçiş bitmeden görünmesin */
+:is(.world-after-portal .world-path-head > a, .world-gallery) { opacity: var(--path-rest, 1); }
+.world-after-portal .world-path-head > a:focus-visible { opacity: 1; }
 .world-path-word-glow { color: var(--world-hot); }
 
 .world-levels {
@@ -386,8 +411,9 @@
   .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }
 }
 @media (max-width: 720px) {
-  .world-portal { height: 190svh; }
+  .world-portal { height: 220svh; }
   .world-portal .world-scene { min-height: min(42rem, 100svh); }
+  .world-after-portal { margin-top: calc(6.5rem - 100svh); }
   .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }
   .world-portal-canvas-holder { display: none; }
   .world-path-head { flex-direction: column; align-items: start; }
@@ -401,7 +427,8 @@
   .world-portal { height: auto; }
   .world-portal .world-scene { position: relative; height: auto; }
   .world-portal .world-art { transform: none; }
-  .world-portal .world-art::after, .world-blackout { display: none; }
+  .world-portal .world-art::after, .world-blackout, .world-title-flight { display: none; }
+  .world-after-portal { margin-top: 0; }
   .world-portal .world-hero, .world-portal .world-hud { opacity: 1; transform: none; }
   .world-portal-canvas-holder { display: none; }
   .level-card-inner { transform: none !important; transition: none; }
@@ -441,3 +468,8 @@
 .edition-details a { display: inline-block; color: var(--world-purple); text-decoration: underline; text-underline-offset: .25em; }
 .edition-links a { padding-block: .6rem; }
 @media(max-width: 760px) { .edition-columns { grid-template-columns: minmax(0,1fr); } .archive-card[data-art] { min-height: 17rem; } }
+
+@media (scripting: none) {
+  .world-portal { height: 100svh; }
+  .world-after-portal { margin-top: 0; }
+}
