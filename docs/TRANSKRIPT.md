@@ -1,4 +1,4 @@
-# Transkript incelemesi ve savunma çalışması
+# Transkript incelemesi
 
 ## Sunumda gösterilecek akış
 
@@ -25,7 +25,3 @@
 - `tests/e2e/teacher.spec.ts` forma 4,00 eklendiğinde PDF’den 2,84 okunmasını, ortak panelde indirmenin kapalı olmasını ve oturumsuz isteğin 401 almasını sınar.
 
 ClamAV, özel S3 ve gerçek kurum alan adı denenmedi. Gerçek veri alınmadan önce ortak demo kapatılmalı, saklama ve güvenli silme süreleri uygulanmalı, altyapı kontrolleri ayrı ortamda yapılmalıdır.
-
-## Canlı kod değişikliği için alıştırma
-
-Yeni bir transkript biçiminde “Genel Başarı Ortalaması” kullanıldığını varsay. Önce `tests/transcript.test.ts` içinde “Genel Başarı Ortalaması 3,12” için 3.12 bekleyen bir test ve “Dönem Başarı Ortalaması 3,12” için boş sonuç bekleyen bir test yaz. İlk testin başarısız olduğunu göster. Sonra yalnızca genel ortalamayı kapsayan etiketi ekle. `npm test -- tests/transcript.test.ts` ile tekrar çalıştır. Etiket ve sayı belirsiz olduğunda neden elle inceleme gerektiğini açıkla.
