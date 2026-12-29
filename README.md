@@ -2,7 +2,7 @@
 
 Next.js ve PostgreSQL ile geliştirilen platform başvuruları, aday seçimini, eğitimleri, takımları, oyun teslimini ve jüri değerlendirmesini etkinlik bazında yönetir.
 
-**Canlı site:** https://baun-oyun-kampi.onrender.com · Hoca girişi: https://baun-oyun-kampi.onrender.com/hoca
+**Canlı site:** https://baungamejam.onrender.com · Hoca girişi: https://baungamejam.onrender.com/hoca
 
 | Konu | Belge |
 |---|---|

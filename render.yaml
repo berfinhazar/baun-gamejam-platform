@@ -7,7 +7,7 @@ databases:
 
 services:
   - type: web
-    name: baun-oyun-kampi-oyunlar
+    name: baungamejam-oyunlar
     runtime: static
     buildCommand: echo "Oyun dosyaları hazır"
     staticPublishPath: ./game-assets
@@ -19,7 +19,7 @@ services:
         name: X-Content-Type-Options
         value: nosniff
   - type: web
-    name: baun-oyun-kampi
+    name: baungamejam
     runtime: node
     plan: free
     region: frankfurt
@@ -74,4 +74,4 @@ services:
           type: web
           envVarKey: OPENAI_API_KEY
       - key: GAMES_ORIGIN
-        value: https://baun-oyun-kampi-oyunlar.onrender.com
+        value: https://baungamejam-oyunlar.onrender.com

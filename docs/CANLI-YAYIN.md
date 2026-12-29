@@ -1,6 +1,6 @@
 # Canlı yayın
 
-Canlı adres: https://baun-oyun-kampi.onrender.com (hoca girişi: `/hoca`)
+Canlı adres: https://baungamejam.onrender.com (hoca girişi: `/hoca`)
 
 Site, oyun sitesi ve veritabanı `render.yaml` ile Render üzerinde birlikte kurulur. Parolalar ve anahtarlar yalnızca Render ekranına yazılır. Depo herkese açık olduğu için hiçbirini dosyaya veya commit'e ekleme.
 
@@ -27,7 +27,7 @@ Alan adı olmayan bir göndericiden (ör. gmail.com) giden iletiler spam klasör
 | `COURSE_MAIL_INBOX` | Kurgu adaylara yazılan iletilerin geleceği kendi adresin |
 | `OPENAI_API_KEY` | OpenAI anahtarı |
 
-3. Kurulum bitince `baun-oyun-kampi` servisinin adresini aç. Oyun sitesinin adresi `https://baun-oyun-kampi-oyunlar.onrender.com` değilse web servisindeki `GAMES_ORIGIN` değerini düzelt.
+3. Kurulum bitince `baungamejam` servisinin adresini aç. Oyun sitesinin adresi `https://baungamejam-oyunlar.onrender.com` değilse web servisindeki `GAMES_ORIGIN` değerini düzelt.
 
 İsteğe bağlı `OPENAI_MODEL` ve `GITHUB_TOKEN` (izinsiz, yalnızca herkese açık veriyi okuyan belirteç) sonradan Environment bölümünden eklenebilir.
 

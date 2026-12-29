@@ -46,7 +46,7 @@ Hepsi `tests/acceptance.test.ts` içindedir ve başlıkları aynı numarayı ta�
 
 ## Bilinen sınırlar
 
-- Canlı site: https://baun-oyun-kampi.onrender.com. 29 Aralık 2026'da sayfalar, hoca girişi, 70 adayın OpenAI ile puanlanması, transkript indirme ve ayrı adresteki oyun canlıda denendi. Brevo ile e-posta teslimi yerel kopyadan doğrulandı.
+- Canlı site: https://baungamejam.onrender.com. 29 Aralık 2026'da sayfalar, hoca girişi, 70 adayın OpenAI ile puanlanması, transkript indirme ve ayrı adresteki oyun canlıda denendi. Brevo ile e-posta teslimi yerel kopyadan doğrulandı.
 - S3 deposu ve ClamAV denenmedi. Otomatik testlerde yerel depo ve taklit yanıtlar kullanılır.
 - S3 tanımlı olmayan demoda yüklenen dosyalar sunucunun geçici diskindedir ve yeniden dağıtımda silinebilir.
 - Yapay zekâ puanının isabeti gerçek başvurularla ölçülmedi. Puan öneridir, karar organizatöründür.
