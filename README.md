@@ -1,8 +1,34 @@
 # BAÜN Oyun Geliştirme Kampı ve Game Jam
 
-Next.js ve PostgreSQL ile geliştirilen platform başvuruları, aday seçimini, eğitimleri, takımları, oyun teslimini ve jüri değerlendirmesini etkinlik bazında yönetir.
+Balıkesir Üniversitesi için oyun geliştirme kampı ve Game Jam yönetim platformu. Başvuru, aday seçimi, eğitim, takım, oyun teslimi, jüri ve arşiv tek yerde yürür.
 
-**Canlı site:** https://baungamejam.onrender.com · Hoca girişi: https://baungamejam.onrender.com/hoca
+**Canlı site:** https://baungamejam.onrender.com
+
+![Ana sayfa](docs/gorseller/ana-sayfa.jpg)
+
+## Hızlı inceleme
+
+1. [Hoca girişini](https://baungamejam.onrender.com/hoca) aç. Demo hesabı formda hazır gelir, **Hoca paneline gir** düğmesine basman yeterli.
+2. **Sıralı listeyi aç ve seç** bağlantısında 70 kurgu başvuruyu yapay zekânın önerdiği puana göre sıralı gör. Her adayın gerekçesi, yanıtları ve transkripti yanındadır.
+3. 24 kişilik kontenjan için adayları işaretle, gerekçeyi yaz ve onayla. Kabul e-postası ancak bu onaydan sonra gider.
+4. Aday tarafını görmek için [başvuru formunu](https://baungamejam.onrender.com/kayit), biten bir etkinlik için [arşivi](https://baungamejam.onrender.com/arsiv) aç.
+
+Site bir süre ziyaret edilmezse uyur, ilk açılış yaklaşık bir dakika sürebilir. Bütün adaylar, notlar ve transkriptler uydurmadır.
+
+| Aday sıralaması | Mobil menü |
+|---|---|
+| <img src="docs/gorseller/aday-siralamasi.jpg" alt="Puana göre sıralı aday listesi ve onay alanı" width="620"> | <img src="docs/gorseller/mobil-menu.jpg" alt="Tam ekran açılan mobil menü" width="190"> |
+
+## Öne çıkanlar
+
+- **Yapay zekâ destekli seçim, insan kararı:** Yalnızca izin veren adayın maskelenmiş yanıtları, GANO değeri ve açık GitHub depoları değerlendirilir. Yapay zekâ kabul veya ret veremez, karar hocanındır.
+- **Etkinliğin bütün adımları:** Eğitim ve QR yoklama, dengeli takım kurma, zamanı gelince açılan yarışma teması, oyun yükleme ve tarayıcıda oynama, jüri puanı, sertifika, bütçe ve istatistik.
+- **Güvenlik ve gizlilik:** Etkinlik bazlı roller, şifreli öğrenci numarası, süreli saklama, denetim kaydı ve ayrı bir alanda çalışan oyunlar.
+- **Tasarım:** Gece mavisi ve altın renkli macera dünyası, açık ve koyu tema, kaydırdıkça duyulan ve kapalı başlayan sesler, mobilde tam ekran menü.
+
+**Teknolojiler:** Next.js, TypeScript, PostgreSQL, Drizzle, Better Auth, OpenAI, Brevo, Vitest, Playwright, GitHub Actions, Render
+
+## Belgeler
 
 | Konu | Belge |
 |---|---|
@@ -91,7 +117,7 @@ Parola belirleme sayfası `/baglanti`, aktivasyon ve sıfırlama tokenlarını t
 
 ## Teknik seçimler
 
-Drizzle SQL migrasyonlarının ve PostgreSQL kısıtlarının incelenebilmesini sağlar. Uygulama tabloları alanlara ayrılmıştır. Etkinlikle ilişkili anahtarlar kapsamı DB seviyesinde korur. İstek bağlamına, saate ve satır gruplarına bağlı kurallar servislerde uygulanacaktır. Next.js standalone çıktısı VPS üzerinde küçük bir web imajı sağlar. Geliştirme ve derleme komutları Webpack kullanır. Turbopack CSS işleyicisinin bu ortamda geçici port açması engellendi. Caddy web ve oyun için ayrı TLS origin'leri ve ayrı HTTP politikaları uygular.
+Drizzle SQL migrasyonlarının ve PostgreSQL kısıtlarının incelenebilmesini sağlar. Uygulama tabloları alanlara ayrılmıştır. Etkinlikle ilişkili anahtarlar kapsamı DB seviyesinde korur. İstek bağlamına, saate ve satır gruplarına bağlı kurallar servislerde uygulanır. Next.js standalone çıktısı VPS üzerinde küçük bir web imajı sağlar. Geliştirme ve derleme komutları Webpack kullanır. Turbopack CSS işleyicisinin bu ortamda geçici port açması engellendi. Caddy web ve oyun için ayrı TLS origin'leri ve ayrı HTTP politikaları uygular.
 
 [Drizzle migrasyon üretimi](https://orm.drizzle.team/docs/drizzle-kit-generate) · [Next.js standalone çıktısı](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
 
@@ -119,9 +145,9 @@ Organizasyon araçları eğitim planı, QR/manuel yoklama, dengeli takım ön iz
 
 ## Açık kapsam
 
-Canlı sunucu, gerçek e-posta teslimi, S3 deposu ve ClamAV bu depodaki testlerle sınanmaz. Tam liste [gereksinim durumu](docs/GEREKSINIM-DURUMU.md#bilinen-sınırlar) belgesindedir.
+S3 deposu ve ClamAV denenmedi. Canlı site ve gerçek e-posta otomatik testlerde değil, elle denendi. Tam liste [gereksinim durumu](docs/GEREKSINIM-DURUMU.md#bilinen-sınırlar) belgesindedir.
 
-## Oynanabilir arayüz önizlemesi
+## Yerelde oyun önizlemesi
 
 Ana sayfa yayımlanan etkinliği ve oyunları PostgreSQL'den getirir. Kaydırma ilerlemesi sahneyi hareket ettirir. Oyun kartları fareye tepki verir. Sentetik seed, arşive özgün **Kayıp Sinyal** oyununu ekler.
 

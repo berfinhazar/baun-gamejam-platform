@@ -1,13 +1,13 @@
 # Test raporu
 
-28 Aralık 2026. Tüm testler kurgu veriyle, yerel makinede çalıştı (4 çekirdek, Node.js 22, PostgreSQL). Canlı sunucu ölçümü değildir.
+Son güncelleme 29 Aralık 2026. [Canlı site](#canlı-site) bölümü dışındaki testler kurgu veriyle yerel makinede çalıştı (4 çekirdek, Node.js 22, PostgreSQL). Performans, erişilebilirlik ve yedek ölçümleri 28 Aralık tarihlidir.
 
 ## Otomatik testler
 
 | Grup | Sonuç | Yeniden çalıştırma |
 |---|---|---|
-| Birim ve entegrasyon, PGlite | 20 dosya, 86 test geçti | `npm test` |
-| Aynı testler, PostgreSQL 16 | 86 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
+| Birim ve entegrasyon, PGlite | 21 dosya, 87 test geçti | `npm test` |
+| Aynı testler, PostgreSQL 17 (GitHub Actions) | 87 test geçti, eş zamanlı işlemler ayrı bağlantılarla yarıştı | `TEST_DATABASE_URL=... npm test` |
 | Tarayıcı: form, oyun yükleme, jüri, güvenlik başlıkları | 4 test geçti | `npm run test:e2e -- organizer-tools` |
 | Tarayıcı: giriş, aday süzgeci, navbar | 8 test geçti | `npm run test:e2e -- navbar candidate-filters auth-hydration` |
 | Tarayıcı: sekiz rolün bütün bağlantıları | Kırık bağlantı, sunucu hatası ve boş sayfa bulunmadı | `npm run test:e2e -- smoke-crawl` |
@@ -63,6 +63,22 @@ axe ile WCAG A ve AA kuralları 60 sayfa ve tema birleşiminde tarandı, ihlal b
 
 `scripts/backup.sh` yedeği geçici bir veritabanına geri yükledi ve 106 tablonun satır sayısını karşılaştırdı. Fark yoktu, süre 1,4 saniyeydi.
 
+## Canlı site
+
+29 Aralık 2026'da https://baungamejam.onrender.com üzerinde elle ve tarayıcı betiğiyle denendi.
+
+| Konu | Sonuç |
+|---|---|
+| Ana sayfa, başvuru, etkinlik, arşiv, oyun, giriş ve hoca sayfaları | Hepsi açıldı |
+| Hoca girişi | Formda hazır gelen demo hesabıyla girildi |
+| Yapay zekâ puanlaması | 70 başvurunun 70'i gerçek OpenAI modeliyle puanlandı |
+| Modele talimat yazan kurgu aday | Uyarıyla işaretlendi, listenin üstüne çıkmadı |
+| Transkript | Hoca açabildi, oturumsuz istek 401 aldı |
+| Oyun | Ayrı adresten yüklendi ve oynandı |
+| Doğrulama kodu | Site iletiyi gönderilmiş olarak bildirdi |
+
+"Başvurun alındı" iletisinin gerçek gelen kutusuna ulaştığı, aynı Brevo hesabını kullanan yerel kopyadan doğrulandı.
+
 ## Denenmeyenler
 
-Canlı sunucu, gerçek e-posta teslimi, S3, ClamAV ve gerçek OpenAI yanıtları. Yük testi yalnızca yerel makinede yapıldı.
+Kabul e-postasının gerçek bir kutuya ulaşması, S3 ve ClamAV. Yük testi yalnızca yerel makinede yapıldı.

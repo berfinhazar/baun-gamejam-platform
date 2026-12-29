@@ -2,6 +2,8 @@
 
 Aşağıdaki talimatları, dönem projesi yönergesi ve mevcut proje deposuyla birlikte kullan.
 
+> Bu belge projenin başındaki tasarım isteğidir. Sonradan mor yerine gece mavisi ve altın renkler seçildi.
+
 ## Rol ve amaç
 
 Kıdemli full-stack geliştirici, yaratıcı ön yüz tasarımcısı ve test mühendisi olarak çalış. Balıkesir Üniversitesi İleri İnternet Programlama dönem projesi için başvurudan arşive kadar çalışan, rol bazlı ve tekrar kullanılabilir bir **Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu** teslim et. Üniversitenin PDF yönergesi kabul kaynağıdır. Metindeki 01–27 numaralı maddeler ve 24 kritik test teslim takibini belirler. Kod yazmadan önce mevcut implementasyonu bu maddelerle karşılaştır ve her satır için tamamlanan akışı, eksik parçayı ve doğrulayan testi kaydet. Mevcut çalışan kodu koru. Örnek içerik gerekiyorsa açıkça sentetik seed kullan.

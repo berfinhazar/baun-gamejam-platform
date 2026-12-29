@@ -1,10 +1,16 @@
 # Sürüm notları
 
-## 1.0 adayı · 28 Aralık 2026
+## 1.0 · 29 Aralık 2026
+
+Canlı adres: https://baungamejam.onrender.com
 
 **Yeni**
 - Yapay zekâ ile ön puanlama, sıralı aday listesi ve hoca onayıyla kabul e-postası. Site genelinde günlük 1000, toplam 3000 istek sınırı
-- Macera temalı navbar ve bölüme göre değişen ortam sesi
+- Gece mavisi ve altın renkli yeni görünüm
+- Macera temalı navbar, mobilde tam ekran menü, kaydırdıkça bölüme göre değişen sesler (kapalı başlar)
+- 70 farklı kurgu aday ve her biri için kurgu transkript
+- Hoca için hazır demo hesabı
+- Render üzerinde canlı yayın, uykudan daha hızlı açılış
 - Parola sıfırlama, veri saklama süresi, kişisel veri dökümü ve gizlilik sayfası
 - Oyun paketi yükleme, yalıtılmış oynatma, destek talebi yanıtları
 - Rol bazlı duyuru, bildirim, hatırlatma ve e-posta şablonları

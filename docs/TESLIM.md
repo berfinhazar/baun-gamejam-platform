@@ -6,9 +6,9 @@
 
 ## Sunum sırası
 
-1. Ana sayfadan Başvuru bağlantısını aç. Değerlendirme kutusunda etkinliğin ölçütlerini ve varsa bonusları incele.
-2. Kişisel e-posta adresine doğrulama kodu iste. Gelen kutundaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, PDF saklanmaz.
-3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Formda hazır gelen örnek hesapla giriş yap. Yerelde `TEACHER_PASSWORD` tanımlı değilse kullanıcı adı `hoca`, parola `DEMO_PASSWORD` değeridir. Etkinlikte Başvuruları incele seçeneğine tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Sıralama ön izlemesinde kategori kontenjanlarını karşılaştır. Kesinleştirme ortak veriyi değiştirir.
+1. [Canlı sitede](https://baungamejam.onrender.com) menüden Başvuru bağlantısını aç. Değerlendirme kutusunda etkinliğin ölçütlerini ve varsa bonusları incele.
+2. Kişisel e-posta adresine doğrulama kodu iste. Gelen kutundaki kodu ikinci adıma yaz. Boş alanları kurgu verilerle doldur. Kimlik bilgileri kaldırılmış, GANO satırı metin olarak okunabilen bir PDF yükle. GANO ortak panelde görünür, yüklenen PDF saklanmaz.
+3. Giriş ekranından Hoca girişi bağlantısına git veya `/hoca` adresini aç. Formda hazır gelen örnek hesapla giriş yap. Yerelde `TEACHER_PASSWORD` tanımlı değilse kullanıcı adı `hoca`, parola `DEMO_PASSWORD` değeridir. Etkinlikte **Sıralı listeyi aç ve seç** bağlantısına tıkla. Gerçek ortamda ilgili etkinlik için organizatör rolü gerekir. Başvuruyu incele, öğrencilik kanıtını ve puan gerekçelerini kontrol et. Kategori kontenjanlarını karşılaştır. Onay ve kesinleştirme ortak veriyi değiştirir, geri almak için [sıfırlama adımını](CANLI-YAYIN.md#5-teslimden-önce-sıfırlama) kullan.
 4. Panelde istatistikleri filtrele, CSV indir veya yazdırma ekranından PDF kaydet. Diğer rolleri incelemek için çıkış yapıp giriş sayfasına dön.
 5. Arşivdeki oyunları ayrı oyun adresinden aç.
 
@@ -17,7 +17,7 @@
 Adım adım kurulum [CANLI-YAYIN.md](CANLI-YAYIN.md) belgesindedir.
 
 - `render.yaml` web, statik oyun sitesi ve PostgreSQL tanımlar. Oluşan oyun adresi farklıysa web servisinde `GAMES_ORIGIN` değerini güncelle ve yeniden dağıt.
-- `scripts/start-demo.mjs` her açılışta migrasyonları ve sentetik verileri uygular. Veritabanının adı `gamejam_demo` olmalıdır. `/api/health` veritabanına erişebildiğinde 200 döner.
+- `scripts/start-demo.mjs` migrasyonları ve sentetik verileri her sürümde bir kez uygular. Site uykudan uyanırken bu adım atlanır. Veritabanının adı `gamejam_demo` olmalıdır. `/api/health` veritabanına erişebildiğinde 200 döner.
 - Yerel demo için ayrı bir boş `gamejam_demo` veritabanı oluştur. `DATABASE_URL` bu veritabanına yönelmelidir. `APP_ENV=test`, `DEMO_ACCESS=true`, rastgele bir `DEMO_PASSWORD` (12–128 karakter), `BETTER_AUTH_SECRET` ve `APP_DATA_KEY` tanımla. README’deki migrasyon, seed ve yerel sunucu komutlarını çalıştır.
 - Tek tıkla giriş yalnızca başvuru sahibi, katılımcı, eğitmen, asistan ve jüri rollerini açar. Organizatör ve yönetici parola ister. Gerçek öğrenci verisi veya üretim anahtarı kullanma. Yalnızca doğrulama için ayrı bir SMTP hesabı kullan. Sunumdan sonra demoyu kapat. Üretimde ayrı bir veritabanı ve `APP_ENV=production` kullan.
 
@@ -25,7 +25,7 @@ Adım adım kurulum [CANLI-YAYIN.md](CANLI-YAYIN.md) belgesindedir.
 
 `npm run typecheck`, `npm run lint`, `npm test` ve `npm run build` ile kaynakları denetle. Çalışan test sunucusunda `E2E_BASE_URL=http://127.0.0.1:3318 node --env-file=.env node_modules/@playwright/test/cli.js test --workers=2 --timeout=300000` ile tarayıcı kontrollerini çalıştır.
 
-Rol taraması bağlantıları ve görünür kontrolleri inceler. Veri değiştiren her işlemi çalıştırmaz. Demo başvurusu ayrıca tarayıcıdan gönderildi ve organizatör panelinde görüldü. GitHub profil bilgisi, asil ve yedek listesinin kesinleştirilmesi, kontenjan açıldığında davet, sosyal duvar, yaratıcı girdiler, moderasyon ve istatistikler önceki denetimden sonra eklendi. Gerçek e-posta teslimi, dosya taraması ve canlı yayın ayrıca doğrulanmalıdır.
+Rol taraması bağlantıları ve görünür kontrolleri inceler. Veri değiştiren her işlemi çalıştırmaz. Demo başvurusu ayrıca tarayıcıdan gönderildi ve organizatör panelinde görüldü. GitHub profil bilgisi, asil ve yedek listesinin kesinleştirilmesi, kontenjan açıldığında davet, sosyal duvar, yaratıcı girdiler, moderasyon ve istatistikler önceki denetimden sonra eklendi. Canlı sitede denenenler [test raporundadır](TEST-RAPORU.md#canlı-site). Dosya taraması denenmedi.
 
 ## Başvuru incelemesi
 
@@ -33,7 +33,7 @@ Rol taraması bağlantıları ve görünür kontrolleri inceler. Veri değiştir
 
 Form gönderiminden sonra yerel sınıflandırıcı motivasyon, deneyim ve araç yanıtlarını inceler. Türkçe kurgu cümleler üzerinde karakter üçlülerinin kosinüs benzerliğiyle en yakın örneği bulur. Belirsiz eşleşmelerde çıkarım yapmaz. Metinleri doğrulamak için kaynak yanıtları açın. Yanlış ve eksik eşleşmeler mümkündür. Modelin başarımı gerçek öğrenci verileriyle ölçülmedi. Belge gerçekliğini veya öğrenci statüsünü doğrulamaz. İsteğe bağlı `LOCAL_REVIEW_AI=true` seçeneği aynı makinedeki Ollama modelini alıntı çıkarmak için kullanır. Bu seçenek kapalıyken harici model gerekmez.
 
-Ön inceleme sırası sayfadaki sınıflandırılamayan yanıt sayısına göre belirlenir. Resmî liste tüm kategorileri kapsar. Organizatörlerin ağırlıklı puanlarının ortalamasına etkinlikte tanımlı bonuslar eklenir. Demo ölçütleri motivasyon %40, deneyim ve portfolyo %35, teknik hazırlık %25 şeklindedir. İkinci ve üçüncü sınıfa 5, önceki ret kaydına 3 puan eklenir. Geçerli doğrulaması veya puanı olmayan adaylar kesinleştirmeyi durdurur. Kontenjanın dışındaki uygun adaylar yedek olur. Davet süresi ve yedek çağrısı için e-posta işçisi çalışmalıdır.
+Ön inceleme sırası sayfadaki sınıflandırılamayan yanıt sayısına göre belirlenir. Resmî liste tüm kategorileri kapsar. Organizatörlerin ağırlıklı puanlarının ortalamasına etkinlikte tanımlı bonuslar eklenir. Demo ölçütleri motivasyon %35, deneyim ve portfolyo %30, teknik hazırlık %20, GANO %15 şeklindedir. İkinci ve üçüncü sınıfa 5, önceki ret kaydına 3 puan eklenir. Geçerli doğrulaması veya puanı olmayan adaylar kesinleştirmeyi durdurur. Kontenjanın dışındaki uygun adaylar yedek olur. Davet süresi ve yedek çağrısı için e-posta işçisi çalışmalıdır.
 
 ## Tarayıcı testi
 

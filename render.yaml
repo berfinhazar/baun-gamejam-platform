@@ -26,6 +26,11 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: node scripts/start-demo.mjs
     healthCheckPath: /api/health
+    # Yalnızca belge değişince site yeniden kurulmaz.
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"
     envVars:
       - key: NODE_VERSION
         value: "22.23.3"

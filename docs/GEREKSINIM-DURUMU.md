@@ -1,6 +1,6 @@
 # Yönerge gereksinim durumu
 
-Son denetim 28 Aralık 2026. Tablo yönergedeki 27 maddeyi izler. **Var** maddenin alt başlıklarının uygulandığını, **Sınırlı** açıkta kalan bir parça olduğunu gösterir. Canlı sunucuda doğrulanmayanlar [Bilinen sınırlar](#bilinen-sınırlar) bölümündedir.
+Son denetim 29 Aralık 2026. Tablo yönergedeki 27 maddeyi izler. **Var** maddenin alt başlıklarının uygulandığını, **Sınırlı** açıkta kalan bir parça olduğunu gösterir. Denenmeyenler [Bilinen sınırlar](#bilinen-sınırlar) bölümündedir.
 
 | No | Durum | Kapsam | Nerede |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Son denetim 28 Aralık 2026. Tablo yönergedeki 27 maddeyi izler. **Var** madden
 | 24 Dosya ve kişisel veri | Var | İçerik denetimi, kota, özel erişim, saklama süresi, veri dökümü | `delivery`, `modules/privacy`, `/gizlilik` |
 | 25 Arayüz ve performans | Sınırlı | Mobil uyum, açık ve koyu tema, WCAG taraması, ölçümler. Geçişlerde yükleniyor ekranı yalnızca başvuru sayfasındadır | [Test raporu](TEST-RAPORU.md) |
 | 26 Kabul testleri | Var | 24 senaryonun tamamı | Aşağıda |
-| 27 Teslim | Sınırlı | Belgeler, CI, üç örnek etkinlik. Canlı HTTPS adresi yayın adımından sonra eklenecek | [Canlı yayın](CANLI-YAYIN.md) |
+| 27 Teslim | Var | [Canlı HTTPS adresi](https://baungamejam.onrender.com), belgeler, CI, üç örnek etkinlik | [Canlı yayın](CANLI-YAYIN.md) |
 
 ## Kritik kabul senaryoları
 
@@ -46,7 +46,8 @@ Hepsi `tests/acceptance.test.ts` içindedir ve başlıkları aynı numarayı ta�
 
 ## Bilinen sınırlar
 
-- Canlı site: https://baungamejam.onrender.com. 29 Aralık 2026'da sayfalar, hoca girişi, 70 adayın OpenAI ile puanlanması, transkript indirme ve ayrı adresteki oyun canlıda denendi. Brevo ile e-posta teslimi yerel kopyadan doğrulandı.
+- Canlı site ücretsiz plandadır: 15 dakika ziyaret olmazsa uyur ve ilk açılış yaklaşık bir dakika sürer. Canlıda denenenler [test raporundadır](TEST-RAPORU.md#canlı-site).
+- Brevo ile "Başvurun alındı" iletisinin gerçek kutuya ulaştığı yerel kopyadan doğrulandı. Kabul e-postası yalnızca taklit posta servisiyle denendi.
 - S3 deposu ve ClamAV denenmedi. Otomatik testlerde yerel depo ve taklit yanıtlar kullanılır.
 - S3 tanımlı olmayan demoda yüklenen dosyalar sunucunun geçici diskindedir ve yeniden dağıtımda silinebilir.
 - Yapay zekâ puanının isabeti gerçek başvurularla ölçülmedi. Puan öneridir, karar organizatöründür.

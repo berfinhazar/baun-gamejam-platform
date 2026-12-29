@@ -18,13 +18,13 @@
 
 ## Test kanıtı ve sınırlar
 
-`npm run typecheck`, `npm run lint`, `npm test` ve `npm run build` çalıştırıldı. 35 test geçti. Yerel demo için `LOCAL_DEMO_TEST=true npm run test:e2e -- tests/e2e/teacher.spec.ts --workers=1` komutuyla iki oyun ve başvuru akışı sınandı. Arşiv ve mobil bölüm araması da aynı test dosyasındadır.
+`npm run typecheck`, `npm run lint`, `npm test` ve `npm run build` çalıştırıldı. Güncel sayılar [test raporundadır](TEST-RAPORU.md). Yerel demo için `LOCAL_DEMO_TEST=true npm run test:e2e -- tests/e2e/teacher.spec.ts --workers=1` komutuyla iki oyun ve başvuru akışı sınandı. Arşiv ve mobil bölüm araması da aynı test dosyasındadır.
 
 - `tests/transcript.test.ts` üç PDF, dönem ve genel ortalama ayrımı, sınır değerler, uyuşmazlık, sahte içerik ve boyut kontrollerini sınar.
 - `tests/final-list.test.ts` yanlış belge kimliği, geçersiz GANO, eksik inceleme, liste değişikliği ve yedek davetini sınar.
 - `tests/e2e/teacher.spec.ts` forma 4,00 eklendiğinde PDF’den 2,84 okunmasını, ortak panelde indirmenin kapalı olmasını ve oturumsuz isteğin 401 almasını sınar.
 
-Canlı SMTP, ClamAV, özel S3, gerçek kurum alan adı, yedekten dönüş ve internet üzerinden yayın bu yerel sonuçlarla doğrulanmış sayılmaz. Gerçek veri alınmadan önce ortak demo kapatılmalı, saklama ve güvenli silme süreleri uygulanmalı, altyapı kontrolleri ayrı ortamda yapılmalıdır.
+ClamAV, özel S3 ve gerçek kurum alan adı denenmedi. Gerçek veri alınmadan önce ortak demo kapatılmalı, saklama ve güvenli silme süreleri uygulanmalı, altyapı kontrolleri ayrı ortamda yapılmalıdır.
 
 ## Canlı kod değişikliği için alıştırma
 
