@@ -126,7 +126,7 @@
   --portal-y: 44%;
   --portal-copy: 1;
   --travel: 0;
-  height: 270svh;
+  height: 240svh;
 }
 .world-portal .world-scene { position: sticky; top: 0; height: 100svh; }
 
@@ -212,7 +212,7 @@
   margin: 0;
   display: flex; flex-wrap: wrap; gap: 0 0.34em;
 }
-.world-path-word { display: inline-block; white-space: nowrap; }
+.world-path-word, .world-path-word > [data-from-letter] { display: inline-block; white-space: nowrap; }
 /* Asıl başlıkla (.world-section h2) aynı yazı; kopya yerine kayınca üst üste gelir */
 .world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; pointer-events: none; }
 /* Harf girdaptan onun renkleriyle çıkar, yerine otururken düz altına döner */
@@ -222,8 +222,10 @@
   background-clip: text;
   /* Harf aralığı eksi olduğu için zemin harfin kenarını kesmesin */
   padding-inline: .06em .14em; margin-inline: -.06em -.14em;
+  /* Öteki harfler "O"nun arkasından, içinden çıkar */
+  position: relative; z-index: 1;
 }
-.world-title-flight .world-path-word:not(:first-child), .world-title-flight .world-path-o + span { opacity: var(--with-letter, 0); }
+.world-title-flight [data-from-letter] { opacity: min(1, var(--with-letter, 0) * 5); scale: var(--with-letter, 0); }
 /* Bölüm, portalın son ekranının üzerine oturur: girdap bitince arada boş ekran
    kalmaz. Üst kenarı, sahne sonunda navbarın hemen altındadır (scroll-padding-top). */
 .world-after-portal { position: relative; z-index: 1; margin-top: calc(6.5rem - max(100svh, 40rem)); padding-top: clamp(1.5rem, 6svh, 4rem); }
@@ -419,7 +421,7 @@
   .world-projects { grid-auto-columns: clamp(16rem, 78vw, 30rem); }
 }
 @media (max-width: 720px) {
-  .world-portal { height: 240svh; }
+  .world-portal { height: 220svh; }
   .world-portal .world-scene { min-height: min(42rem, 100svh); }
   .world-after-portal { margin-top: calc(6.5rem - 100svh); }
   .world-portal .world-art { background-position: var(--portal-image-x, 84%) center; }

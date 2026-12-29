@@ -4,9 +4,9 @@ const TEXT = "Oyuna giden yol.";
 function PathTitleText() {
   return (
     <>
-      <span className="world-path-word" aria-hidden="true"><span className="world-path-o">O</span><span>yuna</span></span>
-      <span className="world-path-word" aria-hidden="true">giden</span>
-      <span className="world-path-word world-path-word-glow" aria-hidden="true">yol.</span>
+      <span className="world-path-word" aria-hidden="true"><span className="world-path-o">O</span><span data-from-letter>yuna</span></span>
+      <span className="world-path-word" aria-hidden="true" data-from-letter>giden</span>
+      <span className="world-path-word world-path-word-glow" aria-hidden="true" data-from-letter>yol.</span>
     </>
   );
 }

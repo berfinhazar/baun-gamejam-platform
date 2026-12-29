@@ -4,7 +4,7 @@
  * Kaydırdıkça girdabın içine girilir. En derine varınca hareket tersine döner:
  * girdap geri açılır ve başlıktaki "O" harfinin boş içinden çıkılır. Harf önce
  * ekrandan büyüktür, uzaklaştıkça ortada bütünüyle görünür, girdap içinde kalır.
- * Sonra yazının kalanıyla birlikte sola kayıp başlıktaki yerine oturur.
+ * Sola, başlıktaki yerine kayarken yazının kalanı da harfin içinden çıkar.
  *
  * Hareket eden başlık sahnenin içindeki bir kopyadır ve asıl başlığın sahne
  * sonundaki yerine göre ölçülür. Kaydırma sahne sonuna gelince kopya gizlenir,
@@ -19,22 +19,26 @@ export function ease(value: number, start: number, end: number) {
 }
 
 /** Girdabın en derin noktası, harfin ortada bütünüyle göründüğü ve yerine oturduğu an */
-const TURN = 0.5;
-const WHOLE = 0.8;
-const SETTLED = 0.96;
-/** Geri çıkarken girdap bu ilerlemeye kadar açılır; açılış ekranına dönmez. */
-const BACK = 0.6;
+const TURN = 0.58;
+const WHOLE = 0.79;
+const SETTLED = 0.89;
+/** Harf küçülmesini bitirmeden kaymaya başlar, ortada beklemez. */
+const SLIDE = 0.75;
+/** Geri çıkarken hafif sahne bu ilerlemeye kadar açılır; açılış ekranına dönmez. */
+const BACK = 0.35;
 
 export type Vortex = {
   /** Girdabın ilerlemesi: 0 açılış ekranı, 1 en derin nokta */
   at: number;
   /** O ana kadar varılan en derin nokta; merkezi ekranın ortasında tutar */
   deepest: number;
+  /** Girdaptan geri çıkış (0–1); halkalar bununla merkeze doğru uzaklaşır */
+  back: number;
 };
 
 export function vortexAt(progress: number): Vortex {
   const deepest = clamp(progress / TURN);
-  return { at: progress <= TURN ? deepest : mix(1, BACK, ease(progress, TURN, SETTLED)), deepest };
+  return { at: progress <= TURN ? deepest : mix(1, BACK, ease(progress, TURN, SETTLED)), deepest, back: clamp((progress - TURN) / (SETTLED - TURN)) };
 }
 
 export type Handoff = {
@@ -44,7 +48,7 @@ export type Handoff = {
 
 export function handoffAt(progress: number): Handoff {
   const at = clamp((progress - TURN) / (WHOLE - TURN));
-  return { out: 1 - (1 - at) ** 1.6, settle: ease(progress, WHOLE, SETTLED) };
+  return { out: 1 - (1 - at) ** 1.6, settle: ease(progress, SLIDE, SETTLED) };
 }
 
 /** Kalın "O"nun iç boşluğu ve çizgisinin ortası, harfin dış ölçüsüne oranla */
@@ -54,6 +58,7 @@ const STROKE = { x: 0.68, y: 0.76 };
 export function createHandoff(section: HTMLElement) {
   const stage = section.querySelector<HTMLElement>(".world-scene");
   const copy = section.querySelector<HTMLElement>("[data-title-flight]");
+  const others = copy ? [...copy.querySelectorAll<HTMLElement>("[data-from-letter]")] : [];
   const letter = copy?.querySelector<HTMLElement>(".world-path-o");
   const path = document.querySelector<HTMLElement>(".world-path");
   const title = path?.querySelector<HTMLElement>(".world-path-title");
@@ -83,6 +88,8 @@ export function createHandoff(section: HTMLElement) {
     const x = letter.offsetLeft + parseFloat(font.paddingLeft) + (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
     const y = baseline + (below - above) / 2;
     copy.style.transformOrigin = `${x}px ${y}px`;
+    // Öteki harfler "O"nun merkezinden büyüyerek çıkar
+    for (const part of others) part.style.transformOrigin = `${x - part.offsetLeft}px ${y - part.offsetTop}px`;
     rest = {
       x: left + x, y: top + y,
       rx: Math.max(1, (ink.actualBoundingBoxRight + ink.actualBoundingBoxLeft) / 2),
@@ -97,7 +104,7 @@ export function createHandoff(section: HTMLElement) {
     const started = progress > TURN;
     const { out, settle } = handoffAt(progress);
     path.style.setProperty("--path-title", landed ? "1" : "0");
-    page.style.setProperty("--path-rest", String(ease(progress, 0.9, 1)));
+    page.style.setProperty("--path-rest", String(ease(progress, 0.86, 0.98)));
     copy.style.visibility = started && !landed ? "visible" : "hidden";
 
     const width = stage.clientWidth;
@@ -111,7 +118,7 @@ export function createHandoff(section: HTMLElement) {
     const y = mix(height / 2, rest.y, settle);
     copy.style.transform = `translate(${x - rest.x}px, ${y - rest.y}px) scale(${scale})`;
     copy.style.setProperty("--tint", String(1 - ease(settle, 0.3, 1)));
-    copy.style.setProperty("--with-letter", String(ease(settle, 0.02, 0.4)));
+    copy.style.setProperty("--with-letter", String(ease(settle, 0, 0.6)));
 
     // Zemin harfin çizgisinin altından başlar, içinde girdap görünür
     const rx = rest.rx * STROKE.x * scale;
