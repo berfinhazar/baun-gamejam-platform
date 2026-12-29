@@ -71,6 +71,8 @@ Yetkiler rol, etkinlik, kaynak ve işlem durumu birlikte doğrulandığında ver
 
 ## Görsel konsept
 
+> Başlangıç önerisidir. Yayındaki sürüm gece mavisi ve altın renkleri kullanır.
+
 **Oyun dünyasına giriş.** Low-poly arazi ve parçacıklarla kurulan bir kamp haritası, etapları oyun menüsü gibi gösterir. Başlangıç tema paleti seed verisinde gece laciverdi `#0B1020`, yüzey `#151D32`, metin `#F1F5FF`, mint `#65F8BE` ve mor `#BCA4FF` olarak önerilir. Açık temada yüzey için `#F4F6FC`, metin için `#172034` kullanılır. Başlıkta Space Grotesk, gövdede Inter, zaman ve sürüm bilgilerinde IBM Plex Mono önerilir. Tema editörü izinli font ve bölüm tipleri sunar, metin ve yüzey kontrastını yayınlamadan önce denetler.
 
 | Sahne | Hareket ve davranış |
