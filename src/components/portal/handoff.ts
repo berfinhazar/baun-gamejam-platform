@@ -1,11 +1,11 @@
 /**
- * Girdaptan "Oyuna giden yol"a geçiş.
+ * Girdabın içinden "Oyuna giden yol"a geçiş.
  *
- * Sabitlenen sahnenin son bölümünde girdabın merkezinden altın bir halka çıkar,
- * içinden sonraki bölümün zemini açılır. Halka küçülüp başlığın "O" harfi olur,
- * kalan harfler halkanın içinden çıkıp yerine oturur.
+ * Girdabın ortasındaki yuvarlak açılır ve kaydırdıkça ekranı aşana kadar büyür;
+ * ziyaretçi içinden geçip öbür taraftaki bölüme çıkar. Başlık yuvarlağın
+ * ortasında, uzakta belirir, onunla aynı hızda yaklaşır ve sola, yerine kayar.
  *
- * Uçan başlık sahnenin içindeki bir kopyadır ve asıl başlığın sahne sonundaki
+ * Yaklaşan başlık sahnenin içindeki bir kopyadır ve asıl başlığın sahne sonundaki
  * yerine göre ölçülür. Kaydırma sahne sonuna gelince kopya gizlenir, aynı yerde
  * duran asıl başlık görünür.
  */
@@ -17,38 +17,31 @@ export function ease(value: number, start: number, end: number) {
   return at * at * (3 - 2 * at);
 }
 
-/**
- * Harfler halkadan bir şerit gibi, aralıkları bozulmadan çıkar. `offset` harfin
- * halkaya uzaklığı, `width` satırın son harfinin uzaklığı, `out` şeridin çıkan kısmı.
- */
-export function ribbon(offset: number, width: number, out: number, fade: number) {
-  return {
-    offset: Math.max(0, offset - (1 - out) * width),
-    shown: ease(out * (width + fade) - (width - offset), 0, fade),
-  };
-}
-
-/** Girdap bu ilerlemede tamamlanır; geçiş ondan biraz önce başlar. */
-const VORTEX_END = 0.7;
-const START = 0.58;
+/** Girdap bu ilerlemede tamamlanır; yuvarlak ondan önce açılmaya başlar. */
+const VORTEX_END = 0.82;
+const OPEN_START = 0.46;
+const OPEN_END = 0.86;
+/** Yuvarlağın ilk göründüğü andaki boyu, son boyuna oranla */
+const FAR = 0.03;
 
 /** Sahne ilerlemesinden girdabın kendi ilerlemesi (0–1) */
 export const vortexProgress = (progress: number) => clamp(progress / VORTEX_END);
 
 export type Handoff = {
-  /** Halkanın büyümesi, başlıktaki yerine gidişi ve zeminin açılması (0–1) */
-  grow: number; fly: number; open: number;
-  /** Başlığın ilk ve (dar ekranda) sonraki satırlarının halkadan çıkışı (0–1) */
-  lines: readonly [number, number];
+  /** Yuvarlağın boyu: 0 kapalı, 1 ekranın dışına taşmış */
+  hole: number;
+  /** Yuvarlağın ve başlığın belirmesi, başlığın yerine kayması (0–1) */
+  rim: number; title: number; settle: number;
 };
 
 export function handoffAt(progress: number): Handoff {
-  const at = clamp((progress - START) / (1 - START));
+  const at = clamp((progress - OPEN_START) / (OPEN_END - OPEN_START));
   return {
-    grow: ease(at, 0, 0.44),
-    fly: ease(at, 0.48, 0.94),
-    open: ease(at, 0.4, 0.76),
-    lines: [ease(at, 0.54, 0.97), ease(at, 0.68, 1)],
+    // Sabit hızla yaklaşan bir açıklık ekranda üstel büyür
+    hole: at === 0 ? 0 : FAR ** (1 - at),
+    rim: ease(at, 0, 0.16),
+    title: ease(at, 0.22, 0.5),
+    settle: ease(progress, 0.82, 0.985),
   };
 }
 
@@ -59,68 +52,50 @@ export function createHandoff(section: HTMLElement) {
   const title = path?.querySelector<HTMLElement>(".world-path-title");
   const page = section.parentElement;
   if (!stage || !copy || !path || !title || !page) return null;
-  const glyphs = [...copy.querySelectorAll<HTMLElement>("[data-glyph]")];
-  let rest: { x: number; y: number; width: number; height: number }[] = [];
+  const words = [...copy.querySelectorAll<HTMLElement>(".world-path-word")];
+  /** Yazının sahne sonundaki kutusu */
+  let rest = { left: 0, top: 0, width: 1, height: 1 };
   let last = -1;
 
   const measure = () => {
     const range = section.offsetHeight - stage.offsetHeight;
     const from = title.getBoundingClientRect();
     const scene = section.getBoundingClientRect();
-    copy.style.left = `${from.left - scene.left}px`;
-    copy.style.top = `${from.top - scene.top - range}px`;
+    const left = from.left - scene.left;
+    const top = from.top - scene.top - range;
+    copy.style.left = `${left}px`;
+    copy.style.top = `${top}px`;
     copy.style.width = `${from.width}px`;
-    // offset* değerleri uçuş sırasındaki transform'dan etkilenmez
-    rest = glyphs.map((glyph) => ({
-      x: copy.offsetLeft + glyph.offsetLeft + glyph.offsetWidth / 2,
-      y: copy.offsetTop + glyph.offsetTop + glyph.offsetHeight / 2,
-      width: glyph.offsetWidth, height: glyph.offsetHeight,
-    }));
+    // offset* değerleri transform'dan etkilenmez
+    rest = {
+      left, top, height: copy.offsetHeight,
+      width: Math.max(1, ...words.map((word) => word.offsetLeft + word.offsetWidth)),
+    };
     if (last >= 0) paint(last);
   };
 
   const paint = (progress: number) => {
     last = progress;
     const landed = progress >= 1;
-    const { grow, fly, open, lines } = handoffAt(progress);
+    const { hole, rim, title: shown, settle } = handoffAt(progress);
     path.style.setProperty("--path-title", landed ? "1" : "0");
-    page.style.setProperty("--path-rest", String(ease(progress, 0.92, 1)));
-    copy.style.visibility = landed || grow === 0 ? "hidden" : "visible";
+    page.style.setProperty("--path-rest", String(ease(progress, 0.9, 1)));
 
     const width = stage.clientWidth;
     const height = stage.clientHeight;
-    const ring = rest[0];
-    if (!ring) return;
-    // Harfin büyük hâli yaklaşık 0,73 em boyundadır, kutusu 0,96 em
-    const cap = ring.height * 0.76;
-    const full = Math.min(height * 0.56, width * 0.7) / cap;
-    const scale = mix(full * mix(0.03, 1, grow), 1, fly);
-    const x = mix(width / 2, ring.x, fly);
-    const y = mix(height / 2, ring.y, fly);
-    // Halka daire olarak doğar, yerine otururken harfin kendi biçimini alır
-    const round = mix(1.1, 1, fly);
-    const radius = (cap * full * mix(0.03, 1, grow)) / 2;
-    const reach = Math.hypot(width, height) * 0.62;
-    stage.style.setProperty("--hole", `${grow === 0 ? 0 : mix(radius * 0.86, reach, open)}px`);
-    stage.style.setProperty("--hole-edge", `${mix(radius * 0.12, reach * 0.18, open)}px`);
-    stage.style.setProperty("--hole-on", grow === 0 ? "0" : "1");
-    copy.style.setProperty("--glow", String(1 - ease(fly, 0.5, 1)));
+    const reach = Math.hypot(width, height) * 0.56;
+    stage.style.setProperty("--hole", `${hole * reach}px`);
+    stage.style.setProperty("--hole-on", String(rim));
+    stage.style.setProperty("--hole-turn", `${progress * 540}deg`);
 
-    glyphs.forEach((glyph, index) => {
-      const own = rest[index];
-      if (index === 0) {
-        glyph.style.opacity = String(ease(grow, 0, 0.12));
-        glyph.style.transform = `translate(${x - own.x}px, ${y - own.y}px) scale(${scale * round}, ${scale})`;
-        return;
-      }
-      const below = own.y - ring.y > ring.height / 2;
-      const width = Math.max(...rest.filter(({ y: line }) => Math.abs(line - own.y) < 1).map(({ x: end }) => end - ring.x));
-      const { offset, shown } = ribbon(own.x - ring.x, width, lines[below ? 1 : 0], ring.width * 0.55);
-      const toX = x + offset * scale;
-      const toY = y + (own.y - ring.y) * scale * shown;
-      glyph.style.opacity = String(shown);
-      glyph.style.transform = `translate(${toX - own.x}px, ${toY - own.y}px) scale(${scale * mix(0.35, 1, shown)})`;
-    });
+    // Başlık yuvarlakla aynı oranda büyür, bu yüzden hep onun içinde kalır
+    const near = Math.min(1.3, (width * 0.82) / rest.width);
+    const scale = mix(near * hole, 1, settle);
+    const x = mix(width / 2 - (rest.width * scale) / 2, rest.left, settle);
+    const y = mix(height / 2 - (rest.height * scale) / 2, rest.top, settle);
+    copy.style.visibility = landed || shown === 0 ? "hidden" : "visible";
+    copy.style.opacity = String(shown);
+    copy.style.transform = `translate(${x - rest.left}px, ${y - rest.top}px) scale(${scale})`;
   };
 
   const size = new ResizeObserver(measure);
@@ -135,7 +110,7 @@ export function createHandoff(section: HTMLElement) {
       copy.style.visibility = "hidden";
       path.style.removeProperty("--path-title");
       page.style.removeProperty("--path-rest");
-      for (const name of ["--hole", "--hole-edge", "--hole-on"]) stage.style.removeProperty(name);
+      for (const name of ["--hole", "--hole-on", "--hole-turn"]) stage.style.removeProperty(name);
     },
   };
 }

@@ -37,7 +37,7 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await expect(sound).toHaveAttribute("aria-pressed", "false");
 });
 
-test("girdap bitince başlık, uçan kopyasıyla aynı yere oturur ve arada boş ekran kalmaz", async ({ page }) => {
+test("girdap bitince başlık, yaklaşan kopyasıyla aynı yere oturur ve arada boş ekran kalmaz", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "networkidle" });
   const title = page.getByRole("heading", { name: "Oyuna giden yol." });
@@ -53,7 +53,7 @@ test("girdap bitince başlık, uçan kopyasıyla aynı yere oturur ve arada boş
   await expect(title).toHaveCSS("opacity", "1");
   await expect(page.locator("[data-title-flight]")).toBeHidden();
   const [landed, real] = await page.evaluate(() => ["[data-title-flight]", "h2.world-path-title"].map((from) => {
-    const { x, y } = document.querySelector(`${from} [data-glyph]:last-child`)!.getBoundingClientRect();
+    const { x, y } = document.querySelector(`${from} .world-path-word:last-child`)!.getBoundingClientRect();
     return { x, y };
   }));
   expect(Math.abs(landed.x - real.x)).toBeLessThan(1);

@@ -62,7 +62,7 @@ export function WorldPath({ children }: { children?: React.ReactNode }) {
         const natural = trigger.getBoundingClientRect().top + window.scrollY - window.innerHeight * line;
         if (!scene || !stage) return natural;
         const range = scene.offsetHeight - stage.offsetHeight;
-        return Math.max(natural, scene.getBoundingClientRect().top + window.scrollY + range * 0.93);
+        return Math.max(natural, scene.getBoundingClientRect().top + window.scrollY + range * 0.87);
       };
 
       const ctx = gsap.context(() => {

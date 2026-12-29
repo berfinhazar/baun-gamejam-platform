@@ -173,10 +173,16 @@
 .world-portal .world-hud:focus-within { opacity: 1; z-index: 3; }
 .world-blackout {
   position: absolute; inset: 0; z-index: 2;
-  /* Halkanın içinden açılan zemin (bkz. portal/handoff.ts) */
+  /* Girdabın ortasında açılan yuvarlak ve içinden görünen zemin (bkz. portal/handoff.ts) */
   opacity: var(--hole-on, 0);
-  background: radial-gradient(circle, var(--world-bg) calc(var(--hole, 0px) - var(--hole-edge, 0px)), transparent var(--hole, 0px));
+  background: radial-gradient(circle, var(--world-bg) calc(var(--hole, 0px) * .9), color-mix(in srgb, var(--world-bg) 55%, transparent) var(--hole, 0px), transparent calc(var(--hole, 0px) * 1.7));
   pointer-events: none;
+}
+/* Yuvarlağın kenarı girdabın renklerini taşır ve onunla birlikte döner */
+.world-blackout::after {
+  content: ""; position: absolute; inset: 0;
+  background: conic-gradient(from var(--hole-turn, 0deg), #e8b968, #f3d79b 16%, #b59a68 30%, #7f97a6 44%, #c9ab72 58%, #f0cd88 74%, #a99a7c 88%, #e8b968);
+  mask-image: radial-gradient(circle, transparent calc(var(--hole, 0px) * .9), #000 var(--hole, 0px), #000 calc(var(--hole, 0px) * 1.1), rgb(0 0 0 / .35) calc(var(--hole, 0px) * 1.24), transparent calc(var(--hole, 0px) * 1.6));
 }
 
 /* ==========================================================================
@@ -198,24 +204,8 @@
   display: flex; flex-wrap: wrap; gap: 0 0.34em;
 }
 .world-path-word { display: inline-block; white-space: nowrap; }
-.world-path-word > span { display: inline-block; }
-.world-path-ring { color: var(--world-hot); }
-/* Asıl başlıkla (.world-section h2) aynı yazı; harfler yerine oturunca üst üste gelir */
-.world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; pointer-events: none; }
-/* Halka önce girdabın renklerini taşır, yerine otururken düz altına döner */
-.world-title-flight .world-path-ring {
-  color: color-mix(in srgb, var(--world-hot) calc(100% - var(--glow, 0) * 100%), transparent);
-  background: conic-gradient(from 200deg, #e8b968, #f3d79b 16%, #b59a68 30%, #7f97a6 44%, #c9ab72 58%, #f0cd88 74%, #a99a7c 88%, #e8b968);
-  background-clip: text;
-  /* Harf aralığı eksi olduğu için zemin harfin sağ kenarını kesmesin */
-  padding-inline: .06em .12em;
-  margin-inline: -.06em -.12em;
-  /* Öteki harfler halkanın arkasından, deliğinden geçerek çıkar */
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 0 .07em color-mix(in srgb, var(--world-hot) calc(var(--glow, 0) * 60%), transparent));
-}
-
+/* Asıl başlıkla (.world-section h2) aynı yazı; kopya yerine kayınca üst üste gelir */
+.world-title-flight { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; position: absolute; z-index: 3; visibility: hidden; transform-origin: 0 0; pointer-events: none; }
 /* Bölüm, portalın son ekranının üzerine oturur: girdap bitince arada boş ekran
    kalmaz. Üst kenarı, sahne sonunda navbarın hemen altındadır (scroll-padding-top). */
 .world-after-portal { position: relative; z-index: 1; margin-top: calc(6.5rem - max(100svh, 40rem)); padding-top: clamp(1.5rem, 6svh, 4rem); }
