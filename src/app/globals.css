@@ -316,6 +316,9 @@ body {
 .selection-candidate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
 .selection-priority { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.7rem; }
 .selection-priority span { border: 1px solid var(--world-border); padding: 0.3rem 0.6rem; }
+.site .card .candidate-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: end; margin-top: 0; }
+.candidate-filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.candidate-count { margin-block: 1rem; }
 .selection-pages { display: flex; gap: 1rem; flex-wrap: wrap; }
 .selection-criteria { display: grid; gap: 0.85rem; padding: 0; border: 0; }
 .selection-criteria legend { margin-bottom: 0.35rem; font-weight: 750; }
@@ -506,7 +509,7 @@ body {
 .review-hints h3 { font-size: 1rem; color: var(--world-purple); margin-bottom: .65rem; }
 .review-hints small { display: block; margin-top: .7rem; color: var(--world-muted); }
 .review-hints .list { margin-block: .5rem; }
-.site #adaylar, .site #liste { scroll-margin-top: 2rem; }
+.site #adaylar, .site #liste, .site #sonuc { scroll-margin-top: 2rem; }
 
 /* --- Etkinlik yönetimi gezinmesi ---------------------------------------- */
 .site .event-nav { border-block: 1px solid var(--world-border); }

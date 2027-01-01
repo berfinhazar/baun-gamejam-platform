@@ -13,6 +13,7 @@ test("Organizatör aday listesini birleşik filtrelerle daraltabilir", async ({ 
   await page.getByLabel("Sınıf", { exact: true }).fill("20");
   await page.getByRole("button", { name: "Filtrele" }).click();
   await expect(page).toHaveURL(/unscored=1/);
-  await expect(page.getByText("Başvuru bulunamadı.")).toBeVisible();
+  await expect(page.getByText("Bu filtreye uyan başvuru yok.")).toBeInViewport();
+  await expect(page.getByRole("status").filter({ hasText: "0 aday bulundu" })).toBeInViewport();
   await expect(page.getByRole("combobox", { name: /Öğrencilik belgesi/ })).toHaveValue("pending");
 });

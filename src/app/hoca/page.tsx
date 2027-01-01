@@ -10,6 +10,9 @@ import { demoEnabled, teacherAccount } from "../../modules/identity/demo";
 import { getDb } from "../../db/client";
 import { applications, eventRoles, events } from "../../db/schema";
 
+/** Filled events from the demo seed that only show what the other screens look like. */
+const sampleEvents = ["demo-egitim", "demo-arsiv"];
+
 export default async function TeacherPage() {
   const actor = await getActor(await headers());
   const sample = teacherAccount();
@@ -30,12 +33,19 @@ export default async function TeacherPage() {
     <Link href="/giris" className="underline">Hoca değilim, genel girişe dön</Link>
   </AccessFrame></Shell>;
 
-  const rows = await getDb().select({ id: events.id, title: events.title, total: count(applications.id),
+  const rows = await getDb().select({ id: events.id, slug: events.slug, title: events.title, total: count(applications.id),
     finalized: events.selectionFinalizedAt, status: events.status })
     .from(events).innerJoin(eventRoles, eq(eventRoles.eventId, events.id))
     .leftJoin(applications, eq(applications.eventId, events.id))
     .where(and(eq(eventRoles.userId, actor.userId), eq(eventRoles.role, "organizer"), isNull(eventRoles.revokedAt)))
     .groupBy(events.id).orderBy(desc(count(applications.id)), desc(events.year), events.title);
+  const isSample = (slug: string) => demoEnabled() && sampleEvents.includes(slug);
+  const card = (row: (typeof rows)[number]) => <section className="card stack" key={row.id}>
+    <p className="kicker">{row.total} başvuru · {row.finalized ? "Kesinleşti" : row.status === "archived" ? "Arşiv" : "İnceleme"}</p>
+    <h2>{row.title}</h2>
+    {row.status === "published" && <Link className="button" href={`/panel/etkinlikler/${row.id}/siralama`}>Sıralı listeyi aç ve seç ↗</Link>}
+    <Link className={row.status === "published" ? "world-text-link" : "button"} href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
+  </section>;
   return <Shell signedIn>
     <header className="dashboard-banner">
       <p className="kicker">Hoca paneli · {demoEnabled() ? "Organizatör" : actor.name}</p>
@@ -43,13 +53,12 @@ export default async function TeacherPage() {
       <p>Adayları iyiden kötüye sıralanmış listede incele, uygun bulduklarını onayla. Kabul e-postası onayından sonra gönderilir.</p>
     </header>
     {!rows.length && <p>Bu hesapta başvuru inceleme yetkisi yok. Etkinlikte organizatör yetkisi gerekiyor.</p>}
-    <div className="grid-cards">{rows.map(row => <section className="card stack" key={row.id}>
-      <p className="kicker">{row.total} başvuru · {row.finalized ? "Kesinleşti" : row.status === "archived" ? "Arşiv" : "İnceleme"}</p>
-      <h2>{row.title}</h2>
-      {row.status === "published" && <Link className="button" href={`/panel/etkinlikler/${row.id}/siralama`}>Sıralı listeyi aç ve seç ↗</Link>}
-      <Link className={row.status === "published" ? "world-text-link" : "button"} href={`/panel/etkinlikler/${row.id}/basvurular#adaylar`}>Başvuruları incele ↗</Link>
-      <Link className="world-text-link" href={`/panel/etkinlikler/${row.id}/basvurular?preview=1#liste`}>Asil ve yedek listesi ↗</Link>
-    </section>)}</div>
+    <div className="grid-cards">{rows.filter(row => !isSample(row.slug)).map(card)}</div>
+    {rows.some(row => isSample(row.slug)) && <section className="stack" aria-labelledby="ornek-etkinlikler">
+      <h2 id="ornek-etkinlikler">Örnek etkinlikler</h2>
+      <p>Takım, jüri, bütçe ve arşiv ekranlarını dolu göstermek için hazırlandı. Başvuruları kurgudur, değerlendirmen gerekmez.</p>
+      <div className="grid-cards">{rows.filter(row => isSample(row.slug)).map(card)}</div>
+    </section>}
     <AuthForm endpoint="/api/auth/sign-out" submit="Hesap değiştir" destination="/hoca" secondary fields={[]} />
   </Shell>;
 }
