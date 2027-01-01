@@ -39,7 +39,7 @@
 .world-hud a span { color: var(--world-hot); }
 .world-section { padding-block: clamp(3rem, 10vw, 9rem); }
 .world-section-head { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem; margin-bottom: clamp(1.5rem, 4vw, 3rem); }
-.world-section h2 { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; font-weight: 880; margin-top: 1rem; }
+:is(.world-section, .home-archive) h2 { font-size: clamp(2.85rem, 8vw, 7.5rem); line-height: .97; letter-spacing: -.075em; font-weight: 880; margin-top: 1rem; }
 .world-text-link { color: var(--world-purple); text-decoration: underline; text-underline-offset: .35em; display: inline-flex; align-items: center; min-height: 44px; }
 .world-project h3 { font-size: clamp(1.4rem, 3vw, 2.35rem); font-weight: 830; line-height: 1.1; margin-block: .75rem; overflow-wrap: anywhere; }
 .world-gallery { border-block: 1px solid var(--world-border); background: radial-gradient(ellipse at 70% 0%,#1e272e,transparent 67%); }
@@ -483,3 +483,26 @@
   .world-portal { height: 100svh; }
   .world-after-portal { margin-top: 0; }
 }
+
+/* Ana sayfadaki arşiv bölümü: kaydırdıkça harabenin kapısı iki yana açılır */
+.home-archive { padding-bottom: clamp(3rem, 8vw, 7rem); }
+.home-archive-gate { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(24rem, 82svh, 46rem); padding-block: 7rem clamp(5rem, 10vw, 8rem); }
+.home-archive-gate .world-section-head { margin-bottom: 0; }
+.home-archive-art {
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg, var(--world-bg) 2%, transparent 55%), linear-gradient(180deg, var(--world-bg), transparent 22%),
+    linear-gradient(90deg, #0c1116e0, #0c111640 60%, transparent), url("/world/archive.webp") 65% 48% / cover;
+}
+.home-archive-list { position: relative; margin-top: calc(-1 * clamp(2.5rem, 6vw, 5rem)); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-archive-gate { view-timeline: --gate block; }
+    .home-archive-art { animation: archive-gate linear both; animation-timeline: --gate; animation-range: entry 15% cover 52%; }
+    .home-archive-gate .world-section-head { animation: archive-rise linear both; animation-timeline: --gate; animation-range: entry 55% cover 50%; }
+    .home-archive-list .archive-grid > li { animation: archive-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    .home-archive-list .archive-grid > li:nth-child(3n + 2) { animation-range: entry 8% entry 53%; }
+    .home-archive-list .archive-grid > li:nth-child(3n) { animation-range: entry 16% entry 61%; }
+  }
+}
+@keyframes archive-gate { from { clip-path: inset(8% 50% 0); } to { clip-path: inset(0); } }
+@keyframes archive-rise { from { opacity: 0; translate: 0 4rem; } to { opacity: 1; translate: 0 0; } }

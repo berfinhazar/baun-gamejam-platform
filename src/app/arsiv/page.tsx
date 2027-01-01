@@ -1,39 +1,16 @@
-import { editions, findEditions } from "../../modules/events/editions";
-import { and, desc, eq, ilike, lte, ne } from "drizzle-orm";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { ArchiveGrid } from "../../components/archive-grid";
 import { SiteNav } from "../../components/site-nav";
+import { getArchive } from "../../modules/events/archive";
 import { hasSession } from "../../modules/identity/access";
-import { getDb } from "../../db/client";
-import { archivePublications, events, themeVersions } from "../../db/schema";
-import { parsePalette } from "../../theme/tokens";
 import "../world.css";
 
 export default async function ArchivePage({ searchParams }: { searchParams: Promise<{ year?: string; q?: string }> }) {
   const { year: raw, q } = await searchParams;
   const year = typeof raw === "string" && /^\d{4}$/.test(raw) ? Number(raw) : undefined;
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
-  const db = process.env.DATABASE_URL ? getDb() : null;
-  const signedIn = await hasSession();
-  const now = new Date();
-  const visible = and(eq(events.status, "archived"), lte(archivePublications.publishedAt, now));
-  const [archived, years] = db ? await Promise.all([
-    db.select({ slug: events.slug, title: events.title, year: events.year, location: events.location,
-      description: events.description, palette: themeVersions.palette, snapshot: archivePublications.snapshot }).from(events)
-      .innerJoin(archivePublications, eq(archivePublications.eventId, events.id))
-      .innerJoin(themeVersions, eq(themeVersions.id, archivePublications.themeVersionId))
-      .where(and(visible, year ? eq(events.year, year) : undefined,
-        search ? ilike(events.title, `%${search.replace(/[\\%_]/g, "\\$&")}%`) : undefined))
-      .orderBy(desc(events.year), desc(archivePublications.publishedAt)).limit(100),
-    db.selectDistinct({ year: events.year }).from(events)
-      .innerJoin(archivePublications, eq(archivePublications.eventId, events.id))
-      .where(and(visible, ne(events.slug, "demo-arsiv"))).orderBy(desc(events.year)),
-  ]) : [[], []];
-
-  const history = findEditions(year, search);
-  const filters = [...new Set([...editions, ...years].map(item => item.year))].sort((a, b) => b - a);
-  const liveArchive = archived.filter(event => event.slug !== "demo-arsiv");
-  const playground = archived.find(event => event.slug === "demo-arsiv");
+  const [{ history, liveArchive, playground, years: filters }, signedIn] =
+    await Promise.all([getArchive({ year, search }), hasSession()]);
   return <div className="game-world archive-world">
     <a href="#arsiv-icerigi" className="skip-link">İçeriğe geç</a>
     <SiteNav overlay signedIn={signedIn} />
@@ -56,36 +33,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
           <button className="world-cta">Filtrele <span aria-hidden="true">↗</span></button>
           {(search || year) && <Link className="world-text-link" href="/arsiv">Temizle</Link>}
         </form>
-        {history.length + liveArchive.length > 0 ? <ul className="archive-grid">
-          {history.map(edition => <li key={edition.year}>
-            <Link className="archive-card" data-art={edition.art} href={`/arsiv/${edition.year}`}>
-              <span className="archive-card-art" aria-hidden="true" />
-              <span className="archive-card-year">{edition.year}</span>
-              <div className="archive-card-info">
-                <p>{edition.dates}</p>
-                <h3>{edition.title}</h3>
-                <p>{edition.highlight}</p>
-                <span className="archive-card-action">Etkinliği incele ↗</span>
-              </div>
-            </Link>
-          </li>)}
-          {liveArchive.map((event) => {
-            const palette = parsePalette(event.palette);
-            const snapshot = event.snapshot;
-            const count = typeof snapshot === "object" && snapshot !== null && "games" in snapshot && Array.isArray(snapshot.games) ? snapshot.games.length : 0;
-            return <li key={event.slug}>
-              <Link className="archive-card" style={{ "--archive-accent": palette?.accent ?? "#e8b968" } as CSSProperties} href={`/etkinlik/${event.slug}`}>
-                <span className="archive-card-art" aria-hidden="true" />
-                <span className="archive-card-year">{event.year}</span>
-                <div className="archive-card-info">
-                  <p>{event.location}{count > 0 ? ` · ${count} oyun` : ""}</p>
-                  <h3>{event.title}</h3>
-                  <span className="archive-card-action">Etkinliği aç <span aria-hidden="true">↗</span></span>
-                </div>
-              </Link>
-            </li>;
-          })}
-        </ul> : <div className="archive-no-results">
+        {history.length + liveArchive.length > 0 ? <ArchiveGrid history={history} liveArchive={liveArchive} /> : <div className="archive-no-results">
           <strong>{search || year ? "Bu filtrelere uyan etkinlik yok." : "Henüz arşivlenmiş etkinlik yok."}</strong>
           {search || year
             ? <Link className="world-text-link" href="/arsiv">Tüm etkinlikleri göster</Link>

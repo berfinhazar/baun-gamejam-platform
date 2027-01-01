@@ -29,7 +29,12 @@ test("geniş ekranda bölüm, renk ve ses kaydırmayla değişir", async ({ page
   await expect(page.locator("#basvuru").getByRole("heading", { level: 2 }).first()).toBeInViewport();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
+  // Arşiv de ana sayfanın bir bölümüdür; aramalı tam liste kendi sayfasında kalır
   await links.getByRole("link", { name: "Arşiv" }).click();
+  await expect(links.getByRole("link", { name: "Arşiv" })).toHaveAttribute("aria-current", "location");
+  await expect(sound).toContainText("Eski harabe");
+  await expect(page.getByRole("heading", { name: "Geçmişin izleri." })).toBeInViewport();
+  await page.locator("#arsiv").getByRole("link", { name: "Arşivde ara" }).click();
   await expect(page).toHaveURL(/\/arsiv$/u);
   await expect(links.getByRole("link", { name: "Arşiv" })).toHaveAttribute("aria-current", "page");
   await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -131,5 +136,7 @@ test("hareket azaltıldığında menü ve gezinme çalışır", async ({ page })
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Menü" }).click();
   await page.getByRole("dialog", { name: "Menü" }).getByRole("link", { name: "Arşiv" }).click();
-  await expect(page).toHaveURL(/\/arsiv$/u);
+  await expect(page).toHaveURL(/#arsiv$/u);
+  await expect(page.getByRole("heading", { name: "Geçmişin izleri." })).toBeInViewport();
+  await expect(page.locator("#arsiv .archive-card")).not.toHaveCount(0);
 });

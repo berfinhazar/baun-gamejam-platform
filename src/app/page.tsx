@@ -1,12 +1,14 @@
 import { demoEnabled } from "../modules/identity/demo";
 
 import Link from "next/link";
+import { ArchiveGrid } from "../components/archive-grid";
 import { ProjectRail } from "../components/project-rail";
 import ApplyPage from "./etkinlik/[slug]/basvuru/page";
 import { SiteNav } from "../components/site-nav";
 import { WorldPortal } from "../components/world-portal";
 import { PathTitleFlight } from "../components/path-title";
 import { WorldPath } from "../components/world-path";
+import { getArchive } from "../modules/events/archive";
 import { hasSession } from "../modules/identity/access";
 import { getPublicEvent, getPublicShowcase } from "../theme/public-event";
 import { themeStyle } from "../theme/theme";
@@ -15,7 +17,7 @@ import "./world.css";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [event, signedIn] = await Promise.all([getPublicEvent(), hasSession()]);
+  const [event, signedIn, archive] = await Promise.all([getPublicEvent(), hasSession(), getArchive()]);
   const { applicationOpen, projects } = await getPublicShowcase(event?.id);
   const historical = demoEnabled() && event?.slug === "demo-basvuru";
   const eventUrl = historical ? "/arsiv/2026" : event ? `/etkinlik/${event.slug}` : undefined;
@@ -93,9 +95,6 @@ export default async function HomePage() {
                 </p>
                 <h2>Oyun vitrini.</h2>
               </div>
-              <Link href="/arsiv" className="world-text-link">
-                Etkinlik arşivi ↗
-              </Link>
             </div>
             {projects.length > 0 ? (
               <ProjectRail>
@@ -129,6 +128,27 @@ export default async function HomePage() {
                 </li>
               </ProjectRail>
             )}
+          </div>
+        </section>
+
+        <section className="home-archive" id="arsiv" aria-labelledby="archive-title">
+          <div className="home-archive-gate">
+            <div className="home-archive-art" aria-hidden="true" />
+            <div className="world-width world-section-head">
+              <div>
+                <p className="world-kicker">
+                  <span /> ARŞİV
+                </p>
+                <h2 id="archive-title">Geçmişin izleri.</h2>
+                <p className="world-description">Önceki kamplar, oyunlar ve yarışma sonuçları.</p>
+              </div>
+              <Link href="/arsiv" className="world-text-link">
+                Arşivde ara ↗
+              </Link>
+            </div>
+          </div>
+          <div className="world-width home-archive-list">
+            <ArchiveGrid history={archive.history} liveArchive={archive.liveArchive.slice(0, 3)} />
           </div>
         </section>
 
