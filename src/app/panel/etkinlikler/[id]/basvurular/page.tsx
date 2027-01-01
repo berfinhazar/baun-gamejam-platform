@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -67,7 +67,20 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
   const total = sql<number>`coalesce(${summary.score}, 0)
     + case when ${classMatches} then ${selection?.rule.classBonus ?? 0}::integer else 0 end
     + case when ${previous} and ${hasRejectionPriority} then ${selection?.rule.rejectionBonus ?? 0}::integer else 0 end`.mapWith(Number);
-  const [candidates, deliveries] = await Promise.all([
+  const matching = and(
+    eq(applications.eventId, id),
+    category.success ? eq(applications.categoryId, category.data) : undefined,
+    year.success ? eq(applications.classYear, year.data) : undefined,
+    minGpa.success ? gte(applications.gpa, String(minGpa.data)) : undefined,
+    maxGpa.success ? lte(applications.gpa, String(maxGpa.data)) : undefined,
+    status.success ? eq(applications.status, status.data) : undefined,
+    evidence.success ? eq(verification, evidence.data) : undefined,
+    filters.previous === "1" ? previous : undefined,
+    filters.unscored === "1" ? isNull(summary.score) : undefined,
+    faculty.success ? eq(departments.facultyId, faculty.data) : undefined,
+    department.success ? eq(applications.departmentId, department.data) : undefined,
+  );
+  const [candidates, deliveries, [{ found }]] = await Promise.all([
     db.select({
       discarded: sql<boolean>`exists (select 1 from files f where f.id = ${applications.transcriptId} and f.storage_key like 'discarded/%')`,
       evidence: verification, id: applications.id, name: applications.fullName, email: applications.email, status: applications.status,
@@ -77,19 +90,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
       .leftJoin(summary, eq(summary.applicationId, applications.id))
       .innerJoin(departments, eq(departments.id, applications.departmentId))
       .innerJoin(faculties, eq(faculties.id, departments.facultyId))
-      .where(and(
-        eq(applications.eventId, id),
-        category.success ? eq(applications.categoryId, category.data) : undefined,
-        year.success ? eq(applications.classYear, year.data) : undefined,
-        minGpa.success ? gte(applications.gpa, String(minGpa.data)) : undefined,
-        maxGpa.success ? lte(applications.gpa, String(maxGpa.data)) : undefined,
-        status.success ? eq(applications.status, status.data) : undefined,
-        evidence.success ? eq(verification, evidence.data) : undefined,
-        filters.previous === "1" ? previous : undefined,
-        filters.unscored === "1" ? isNull(summary.score) : undefined,
-        faculty.success ? eq(departments.facultyId, faculty.data) : undefined,
-        department.success ? eq(applications.departmentId, department.data) : undefined,
-      ))
+      .where(matching)
       .orderBy(desc(inArray(applications.status, ["submitted", "under_review", "waitlisted"])),
         desc(sql`${summary.score} is not null`), desc(total),
         ...(selection?.rule.tieBreak === "gpa" ? [desc(applications.gpa)] : []),
@@ -97,7 +98,10 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     db.select({ applicationId: invitations.applicationId, status: outboxMessages.state })
       .from(outboxMessages).innerJoin(invitations, eq(invitations.id, outboxMessages.invitationId))
       .where(eq(outboxMessages.eventId, id)).orderBy(desc(outboxMessages.availableAt)).limit(100),
+    db.select({ found: count() }).from(applications).leftJoin(summary, eq(summary.applicationId, applications.id))
+      .innerJoin(departments, eq(departments.id, applications.departmentId)).where(matching),
   ]);
+  const filtered = Object.entries(filters).some(([key, value]) => value && !["preview", "page"].includes(key));
   const own = selection ? await ownScores(id, selection.rule.id, actor.userId, candidates.slice(0, 20).map(row => row.id)) : [];
   const pending = candidates.slice(0, 20).filter(c => ["submitted","under_review","waitlisted"].includes(c.status) && (c.average == null || c.evidence !== "verified"));
   const texts = pending.length ? await db.select({
@@ -118,7 +122,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
     for (const key of ["year", "minGpa", "maxGpa", "status", "evidence", "previous", "unscored"] as const) {
       if (filters[key]) query.set(key, filters[key]);
     }
-    return `?${query}`;
+    return `?${query}#sonuc`;
   };
 
   return <Shell signedIn>
@@ -150,33 +154,6 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
       </section>
       <section className="card"><h2>Sıralama ve kontenjan</h2>
         <p>Puanlanan adaylar arasında ortalama puana geçerli bonuslar eklenir. Eşit puanda {selection?.rule.tieBreak === "gpa" ? "yüksek GNO, ardından erken başvuru" : "erken başvuru"} önceliklidir. Son karar gerekçeli olarak kaydedilir.</p>
-        <form className="form"><label>Kategori<select name="category" defaultValue={category.success ? category.data : ""}>
-          <option value="">Tüm kategoriler</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.capacity} kişilik kontenjan</option>)}
-        </select></label>
-          <label>Fakülte<select name="faculty" defaultValue={faculty.success ? faculty.data : ""}>
-            <option value="">Tüm fakülteler</option>
-            {facultyOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></label>
-          <label>Bölüm<select name="department" defaultValue={department.success ? department.data : ""}>
-            <option value="">Tüm bölümler</option>
-            {departmentOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.faculty}</option>)}
-          </select></label>
-          <label>Sınıf<input type="number" name="year" min="1" max="20" defaultValue={filters.year} /></label>
-          <label>En düşük GNO<input type="number" name="minGpa" min="0" max="4" step="any" defaultValue={filters.minGpa} /></label>
-          <label>En yüksek GNO<input type="number" name="maxGpa" min="0" max="4" step="any" defaultValue={filters.maxGpa} /></label>
-          <label>Başvuru durumu<select name="status" defaultValue={filters.status}>
-            <option value="">Tümü</option><option value="submitted">Gönderildi</option><option value="under_review">İncelemede</option>
-            <option value="accepted">Kabul edildi</option><option value="rejected">Reddedildi</option>
-            <option value="waitlisted">Yedek</option><option value="withdrawn">Geri çekildi</option>
-          </select></label>
-          <label>Öğrencilik belgesi<select name="evidence" defaultValue={filters.evidence}>
-            <option value="">Tümü</option><option value="pending">İncelenmedi</option><option value="verified">Doğrulandı</option>
-            <option value="additional_evidence">Ek belge istendi</option><option value="rejected">Reddedildi</option>
-          </select></label>
-          <label className="check"><input type="checkbox" name="previous" value="1" defaultChecked={filters.previous === "1"} />Geçmişte ret alanlar</label>
-          <label className="check"><input type="checkbox" name="unscored" value="1" defaultChecked={filters.unscored === "1"} />Henüz puanlanmamış olanlar</label>
-          <button className="button button-secondary">Filtrele</button>
-        </form>
         <a href={`/api/adaylar/${id}`}>Tüm adayları CSV olarak indir</a>
       </section>
     </div>
@@ -185,7 +162,7 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
       {event.finalized ? <p>Liste {event.finalized.toLocaleString("tr-TR")} tarihinde kesinleşti. Başvuru ve puan değişiklikleri kapalı. Boşalan yerlere aynı kategoriden sıradaki yedek davet edilir.</p>
         : locked ? <p>Yalnızca yayındaki etkinliklerde seçim yapılabilir.</p>
         : !preview ? <>
-          <p>Önizleme tüm kategorileri kapsar. Filtreler sıralamayı etkilemez. Mevcut davetler ve onaylar kontenjandan düşülür.</p>
+          <p>Yalnızca elle verilen puanlar sayılır, yapay zekâ puanları sayılmaz. Önizleme tüm kategorileri kapsar. Mevcut davetler ve onaylar kontenjandan düşülür.</p>
           <Link className="button" href="?preview=1#liste">Asil ve yedek listesini önizle</Link>
         </> : typeof preview === "string" ? <p>{preview}</p> : <>
           {preview.groups.map(group => <div key={group.id}>
@@ -210,14 +187,48 @@ export default async function ApplicationsPage({ params, searchParams }: Props) 
         </>}
     </section>
     <h2 id="adaylar">Başvurular</h2>
-    {!!queue.length && !locked && <section className="card stack">
-      <h3>Ön inceleme sırası</h3>
+    <section className="card stack" aria-label="Başvuruları filtrele">
+      <form className="form candidate-filters" action="#sonuc">
+        <label>Kategori<select name="category" defaultValue={category.success ? category.data : ""}>
+          <option value="">Tüm kategoriler</option>
+          {categories.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.capacity} kişilik kontenjan</option>)}
+        </select></label>
+        <label>Fakülte<select name="faculty" defaultValue={faculty.success ? faculty.data : ""}>
+          <option value="">Tüm fakülteler</option>
+          {facultyOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+        <label>Bölüm<select name="department" defaultValue={department.success ? department.data : ""}>
+          <option value="">Tüm bölümler</option>
+          {departmentOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.faculty}</option>)}
+        </select></label>
+        <label>Sınıf<input type="number" name="year" min="1" max="20" defaultValue={filters.year} /></label>
+        <label>En düşük GNO<input type="number" name="minGpa" min="0" max="4" step="any" defaultValue={filters.minGpa} /></label>
+        <label>En yüksek GNO<input type="number" name="maxGpa" min="0" max="4" step="any" defaultValue={filters.maxGpa} /></label>
+        <label>Başvuru durumu<select name="status" defaultValue={filters.status}>
+          <option value="">Tümü</option><option value="submitted">Gönderildi</option><option value="under_review">İncelemede</option>
+          <option value="accepted">Kabul edildi</option><option value="rejected">Reddedildi</option>
+          <option value="waitlisted">Yedek</option><option value="withdrawn">Geri çekildi</option>
+        </select></label>
+        <label>Öğrencilik belgesi<select name="evidence" defaultValue={filters.evidence}>
+          <option value="">Tümü</option><option value="pending">İncelenmedi</option><option value="verified">Doğrulandı</option>
+          <option value="additional_evidence">Ek belge istendi</option><option value="rejected">Reddedildi</option>
+        </select></label>
+        <label className="check"><input type="checkbox" name="previous" value="1" defaultChecked={filters.previous === "1"} />Geçmişte ret alanlar</label>
+        <label className="check"><input type="checkbox" name="unscored" value="1" defaultChecked={filters.unscored === "1"} />Henüz puanlanmamış olanlar</label>
+        <div className="candidate-filter-actions">
+          <button className="button">Filtrele</button>
+        </div>
+      </form>
+    </section>
+    <p className="candidate-count" id="sonuc" role="status"><strong>{found} aday</strong> {filtered ? "bulundu" : "listeleniyor"}{found > 20 && ` · Sayfa ${page} / ${Math.ceil(found / 20)}`}
+      {filtered && <> · <Link className="underline" href="?#adaylar">Filtreleri temizle</Link></>}</p>
+    {!!queue.length && !locked && <details className="card stack">
+      <summary>Ön inceleme sırası · {queue.length} aday</summary>
       <p>Bu sayfada önce modelin sınıflandıramadığı yanıtları olan başvurular, eşitlikte erken gelenler görünür. Bu sıra kabul puanını etkilemez.</p>
       <ul className="list">{queue.map(c => <li key={c.id}><a className="underline" href={"#aday-" + c.id}>{c.name} ↘</a>
         <small>{c.unclear > 0 && c.unclear + " yanıtı incele · "}{c.evidence !== "verified" && "Belge bekliyor · "}{c.average == null ? "Puan bekliyor" : "Puanlandı"}</small></li>)}</ul>
-      <Link href="?preview=1#liste" className="world-text-link">Asil ve yedek sıralamasına git ↗</Link>
-    </section>}
-    {!candidates.length && <p>Başvuru bulunamadı.</p>}
+    </details>}
+    {!candidates.length && <p>{filtered ? "Bu filtreye uyan başvuru yok." : "Başvuru bulunamadı."}</p>}
     <div className="stack selection-candidates">
       {candidates.slice(0, 20).map((candidate) => <article id={"aday-" + candidate.id} className="card" key={candidate.transcriptId}>
         <div className="selection-candidate-head"><h2>{candidate.name}</h2>
