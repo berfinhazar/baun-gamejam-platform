@@ -1,4 +1,5 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "../../db/client";
 import {
@@ -24,6 +25,19 @@ export async function getActor(requestHeaders: Headers) {
   ]);
 
   return profile ? { ...profile, userId, roles, systemAdmin: administrators.length === 1 } : null;
+}
+
+/**
+ * Yalnızca menünün doğru görünmesi içindir, yetki vermez. Herkese açık sayfalar
+ * kimlik ayarı ya da veritabanı olmadan da açılabilsin diye hata "oturum yok" sayılır.
+ */
+export async function hasSession() {
+  const requestHeaders = await headers();
+  try {
+    return await getActor(requestHeaders) !== null;
+  } catch {
+    return false;
+  }
 }
 
 type ScopedResource = "application" | "payout" | "jury-review" | "team";

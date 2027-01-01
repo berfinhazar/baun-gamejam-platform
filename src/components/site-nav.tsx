@@ -48,8 +48,11 @@ function pageRegion(path: string): Region {
 
 const line = trailLine();
 
-export function SiteNav({ signedIn = false, overlay = false, accent }: {
+export function SiteNav({ signedIn = false, workspace = false, overlay = false, accent }: {
+  /** true → oturum açık: "Giriş yap" yerine Panel bağlantısı görünür */
   signedIn?: boolean;
+  /** true → panel ya da hesap sayfası: ses düğmesi görünmez */
+  workspace?: boolean;
   /** true → sayfanın ilk sahnesi navbarın altından başlar */
   overlay?: boolean;
   /** Etkinliğin kendi vurgu rengi; verilirse bölüm renginin yerine geçer */
@@ -57,7 +60,8 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
 }) {
   const path = usePathname();
   const home = path === "/";
-  const items = signedIn ? memberItems : publicItems;
+  // Ana sayfada menü, oturum açıkken de sayfanın bölümlerini gösterir.
+  const items = signedIn && !home ? memberItems : publicItems;
   const header = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState<string>();
@@ -66,7 +70,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
   const region = (home && items.find((item) => item.section && item.section === section)?.region) || pageRegion(path);
 
   // Panel çalışma alanıdır: orada ses çalmaz.
-  useEffect(() => setRegion(signedIn ? null : region), [region, signedIn]);
+  useEffect(() => setRegion(workspace ? null : region), [region, workspace]);
 
   useEffect(() => {
     const bar = header.current;
@@ -159,7 +163,7 @@ export function SiteNav({ signedIn = false, overlay = false, accent }: {
         </Link>
         <nav className="trail-links" aria-label="Ana gezinme"><ul>{links(false)}</ul></nav>
         <div className="trail-tools">
-          {!signedIn && (
+          {!workspace && (
             <button type="button" className="trail-sound" aria-pressed={sound} onClick={toggleAmbience}
               title={sound ? "Kaydırma sesini kapat" : "Kaydırma sesini aç"}>
               <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -85,6 +85,6 @@ jobs:
           cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
           (cd .next/standalone && PORT=3318 HOSTNAME=127.0.0.1 node server.js > /tmp/sunucu.log 2>&1 &)
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3318/api/health
-      - run: npx playwright test organizer-tools navbar auth-hydration candidate-filters --trace off
+      - run: npx playwright test organizer-tools navbar session-nav auth-hydration candidate-filters --trace off
       - if: failure()
         run: cat /tmp/sunucu.log
