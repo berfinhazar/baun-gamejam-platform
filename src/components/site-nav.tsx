@@ -30,7 +30,7 @@ type Item = { href: string; label: string; note: string; section?: string; regio
 const publicItems: Item[] = [
   { href: "/#program", label: "Program", note: "Eğitim, ekip ve yarışma", section: "program", region: "camp" },
   { href: "/#oyunlar", label: "Oyunlar", note: "Yayımlanan oyunlar", section: "oyunlar", region: "crystal" },
-  { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", region: "ruins" },
+  { href: "/arsiv", label: "Arşiv", note: "Geçmiş etkinlikler ve sonuçlar", section: "arsiv", region: "ruins" },
   { href: "/kayit", label: "Başvuru", note: "Kampa katılmak için", section: "basvuru", region: "camp" },
 ];
 const memberItems: Item[] = [
