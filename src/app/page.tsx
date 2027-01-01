@@ -7,6 +7,7 @@ import { SiteNav } from "../components/site-nav";
 import { WorldPortal } from "../components/world-portal";
 import { PathTitleFlight } from "../components/path-title";
 import { WorldPath } from "../components/world-path";
+import { hasSession } from "../modules/identity/access";
 import { getPublicEvent, getPublicShowcase } from "../theme/public-event";
 import { themeStyle } from "../theme/theme";
 import "./world.css";
@@ -14,7 +15,7 @@ import "./world.css";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const event = await getPublicEvent();
+  const [event, signedIn] = await Promise.all([getPublicEvent(), hasSession()]);
   const { applicationOpen, projects } = await getPublicShowcase(event?.id);
   const historical = demoEnabled() && event?.slug === "demo-basvuru";
   const eventUrl = historical ? "/arsiv/2026" : event ? `/etkinlik/${event.slug}` : undefined;
@@ -28,7 +29,7 @@ export default async function HomePage() {
       <a className="skip-link" href="#icerik">
         İçeriğe geç
       </a>
-      <SiteNav overlay />
+      <SiteNav overlay signedIn={signedIn} />
       <main id="icerik" tabIndex={-1}>
         <section
           className="world-scroll world-portal"
@@ -154,7 +155,7 @@ export default async function HomePage() {
       </main>
       <footer className="world-footer world-width">
         <span>BAÜN GAME JAM</span>
-        <Link href="/giris">Hesabına giriş yap ↗</Link>
+        {signedIn ? <Link href="/panel">Panele dön ↗</Link> : <Link href="/giris">Hesabına giriş yap ↗</Link>}
       </footer>
     </div>
   );

@@ -3,6 +3,7 @@ import { and, desc, eq, ilike, lte, ne } from "drizzle-orm";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { SiteNav } from "../../components/site-nav";
+import { hasSession } from "../../modules/identity/access";
 import { getDb } from "../../db/client";
 import { archivePublications, events, themeVersions } from "../../db/schema";
 import { parsePalette } from "../../theme/tokens";
@@ -13,6 +14,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const year = typeof raw === "string" && /^\d{4}$/.test(raw) ? Number(raw) : undefined;
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
   const db = process.env.DATABASE_URL ? getDb() : null;
+  const signedIn = await hasSession();
   const now = new Date();
   const visible = and(eq(events.status, "archived"), lte(archivePublications.publishedAt, now));
   const [archived, years] = db ? await Promise.all([
@@ -34,7 +36,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const playground = archived.find(event => event.slug === "demo-arsiv");
   return <div className="game-world archive-world">
     <a href="#arsiv-icerigi" className="skip-link">İçeriğe geç</a>
-    <SiteNav overlay />
+    <SiteNav overlay signedIn={signedIn} />
     <main id="arsiv-icerigi" tabIndex={-1}>
       <section className="archive-mast">
         <div className="world-width archive-intro">

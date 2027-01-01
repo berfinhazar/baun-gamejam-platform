@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { PageReveal } from "./page-reveal";
 import { ThemeToggle } from "./theme-toggle";
 import { SiteNav } from "./site-nav";
+import { hasSession } from "../modules/identity/access";
 import { contrastRatio } from "../theme/tokens";
 
 /** Etkinlik temasının vurgu rengi, navbar zemininde okunuyorsa kullanılır. */
@@ -14,8 +15,9 @@ function navAccent(style?: CSSProperties) {
 /**
  * Site kabuğu. Ana sayfa dünyasıyla **aynı temayı** kullanır:
  * aynı palet, aynı tipografi, aynı gezinme ve altbilgi.
+ * Menü ve altbilgi, herkese açık sayfalarda da açık oturumu gösterir.
  */
-export function Shell({
+export async function Shell({
   children,
   style,
   signedIn = false,
@@ -23,10 +25,12 @@ export function Shell({
 }: {
   children: ReactNode;
   style?: CSSProperties;
+  /** true → üye alanı (panel, hesap). Oturum durumunu değil, sayfa düzenini belirler. */
   signedIn?: boolean;
   /** true → içerik 88rem yerine daha geniş alanda akar (paneller) */
   wide?: boolean;
 }) {
+  const session = signedIn || await hasSession();
   return (
     <div
       className={signedIn ? "game-world site member-area" : "game-world site"}
@@ -35,7 +39,7 @@ export function Shell({
       <a className="skip-link" href="#icerik">
         İçeriğe geç
       </a>
-      <SiteNav signedIn={signedIn} accent={navAccent(style)} />
+      <SiteNav signedIn={session} workspace={signedIn} accent={navAccent(style)} />
 
       <main
         id="icerik"
@@ -49,7 +53,7 @@ export function Shell({
         <span>BAÜN GAME JAM</span>
         <Link prefetch={false} href="/gizlilik">Gizlilik</Link>
         <ThemeToggle />
-        {signedIn ? <Link prefetch={false} href="/panel">Panele dön ↗</Link> : <Link prefetch={false} href="/giris">Hesabına giriş yap ↗</Link>}
+        {session ? <Link prefetch={false} href="/panel">Panele dön ↗</Link> : <Link prefetch={false} href="/giris">Hesabına giriş yap ↗</Link>}
       </footer>
     </div>
   );

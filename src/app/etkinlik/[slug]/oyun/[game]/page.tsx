@@ -8,6 +8,7 @@ import { ActionForm } from "../../../../../components/action-form";
 import { getDb } from "../../../../../db/client";
 import { awardCategories, events, gamePublications, games, submissionAssets, submissionMembers, submissions, submissionTechnologies } from "../../../../../db/schema";
 import { vote } from "../../../../../modules/jam/actions";
+import { hasSession } from "../../../../../modules/identity/access";
 import { playUrl } from "../../../../../modules/jam/play";
 import { z } from "zod";
 
@@ -21,7 +22,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     .where(and(eq(events.slug, slug), eq(games.slug, game), inArray(events.status, ["published", "archived"]), lte(gamePublications.publishedAt, now)));
   if (!record) notFound();
   const item = record.submissions;
-  const [[...roster], shots, technologies, awards] = await Promise.all([
+  const [[...roster], shots, technologies, awards, signedIn] = await Promise.all([
     db.select({ id: submissionMembers.id, name: submissionMembers.publicName, role: submissionMembers.contribution })
       .from(submissionMembers).where(eq(submissionMembers.submissionId, item.id)),
     db.select({ id: submissionAssets.fileId }).from(submissionAssets)
@@ -29,6 +30,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     db.select({ name: submissionTechnologies.name }).from(submissionTechnologies).where(eq(submissionTechnologies.submissionId, item.id)).orderBy(submissionTechnologies.name),
     record.events.status === "published" ? db.select().from(awardCategories).where(and(eq(awardCategories.eventId, record.events.id),
       eq(awardCategories.kind, "public_vote"), lte(awardCategories.publicVoteStartsAt, now), gt(awardCategories.publicVoteEndsAt, now))) : [],
+    hasSession(),
   ]);
   const links = [["Kaynak", item.githubUrl], ["İndir", item.downloadUrl], ["Video", item.videoUrl]].flatMap(([label, url]) =>
     url && z.url({ protocol: /^https$/ }).safeParse(url).success ? [{ label, url }] : []);
@@ -44,7 +46,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
   return <div className="game-world site">
     <a className="skip-link" href="#oyun-icerigi">İçeriğe geç</a>
-    <SiteNav />
+    <SiteNav signedIn={signedIn} />
     <main id="oyun-icerigi" tabIndex={-1}>
       <section data-scroll-scene className="world-scroll world-detail-scroll">
         <div className="world-scene">
