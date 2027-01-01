@@ -16,4 +16,15 @@ test("Organizatör aday listesini birleşik filtrelerle daraltabilir", async ({ 
   await expect(page.getByText("Bu filtreye uyan başvuru yok.")).toBeInViewport();
   await expect(page.getByRole("status").filter({ hasText: "0 aday bulundu" })).toBeInViewport();
   await expect(page.getByRole("combobox", { name: /Öğrencilik belgesi/ })).toHaveValue("pending");
+
+  // Uzun listede de sonuç satırı, açılış hareketi bitince menünün altında kalmaz
+  await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+    document.querySelector<HTMLElement>(".selection-candidates")!.style.paddingBottom = "20000px";
+  }));
+  await page.goto(page.url().replace("?", "?uzun=1&"));
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+  const result = (await page.getByRole("status").filter({ hasText: "0 aday bulundu" }).boundingBox())!;
+  const bar = (await page.locator("header.trail-nav").boundingBox())!;
+  expect(result.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(result.y).toBeLessThan(300);
 });

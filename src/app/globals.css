@@ -498,7 +498,8 @@ body {
 }
 
 @keyframes page-arrival {
-  from { opacity: .35; transform: scale(.977) translateY(10px); }
+  /* Ölçekleme yok: uzun sayfada #sonuc gibi bağlantıların durduğu yeri kaydırıyordu */
+  from { opacity: .35; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
